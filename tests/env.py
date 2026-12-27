@@ -36,7 +36,7 @@ if TMP.resolve() not in Path(APP.qgisAuthDatabaseFilePath()).resolve().parents:
 auth.setPasswordHelperEnabled(False)
 if not auth.setMasterPassword("only for this test", True):
     raise RuntimeError("Cannot initialize the isolated authentication database")
-sys.path.append(os.path.join(QgsApplication.prefixPath(), "python", "plugins"))
+sys.path.append(os.path.join(QgsApplication.pkgDataPath(), "python", "plugins"))
 from processing.core.Processing import Processing  # noqa: E402
 
 Processing.initialize()
