@@ -216,7 +216,8 @@ def _collapse(graph, smallest):
     for area, wkb in _planar([c[2] for c in graph.chains.values()])[1]:
         if area >= smallest:
             continue
-        ring = np.array(ogr.CreateGeometryFromWkb(wkb).GetGeometryRef(0).GetPoints())
+        polygon = ogr.CreateGeometryFromWkb(wkb)  # must outlive its ring, or GDAL reads freed memory
+        ring = np.array(polygon.GetGeometryRef(0).GetPoints())
         edges = map(frozenset, zip(map(tuple, ring[:-1].tolist()), map(tuple, ring[1:].tolist())))
         sides = {first.get(edge) for edge in edges} & set(graph.chains)
         if not sides or np.ptp(ring, axis=0).max() > 2 * smallest ** 0.5:
