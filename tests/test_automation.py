@@ -4,13 +4,14 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
 from tests import env
 from osgeo import gdal
 from qgis.core import QgsPalettedRasterRenderer, QgsProcessingException, QgsProject, QgsRasterLayer, QgsVectorLayer
-from qgis.gui import QgsGui
+from qgis.gui import QgsGui, QgsHistoryProviderRegistry
 from qgis.PyQt.QtGui import QColor
 
 from forestry_toolkit.algorithms.automation import VECTORS, free_path
@@ -112,7 +113,11 @@ class Documentation(unittest.TestCase):
         raster = QgsRasterLayer(env.raster(np.ones((10, 20), np.uint8)), "ortho")
         in_project(broken, no_crs, raster)
         QgsProject.instance().setTitle("Survey 2026")
-        history = QgsGui.historyProviderRegistry()
+        # Other tests run real Processing jobs in the shared disposable profile.
+        history = QgsHistoryProviderRegistry(useMemoryDatabase=True)
+        registry = patch.object(QgsGui, "historyProviderRegistry", return_value=history)
+        registry.start()
+        self.addCleanup(registry.stop)
         history.addEntry("processing", {
             "algorithm_id": "native:buffer", "parameters": {"inputs": {"DISTANCE": 5, "OUTPUT": "TEMPORARY_OUTPUT"}},
             "results": {"OUTPUT": "C:/x.gpkg"}, "log": "<p>Done &amp; dusted</p>"})

@@ -5,7 +5,7 @@ from pathlib import Path
 from qgis.core import QgsApplication
 
 PLUGIN_DIR = Path(__file__).parent
-REPOSITORY = "https://github.com/Ahmedseko/forestry-toolkit-qgis"
+REPOSITORY = "https://github.com/Ahmedseko/forestry-toolkit-core"
 
 
 def icon_path(name):

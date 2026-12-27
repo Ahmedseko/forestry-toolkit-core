@@ -183,5 +183,35 @@ class Ai(unittest.TestCase):
         self.assertFalse(page.url.isEnabled(), "the address of a known service must not be changed")
 
 
+class Folding(unittest.TestCase):
+    def test_folded_sections_stay_folded_and_the_status_stays_on_top(self):
+        from qgis.gui import QgsCollapsibleGroupBox
+
+        from forestry_toolkit.assist.gateway import Gateway
+        from forestry_toolkit.gui.mcp_panel import McpPanel
+        from forestry_toolkit.mcp.server import Server
+
+        gateway = Gateway()
+        self.addCleanup(gateway.close)
+        panel = McpPanel(None, gateway, Server(gateway, "test"))
+        panel.resize(400, 900)
+        panel.show()
+        for box in panel.findChildren(QgsCollapsibleGroupBox):
+            box.setCollapsed(True)
+        panel._clients()  # what every refresh does
+        env.APP.processEvents()
+        self.assertFalse(panel.no_clients.isVisible())
+        self.assertLess(panel.state.height(), 60)
+        for box in panel.findChildren(QgsCollapsibleGroupBox):
+            box.setCollapsed(False)
+        panel.resize(300, 900)
+        env.APP.processEvents()
+        from qgis.PyQt.QtWidgets import QLabel
+        cut = [w.text() for w in panel.findChildren(QLabel)
+               if w.isVisible() and w.wordWrap() and w.height() < w.heightForWidth(w.width())]
+        self.assertEqual(cut, [])
+        panel.close()
+
+
 if __name__ == "__main__":
     unittest.main()

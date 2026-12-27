@@ -27,13 +27,11 @@ class ToolkitDock(QgsDockWidget):
             "gui:sampler", "trees", tr("Measure crowns on the orthophoto"),
             tr("Draw some crowns on the map to find the crown diameter and the greenness limit for 'Detect trees'."),
             theme("/mActionMeasure.svg"), self._sample)])
-        self.tabs.addTab(self.tools, theme("/processingAlgorithm.svg"), tr("Tools"))
+        self.tabs.addTab(self.tools, tr("Tools"))
         self.pages = {}
         if QgsSettings().value("forestry_toolkit/assist/visible", True, type=bool):
-            for key, icon, title in (("assistant", "/mMessageLog.svg", tr("Assistant")),
-                                     ("mcp", "/mIconConnect.svg", "MCP")):
-                page = QWidget()
-                self.pages[self.tabs.addTab(page, theme(icon), title)] = key
+            for key, title in (("assistant", tr("Assistant")), ("mcp", "MCP")):  # no icons: a narrow dock must fit
+                self.pages[self.tabs.addTab(QWidget(), title)] = key
         self.tabs.currentChanged.connect(self._build)
         self.body.addWidget(self.tabs)
         content = QWidget()
@@ -49,7 +47,7 @@ class ToolkitDock(QgsDockWidget):
         layout.setSpacing(0)
         menu = QMenu(self)
         menu.addAction(theme("/mActionHelpContents.svg"), tr("User guide"), lambda: QDesktopServices.openUrl(
-            QUrl(REPOSITORY + "/blob/main/docs/USER_GUIDE.md")))
+            QUrl(REPOSITORY + "/blob/develop/docs/USER_GUIDE.md")))
         menu.addAction(theme("/mIconHistory.svg"), tr("Processing history"), self._history)
         menu.addAction(theme("/mIconWarning.svg"), tr("Report a problem"), lambda: QDesktopServices.openUrl(
             QUrl(REPOSITORY + "/issues")))

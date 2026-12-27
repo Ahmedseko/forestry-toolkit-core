@@ -69,7 +69,7 @@ class Permissions(QWidget):
         self.setObjectName("forestryPermissions")
         form = QFormLayout(self)
         form.setContentsMargins(0, 0, 0, 0)
-        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.DontWrapRows)
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)  # beside a list, long wrapped labels are cut off
         self.read_only = QCheckBox(tr("Read only"))
         note = QLabel(tr("Refuses everything that creates, changes or deletes something, and every web service."))
         note.setWordWrap(True)
@@ -176,7 +176,7 @@ class McpPanel(QWidget):
         self.pause.clicked.connect(lambda: gateway.set_paused(not gateway.paused))
         self.halt.clicked.connect(gateway.stop)
         row = QHBoxLayout()
-        for button in (self.power, self.pause, self.halt):
+        for button in (self.power, self.pause):
             row.addWidget(button)
 
         self.clients = table([tr("Client"), tr("Last request")], 0)
@@ -190,7 +190,11 @@ class McpPanel(QWidget):
         self.revoke.clicked.connect(self._revoke)
         self.clients.currentItemChanged.connect(lambda item, _: self.revoke.setEnabled(item is not None))
         clients_box = group("Clients", "clients")
-        clients_layout, client_row = QVBoxLayout(clients_box), QHBoxLayout()
+        # Refreshes show and hide these widgets. One level down, that cannot undo the folding of the section.
+        inside = QWidget()
+        QVBoxLayout(clients_box).addWidget(inside)
+        clients_layout, client_row = QVBoxLayout(inside), QHBoxLayout()
+        clients_layout.setContentsMargins(0, 0, 0, 0)
         client_row.addWidget(add)
         client_row.addWidget(self.revoke)
         client_row.addStretch()
@@ -230,9 +234,11 @@ class McpPanel(QWidget):
         layout.addWidget(self.state)
         layout.addWidget(self.address)
         layout.addLayout(row)
+        layout.addWidget(self.halt)  # its own line, so that a narrow panel can never cut it off
         for box in (clients_box, permissions):
             layout.addWidget(box)
         layout.addWidget(activity_box, 1)
+        layout.addStretch()  # takes the room when the sections are folded, so the status stays at the top
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)

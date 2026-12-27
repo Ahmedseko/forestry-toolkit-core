@@ -101,7 +101,7 @@ class ForestryAlgorithm(QgsProcessingAlgorithm):
         return QgsApplication.getThemeIcon(self.ICON) if self.ICON else super().icon()
 
     def helpUrl(self):  # noqa: N802
-        return "https://github.com/Ahmedseko/forestry-toolkit-qgis/blob/main/docs/USER_GUIDE.md#" + self.NAME
+        return "https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/docs/USER_GUIDE.md#" + self.NAME
 
     # ---- execution
     def processAlgorithm(self, parameters, context, feedback):  # noqa: N802
@@ -110,7 +110,7 @@ class ForestryAlgorithm(QgsProcessingAlgorithm):
         except Cancelled:
             return {}
         except (ValueError, OSError) as e:
-            raise QgsProcessingException(str(e)) from e
+            raise QgsProcessingException(tr(str(e))) from e
 
     def compute(self, parameters, context, feedback):
         raise NotImplementedError
@@ -146,6 +146,8 @@ class ForestryAlgorithm(QgsProcessingAlgorithm):
             parameter.setMinimum(low)
         if high is not None:
             parameter.setMaximum(high)
+        if not integer and default is not None:  # Keep six decimals for coefficients without a default.
+            parameter.setMetadata({"widget_wrapper": {"decimals": 2 if abs(default) >= 10 else 3}})
         self._add(parameter, help, advanced)
 
     def add_bool(self, name, label, default=False, help="", advanced=False):  # noqa: A002

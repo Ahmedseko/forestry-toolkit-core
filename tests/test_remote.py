@@ -13,6 +13,7 @@ from qgis.core import (QgsExpression, QgsExpressionContext, QgsExpressionContext
 from forestry_toolkit import net
 from forestry_toolkit.algorithms import remote
 from forestry_toolkit.core import classify, indices, stac
+from forestry_toolkit.core.common import Cancelled, Feedback
 
 COLOURS = dict(blue=0.04, green=0.08, red=0.05, nir=0.45, swir1=0.20, swir2=0.10)
 EXPECTED = {  # from COLOURS with a pocket calculator
@@ -207,6 +208,40 @@ def square(col, row, size=5):
 class Classes(unittest.TestCase):
     PLACES = [(3, 15), (12, 30), (5, 50), (23, 15), (32, 30), (25, 50), (43, 15), (52, 30), (45, 50)]
     NAMES = ["water"] * 3 + ["forest"] * 3 + ["soil"] * 3
+
+    def test_cancel_after_first_tile_keeps_previous_result(self):
+        class CancelDuringWrite(Feedback):
+            progress = 0
+
+            def setProgress(self, percent):
+                self.progress = percent
+
+            def isCanceled(self):
+                return self.progress > 0
+
+        source = env.raster(np.tile(np.arange(1, 201, dtype=np.uint8), (8, 12)))
+        target = env.TMP / "cancel-classification.tif"
+        for previous in (None, b"previous result"):
+            if previous:
+                target.write_bytes(previous)
+            with self.assertRaises(Cancelled):
+                classify.unsupervised(source, target, 2, [1], CancelDuringWrite())
+            self.assertEqual(target.read_bytes() if target.exists() else None, previous)
+            self.assertFalse(list(env.TMP.glob(".ftk-*")))
+
+    def test_failed_burn_map_discards_both_outputs(self):
+        source = env.raster(np.full((10, 10), 3, np.float32))
+        outputs = [env.TMP / name for name in ("bad-change.tif", "bad-classes.tif")]
+        with self.assertRaisesRegex(ValueError, "NBR"):
+            indices.burn_severity(source, source, *outputs, [1], [(1, 0)] * 2)
+        self.assertFalse(any(path.exists() for path in outputs))
+
+    def test_classification_cannot_replace_input(self):
+        source, _ = landscape()
+        original = Path(source).read_bytes()
+        with self.assertRaisesRegex(ValueError, "separate file"):
+            classify.unsupervised(source, source, 2, [1])
+        self.assertEqual(Path(source).read_bytes(), original)
 
     def test_kmeans_finds_the_three_surfaces(self):
         path, truth = landscape()

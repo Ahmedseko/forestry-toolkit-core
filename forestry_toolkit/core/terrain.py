@@ -12,7 +12,7 @@ from scipy import ndimage, signal
 
 from .common import Feedback, step
 from .hydro import STEPS, Flow, check_size
-from .raster import Raster, create, metres_per_degree, rasterize
+from .raster import Raster, metres_per_degree, rasterize, tiled_output
 
 FOOT = 0.3048
 _EARTH = 6378137.0
@@ -188,31 +188,31 @@ def slope_map(raster, unit, limits, degrees, cell_ha, wkbs=(), classes_path=None
     dx, dy = ground(raster)
     zones, count = Zones(raster, wkbs), len(limits) + 1
     total, inside, weighted = np.zeros(count), np.zeros((len(wkbs), count)), np.zeros(len(wkbs))
-    classes_ds = create(classes_path, raster, 1, gdal.GDT_Byte, 0) if classes_path else None
-    slope_ds = create(slope_path, raster, 1, gdal.GDT_Float32, -9999) if slope_path else None
-    tiles = raster.tiles(1024, 3)  # one cell for the slope, two more because _extend() looks that far
-    for n, tile in enumerate(tiles):
-        step(feedback, n, len(tiles))
-        rows = slice(tile.ry, tile.ry + tile.rh)
-        rise = np.hypot(*gradient(heights(raster, unit, tile.rx, tile.ry, tile.rw, tile.rh), dx[rows], dy[rows]))
-        top, left = tile.y - tile.ry, tile.x - tile.rx
-        rise = rise[top:top + tile.h, left:left + tile.w]
-        value = np.degrees(np.arctan(rise)) if degrees else rise * 100
-        kind, area = classify(value, limits), cell_ha[tile.y:tile.y + tile.h]
-        total += class_area(kind, area, count)
-        for i, part, mask in zones.cells(tile):
-            weight = np.where(mask, area[part[0]], 0.0)
-            inside[i] += np.bincount(kind[part].ravel(), weight.ravel(), count + 1)[1:]
-            weighted[i] += np.nansum(value[part] * weight)
-        if classes_ds:
-            classes_ds.GetRasterBand(1).WriteArray(kind, tile.x, tile.y)
-        if slope_ds:
-            slope_ds.GetRasterBand(1).WriteArray(np.where(kind == 0, -9999, value), tile.x, tile.y)
-    feedback.setProgress(100)
-    if not total.sum():
-        raise ValueError("The elevation model has no data.")
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return total, inside, weighted / inside.sum(axis=1)
+    with tiled_output(classes_path, raster, 1, gdal.GDT_Byte, 0, feedback, slope_path) as classes_ds, \
+            tiled_output(slope_path, raster, 1, gdal.GDT_Float32, -9999, feedback) as slope_ds:
+        tiles = raster.tiles(1024, 3)  # one cell for the slope, two more because _extend() looks that far
+        for n, tile in enumerate(tiles):
+            step(feedback, n, len(tiles))
+            rows = slice(tile.ry, tile.ry + tile.rh)
+            rise = np.hypot(*gradient(heights(raster, unit, tile.rx, tile.ry, tile.rw, tile.rh), dx[rows], dy[rows]))
+            top, left = tile.y - tile.ry, tile.x - tile.rx
+            rise = rise[top:top + tile.h, left:left + tile.w]
+            value = np.degrees(np.arctan(rise)) if degrees else rise * 100
+            kind, area = classify(value, limits), cell_ha[tile.y:tile.y + tile.h]
+            total += class_area(kind, area, count)
+            for i, part, mask in zones.cells(tile):
+                weight = np.where(mask, area[part[0]], 0.0)
+                inside[i] += np.bincount(kind[part].ravel(), weight.ravel(), count + 1)[1:]
+                weighted[i] += np.nansum(value[part] * weight)
+            if classes_ds:
+                classes_ds.GetRasterBand(1).WriteArray(kind, tile.x, tile.y)
+            if slope_ds:
+                slope_ds.GetRasterBand(1).WriteArray(np.where(kind == 0, -9999, value), tile.x, tile.y)
+        feedback.setProgress(100)
+        if not total.sum():
+            raise ValueError("The elevation model has no data.")
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return total, inside, weighted / inside.sum(axis=1)
 
 
 # ---- landforms
@@ -281,25 +281,25 @@ def cut_fill(before, unit, after, after_unit, level, smallest, cell_ha, wkbs=(),
     cut m3, fill m3, compared area m2, changed area m2, net m3 without the limit, area with and without data m2.
     """
     zones, total, inside = Zones(before, wkbs), np.zeros(6), np.zeros((len(wkbs), 6))
-    ds = create(path, before, 1, gdal.GDT_Float32, -9999) if path else None
-    tiles = before.tiles(1024)
-    for n, tile in enumerate(tiles):
-        step(feedback, n, len(tiles))
-        window = (tile.x, tile.y, tile.w, tile.h)
-        new = level if after is None else heights(after, after_unit, *window)
-        rise = (new - heights(before, unit, *window)).astype(float)
-        known = ~np.isnan(rise)
-        rise[~known] = 0
-        counted = np.where(np.abs(rise) >= smallest, rise, 0)
-        area = cell_ha[tile.y:tile.y + tile.h] * 10000
-        layers = np.stack([np.maximum(-counted, 0), np.maximum(counted, 0), known, counted != 0, rise,
-                           np.ones_like(rise)]) * area
-        total += layers.sum(axis=(1, 2))
-        for i, part, mask in zones.cells(tile):
-            inside[i] += (layers[(slice(None), *part)] * mask).sum(axis=(1, 2))
-        if ds:
-            ds.GetRasterBand(1).WriteArray(np.where(known, counted, -9999), tile.x, tile.y)
-    feedback.setProgress(100)
+    with tiled_output(path, before, 1, gdal.GDT_Float32, -9999, feedback, after.path if after else None) as ds:
+        tiles = before.tiles(1024)
+        for n, tile in enumerate(tiles):
+            step(feedback, n, len(tiles))
+            window = (tile.x, tile.y, tile.w, tile.h)
+            new = level if after is None else heights(after, after_unit, *window)
+            rise = (new - heights(before, unit, *window)).astype(float)
+            known = ~np.isnan(rise)
+            rise[~known] = 0
+            counted = np.where(np.abs(rise) >= smallest, rise, 0)
+            area = cell_ha[tile.y:tile.y + tile.h] * 10000
+            layers = np.stack([np.maximum(-counted, 0), np.maximum(counted, 0), known, counted != 0, rise,
+                               np.ones_like(rise)]) * area
+            total += layers.sum(axis=(1, 2))
+            for i, part, mask in zones.cells(tile):
+                inside[i] += (layers[(slice(None), *part)] * mask).sum(axis=(1, 2))
+            if ds:
+                ds.GetRasterBand(1).WriteArray(np.where(known, counted, -9999), tile.x, tile.y)
+        feedback.setProgress(100)
     return total, inside
 
 

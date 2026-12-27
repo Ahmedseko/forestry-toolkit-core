@@ -1,9 +1,15 @@
 """Tiled raster access with GDAL and numpy. Nothing here loads a whole orthophoto into memory."""
 import math
+import tempfile
+import weakref
 from collections import namedtuple
+from contextlib import contextmanager
+from pathlib import Path
 
 import numpy as np
 from osgeo import gdal, ogr, osr
+
+from .common import Cancelled
 
 # Core window (written once) and the padded window to read so filters see real data across tile edges.
 Tile = namedtuple("Tile", "x y w h rx ry rw rh")
@@ -196,6 +202,30 @@ def create(path, like, count=1, dtype=gdal.GDT_Float32, nodata=None):
         if nodata is not None:
             ds.GetRasterBand(i + 1).SetNoDataValue(nodata)
     return ds
+
+
+@contextmanager
+def tiled_output(path, like, count, dtype, nodata, feedback, *reserved):
+    """Stage a local GeoTIFF beside its target. Cancel or failure leaves the previous result intact."""
+    if not path:
+        yield None
+        return
+    target = Path(path)
+    if target.resolve() in {Path(p).resolve() for p in (like.path, *reserved) if p}:
+        raise ValueError("Choose a separate file for each raster input and output.")
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".ftk-") as folder:
+        pending = Path(folder) / "result.tif"
+        ds = create(pending, like, count, dtype, nodata)
+        try:
+            # Keep the only strong reference here so Windows releases the file even on older GDAL.
+            yield weakref.proxy(ds)
+            if feedback.isCanceled():
+                raise Cancelled()
+            if ds.FlushCache() not in (None, gdal.CE_None):
+                raise ValueError(gdal.GetLastErrorMsg())
+        finally:
+            ds = None
+        pending.replace(target)
 
 
 def save(path, array, like, dtype=gdal.GDT_Float32, nodata=None):

@@ -7,7 +7,7 @@ from scipy.cluster.vq import kmeans2, vq
 
 from .common import Feedback, step
 from .indices import read_data
-from .raster import Raster, create, rasterize
+from .raster import Raster, rasterize, tiled_output
 
 SEED = 1  # the same input always gives the same map
 _Window = namedtuple("_Window", "x y w h width height gt wkt")
@@ -21,16 +21,16 @@ def usable_bands(raster):
 
 def _write(raster, bands, out_path, assign, feedback):
     """Class raster (0 = no data). assign turns pixel values (n, bands) into classes. Returns the pixels per class."""
-    out, counts, tiles = create(out_path, raster, 1, gdal.GDT_Byte, 0), np.zeros(256, int), raster.tiles(1024)
-    for n, tile in enumerate(tiles):
-        step(feedback, n, len(tiles))
-        values, valid = read_data(raster, bands, tile)
-        classes = np.zeros((tile.h, tile.w), np.uint8)
-        if valid.any():
-            classes[valid] = assign(values[:, valid].T)
-        out.GetRasterBand(1).WriteArray(classes, tile.x, tile.y)
-        counts += np.bincount(classes.ravel(), minlength=256)
-    out.FlushCache()
+    counts, tiles = np.zeros(256, int), raster.tiles(1024)
+    with tiled_output(out_path, raster, 1, gdal.GDT_Byte, 0, feedback) as out:
+        for n, tile in enumerate(tiles):
+            step(feedback, n, len(tiles))
+            values, valid = read_data(raster, bands, tile)
+            classes = np.zeros((tile.h, tile.w), np.uint8)
+            if valid.any():
+                classes[valid] = assign(values[:, valid].T)
+            out.GetRasterBand(1).WriteArray(classes, tile.x, tile.y)
+            counts += np.bincount(classes.ravel(), minlength=256)
     return counts
 
 

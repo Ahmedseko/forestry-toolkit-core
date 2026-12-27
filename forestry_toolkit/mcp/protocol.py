@@ -26,7 +26,7 @@ class RpcError(Exception):
 
 
 def server_info(version):
-    return {"name": "forestry-toolkit-qgis", "title": "Forestry Toolkit for QGIS", "version": version}
+    return {"name": "forestry-toolkit-core", "title": "Forestry Toolkit for QGIS", "version": version}
 
 
 def tool_list():

@@ -183,7 +183,7 @@ class Older(Bed):
         for asked, given in (("2025-11-25", "2025-11-25"), ("2025-06-18", "2025-06-18"), ("1999-01-01", "2025-11-25")):
             hello = self.rpc("initialize", {"protocolVersion": asked, "capabilities": {}, "clientInfo": {"name": "x"}})
             self.assertEqual((hello["protocolVersion"], hello["capabilities"]), (given, {"tools": {}}))
-        self.assertEqual(hello["serverInfo"]["name"], "forestry-toolkit-qgis")
+        self.assertEqual(hello["serverInfo"]["name"], "forestry-toolkit-core")
         status, _, body = self.http({"jsonrpc": "2.0", "method": "notifications/initialized"})
         self.assertEqual((status, body), (202, b""))
         self.assertEqual(self.rpc("ping"), {})
@@ -213,7 +213,7 @@ class Current(Bed):
     def test_discover_list_and_call(self):
         out = self.modern("server/discover")
         self.assertEqual((out["resultType"], out["supportedVersions"]), ("complete", [protocol.MODERN]))
-        self.assertEqual(out["_meta"][protocol.META + "serverInfo"]["name"], "forestry-toolkit-qgis")
+        self.assertEqual(out["_meta"][protocol.META + "serverInfo"]["name"], "forestry-toolkit-core")
         out = self.modern("tools/list")
         self.assertEqual((out["resultType"], out["cacheScope"], len(out["tools"])), ("complete", "private", len(TOOLS)))
         out = self.modern("tools/call", {"name": "list_layers", "arguments": {}})
