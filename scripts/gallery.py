@@ -8,7 +8,7 @@ import numpy as np
 from osgeo import gdal, osr
 from qgis.core import (QgsApplication, QgsColorRampShader, QgsFillSymbol, QgsLineSymbol, QgsMapRendererParallelJob,
                        QgsMapSettings, QgsMarkerSymbol, QgsRasterLayer, QgsRasterShader, QgsSingleBandPseudoColorRenderer,
-                       QgsSingleSymbolRenderer, QgsVectorLayer)
+                       QgsSingleSymbolRenderer)
 from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QColor
 
@@ -92,7 +92,7 @@ picture("trees", [draw(trees, QgsMarkerSymbol, {"color": "#ff3b30", "size": "1.8
                   colours(canopy, 0, 18, green)])
 gaps = run("canopygaps", INPUT=canopy, MINIMUM=100.0, OUTPUT="TEMPORARY_OUTPUT")["OUTPUT"]
 picture("gaps", [draw(gaps, QgsFillSymbol, {"color": "255,193,7,110", "outline_color": "#ffc107",
-                                             "outline_width": "0.8"}), colours(canopy, 0, 18, green)])
+                                            "outline_width": "0.8"}), colours(canopy, 0, 18, green)])
 
 valley = np.abs(cols - SIZE / 2 - 40 * np.sin(rows / 60)) * 0.12
 side = np.abs((rows + 0.8 * np.abs(cols - SIZE / 2)) % 130 - 65) * -0.05
