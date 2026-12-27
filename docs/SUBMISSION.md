@@ -12,8 +12,8 @@ python scripts/publication_audit.py dist/forestry_toolkit-0.1.0.zip
 python -m zipfile -t dist/forestry_toolkit-0.1.0.zip
 ```
 
-Windows build using Python 3.14.0, 449690 bytes, 113 members.
-SHA-256 `05c57d0baefa951192f34c78d2d5e5f9e28be47dbefe48d99066d74748a4de82`.
+Windows build using Python 3.14.0, 450629 bytes, 113 members.
+SHA-256 `78d423463e79593c1e9ef10b5e8be3f73c14b0e357c89bdf88417dab9b1fc97d`.
 Compare with `Get-FileHash dist/forestry_toolkit-0.1.0.zip`. Rebuild and recheck after any package change.
 Compressed bytes may vary across zlib versions. The audit compares every uncompressed member with its Git blob.
 
