@@ -662,7 +662,7 @@ class SamplePlots(ForestryAlgorithm):
         def clash(dx, dy):
             return (dx < reach[0]) & (dy < reach[1]) if rectangle else np.hypot(dx, dy) < reach[0]
 
-        rng, spacing, placed = random.Random(seed), None, []
+        rng, spacing, placed = random.Random(seed), None, []  # nosec B311  # repeatable plot layout
         for i, ((name, region), wanted, area) in enumerate(zip(regions.items(), counts, square)):
             def fits(x, y, engine=prepared(region)):
                 if not engine.contains(QgsPoint(x, y)):

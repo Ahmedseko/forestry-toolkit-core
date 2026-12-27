@@ -55,7 +55,7 @@ All three are optional. The core tools need none of them.
 
 From a checkout of the [develop branch](https://github.com/Ahmedseko/forestry-toolkit-core/tree/develop), run
 `python scripts/package.py`. In QGIS choose **Plugins > Manage and Install Plugins > Install from ZIP** and select
-`dist/forestry_toolkit-0.1.0.zip`. The plugin is awaiting review. See [installation](docs/INSTALLATION.md) and
+`dist/forestry_toolkit-0.1.1.zip`. The plugin is awaiting review. See [installation](docs/INSTALLATION.md) and
 [required and optional dependencies](docs/SBOM.md). Report reproducible issues with synthetic inputs in the
 [issue tracker](https://github.com/Ahmedseko/forestry-toolkit-core/issues).
 

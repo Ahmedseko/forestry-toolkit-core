@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (not released)
+
+* Annotated Bandit false positives. No behaviour change.
+
 ## 0.1.0 (not released)
 
 First experimental version.

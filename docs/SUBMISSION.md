@@ -1,6 +1,6 @@
 # QGIS Plugin Repository review checklist
 
-Candidate 0.1.0, 27 December 2026. **Experimental, pending owner review. No official upload or approval.**
+Candidate 0.1.1, 27 December 2026. **Experimental, pending owner review. No official upload or approval.**
 
 ## Reproduce the candidate
 
@@ -8,13 +8,13 @@ Use a full checkout of the reviewed develop commit. Record `git rev-parse HEAD` 
 
 ```sh
 python scripts/package.py
-python scripts/publication_audit.py dist/forestry_toolkit-0.1.0.zip
-python -m zipfile -t dist/forestry_toolkit-0.1.0.zip
+python scripts/publication_audit.py dist/forestry_toolkit-0.1.1.zip
+python -m zipfile -t dist/forestry_toolkit-0.1.1.zip
 ```
 
-Windows build using Python 3.14.0, 450664 bytes, 113 members.
-SHA-256 `13965100a0fd137620561d85859a8c088d2320d0c42f8a1a49a4c418ce056928`.
-Compare with `Get-FileHash dist/forestry_toolkit-0.1.0.zip`. Rebuild and recheck after any package change.
+Windows build using Python 3.14.0, 450816 bytes, 113 members.
+SHA-256 `081e63f84abddbc75062da853fa9f1311131288dc7bd63689b7e5727053dcd10`.
+Compare with `Get-FileHash dist/forestry_toolkit-0.1.1.zip`. Rebuild and recheck after any package change.
 Compressed bytes may vary across zlib versions. The audit compares every uncompressed member with its Git blob.
 
 ## Submission fields
@@ -41,6 +41,9 @@ Compressed bytes may vary across zlib versions. The audit compares every uncompr
       optional Tesseract execution, model handling and [privacy](PRIVACY.md). Never bypass a scanner finding.
 - [ ] Try **Install from ZIP** in a new GUI profile, restart, run the README example and uninstall. Confirm
       the accessibility of keyboard navigation and narrow panels. Automated smoke uses direct extraction.
+      27 December, QGIS 4.4.0: owner installed the ZIP and the installed files match it byte for byte. Isolated
+      desktop smoke passed (panels, layouts, load and unload, no warnings in the message log). Selected algorithms ran
+      on local data. Still open: restart, README example, uninstall and keyboard navigation in the installed GUI.
 - [ ] Decide on merge and public release separately. Confirm contact delivery, account and final permission.
 - [ ] Use the owner's [QGIS upload portal](https://plugins.qgis.org/plugins/add/). Follow the normal review
       route. Inspect security and Qt6 results, respond to volunteers and keep publication pending their decision.

@@ -97,7 +97,7 @@ class Export(unittest.TestCase):
         for f in listed["files"]:
             self.assertEqual(f["sha256"], hashlib.sha256((out / f["file"]).read_bytes()).hexdigest())
             self.assertIn("<qgis", (out / f["file"]).with_suffix(".qml").read_text(encoding="utf-8"))
-        self.assertEqual(listed["software"]["Forestry Toolkit"], "0.1.0")
+        self.assertEqual(listed["software"]["Forestry Toolkit"], "0.1.1")
 
     def test_file_names(self):
         out = folder()

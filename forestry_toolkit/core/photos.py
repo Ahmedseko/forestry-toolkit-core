@@ -6,7 +6,7 @@ GDAL reads the images and their tags, so no extra package is needed. No QGIS imp
 import math
 import os
 import re
-import subprocess
+import subprocess  # nosec B404  # runs the Tesseract the user chose
 from datetime import datetime
 from pathlib import Path
 
@@ -162,7 +162,7 @@ def read_text(image, tesseract, timeout=60):
     """
     data = b"P5 %d %d 255\n" % (image.shape[1], image.shape[0]) + image.astype(np.uint8).tobytes()
     try:
-        done = subprocess.run(
+        done = subprocess.run(  # nosec B603  # no shell; program name checked, only a person picks it
             [tesseract, "stdin", "stdout", "--psm", "6", "--dpi", "300", "-l", "eng", "-c", "tessedit_create_tsv=1"],
             input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),

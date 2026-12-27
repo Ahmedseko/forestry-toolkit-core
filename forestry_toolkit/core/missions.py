@@ -5,7 +5,7 @@ All coordinates are WGS 84 longitude and latitude in degrees. No QGIS import.
 """
 import csv
 import re
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405  # only writes XML, never parses
 import zipfile
 from collections import namedtuple
 
