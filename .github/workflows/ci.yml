@@ -10,15 +10,19 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
         with:
           python-version: "3.12"
-      - run: pip install flake8 bandit
+      - run: python -m pip install flake8==7.5.0 bandit==1.9.4
       - run: flake8 forestry_toolkit tests scripts
       - run: bandit -q -r forestry_toolkit scripts -ll
       - run: python scripts/package.py
-      - uses: actions/upload-artifact@v7
+      - run: python scripts/publication_audit.py dist/*.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: plugin-zip
           path: dist/*.zip
@@ -29,10 +33,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        qgis: ["3.40", "ltr", "4.4"]
-    container: qgis/qgis:${{ matrix.qgis }}
+        include:
+          - qgis: "3.40"
+            digest: sha256:d664f1eca1ef4f615efd92b944c90896622bc75f0446357dc50c2e56b379ddd9
+          - qgis: "3.44"
+            digest: sha256:ded1247700e4697a8dbef40510c0fbece6c7a3b522859363dea68e0ff2b8223a
+          - qgis: "4.4"
+            digest: sha256:2f143abe3456a2595d1ac626c875a379273ed1b91be8cc59bdb41eebb4c89abc
+    container: qgis/qgis@${{ matrix.digest }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: SciPy
         run: python3 -c "import scipy" || (apt-get update && apt-get install -y python3-scipy)
       - name: Tests

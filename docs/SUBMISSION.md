@@ -1,0 +1,50 @@
+# QGIS Plugin Repository review checklist
+
+Candidate 0.1.0, 27 December 2026. **Experimental, pending owner review. No official upload or approval.**
+
+## Reproduce the candidate
+
+Use a full checkout of the reviewed develop commit. Record `git rev-parse HEAD` alongside the artifact.
+
+```sh
+python scripts/package.py
+python scripts/publication_audit.py dist/forestry_toolkit-0.1.0.zip
+python -m zipfile -t dist/forestry_toolkit-0.1.0.zip
+```
+
+Windows build using Python 3.14.0, 449690 bytes, 113 members.
+SHA-256 `05c57d0baefa951192f34c78d2d5e5f9e28be47dbefe48d99066d74748a4de82`.
+Compare with `Get-FileHash dist/forestry_toolkit-0.1.0.zip`. Rebuild and recheck after any package change.
+Compressed bytes may vary across zlib versions. The audit compares every uncompressed member with its Git blob.
+
+## Submission fields
+
+* Display name **Forestry Toolkit**, stable directory `forestry_toolkit`, Analysis, Processing provider, English
+  and Indonesian, QGIS 3.40 through 4.99. Keep experimental enabled. Verify author and monitored contact in
+  [metadata.txt](../forestry_toolkit/metadata.txt), including the GitHub noreply address, before submitting.
+* [Homepage](https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/README.md),
+  [source](https://github.com/Ahmedseko/forestry-toolkit-core/tree/develop),
+  [issues](https://github.com/Ahmedseko/forestry-toolkit-core/issues),
+  [GPL-3.0](https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/LICENSE).
+  Keep the branch accessible until links point to merged or tagged source.
+* On 27 December, the QGIS 3.40 and 4.4 XML catalogs returned no exact name or package match. Check again
+  at submission. [Related forestry tools](https://plugins.qgis.org/plugins/tags/forestry/) also address
+  inventory and UAV imagery. The distinguishing workflow connects field QA, bilingual inventory, tree measurements,
+  change layers, carbon scenarios and reproducible reports in Processing. Existing native tools remain shortcuts.
+* Preserve [third-party notices](../THIRD_PARTY_NOTICES.md), [SBOM](SBOM.md), [model rules](MODEL_LICENSES.md)
+  and [AI disclosure](AI_PROVENANCE.md). No downloaded dependency, model, screenshot or binary in the ZIP.
+
+## Owner checks before upload
+
+- [ ] Match the candidate to the public source commit. Check Actions, version, links and [test evidence](TESTING.md).
+- [ ] Verify adaptation rights and complete human review. Check network consent, MCP defaults, local file policy,
+      optional Tesseract execution, model handling and [privacy](PRIVACY.md). Never bypass a scanner finding.
+- [ ] Try **Install from ZIP** in a new GUI profile, restart, run the README example and uninstall. Confirm
+      the accessibility of keyboard navigation and narrow panels. Automated smoke uses direct extraction.
+- [ ] Decide on merge and public release separately. Confirm contact delivery, account and final permission.
+- [ ] Use the owner's [QGIS upload portal](https://plugins.qgis.org/plugins/add/). Follow the normal review
+      route. Inspect security and Qt6 results, respond to volunteers and keep publication pending their decision.
+
+Official references checked 27 December 2026:
+[publishing](https://plugins.qgis.org/docs/publish), [approval](https://plugins.qgis.org/docs/approval)
+and [QGIS 4 migration](https://plugins.qgis.org/docs/migrate-qgis4/).

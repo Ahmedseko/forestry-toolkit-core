@@ -12,12 +12,16 @@ contributors, reviewers and funders can judge the work.
 | Claude Code subagents | Claude Opus 5.6 | December 2026 | separate tool groups (inventory, fire, remote sensing, terrain, drone, monitoring, roads, quality control, scan digitizing) |
 | Codex | GPT-6.3 (gpt-6.3-astra) | 27 December 2026 | safety review and hardening of the assistant and MCP layer, GPX import, GeoAI module, DEM unit handling, packaging script |
 | Claude Code | Claude Sonnet 5.6 | 27 December 2026 onwards | completion, review, testing and documentation |
+| OpenAI Codex | GPT-6 | 27 December 2026 | report isolation, raster cancellation, desktop and STAC checks, CI, package audit and release documentation |
 
 The maintainer chose the scope and the specification. AI output was run and tested by the assistants; **a human
 line-by-line review has not been completed**, and no independent security audit has been made. Test results show
 that code does what the tests check, not that results are fit for a particular forest or decision.
 
 Commits made by an AI assistant carry a `Co-Authored-By` line and a short note on how the assistant helped.
+
+The README banner was adapted with OpenAI ImageGen from the maintainer’s artwork with permission.
+The two panel screenshots are actual QGIS captures. None of these images ships in the plugin ZIP.
 
 ## Reference projects
 

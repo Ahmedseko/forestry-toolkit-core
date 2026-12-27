@@ -59,3 +59,8 @@ Left to do, none of it possible or allowed without the maintainer:
 * Try the live FIRMS and STAC services, a real AI service and an MCP client program.
 * Test on Linux and macOS; make screenshots and a demo.
 * Decide the defaults BEF 1.74 and root:shoot 0.21 (the reference projects use 1.5 and 0.37).
+
+## 2026-12-27 · follow-up
+
+The earlier refinement and current release checkpoints are in [HANDOFF_CODEX.md](HANDOFF_CODEX.md).
+The current handoff supersedes the older pending work above.

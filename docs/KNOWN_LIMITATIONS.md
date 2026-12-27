@@ -2,15 +2,15 @@
 
 ## Not tested
 
-* Linux and macOS. CI for Linux is written but has not run.
-* The live NASA FIRMS service and STAC services. Both are tested against local fake servers.
+* macOS. Check the CI run for the exact Linux images and revision.
+* Live NASA FIRMS requires an owner-supplied map key. STAC returned items from two public services on 27 December 2026.
 * The assistant with real model services or local models, and the MCP server with real client programs.
 * ONNX models on a GPU. The CPU path is tested with small test models.
-* Large production data sets. See [BENCHMARKS.md](BENCHMARKS.md) for what was measured.
+* Field accuracy on independently labelled crowns. See [BENCHMARKS.md](BENCHMARKS.md) for measured raster workloads.
 
 ## Methods: check before you report numbers
 
-* **Tree detection** by image colour has no ground truth for natural forest. Defaults for oil palm were chosen on
+* **Experimental tree detection** by image colour has no ground truth for natural forest. Defaults for oil palm were chosen on
   labelled tiles; dense, overlapping or shaded crowns are undercounted. Snow, desert or bare scenes can mislead the
   automatic scale.
 * **Road extraction** from colour confuses bare soil, river banks and yards with roads and misses roads under trees.

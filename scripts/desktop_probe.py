@@ -1,4 +1,5 @@
 """Executed only by desktop_smoke.py inside the isolated desktop."""
+import faulthandler
 import json
 import os
 import time
@@ -13,6 +14,9 @@ from qgis.PyQt.QtWidgets import QApplication
 work = Path(os.environ["FTK_SMOKE"]).resolve()
 assert work in Path(QgsApplication.qgisSettingsDirPath()).resolve().parents
 report = {"qgis": Qgis.QGIS_VERSION, "qt": QT_VERSION_STR, "passed": False}
+trace = (work / "stages.log").open("w", encoding="utf-8", buffering=1)
+print("loaded", file=trace)
+faulthandler.enable(trace)
 
 
 def settle():
@@ -52,7 +56,7 @@ def states(plugin, dock):
         QApplication.processEvents()
         time.sleep(0.02)
     dialog = AddClient(dock, "http://127.0.0.1:8790/mcp")
-    dialog.create.click()
+    # Never put a working client credential into a screenshot.
     shot(dialog, "add_client", (560, 420))
     dialog.close()
     page = OptionsPage(None)
@@ -72,8 +76,44 @@ def states(plugin, dock):
     i18n.set_language("auto")
 
 
+def check_layout(dock):
+    from qgis.gui import QgsCollapsibleGroupBox
+    from qgis.PyQt.QtWidgets import QLabel
+
+    from forestry_toolkit.gui.mcp_panel import McpPanel
+
+    dock.tabs.setCurrentIndex(2)
+    panel = dock.findChild(McpPanel)
+    boxes = panel.findChildren(QgsCollapsibleGroupBox)
+    assert len(boxes) >= 3
+    for theme in ("default", "Night Mapping"):
+        QgsApplication.setUITheme(theme)
+        settle()
+        assert QgsApplication.themeName() == theme, QgsApplication.themeName()
+        for width in (300, 520):
+            dock.resize(width, 760)
+            for folded in (True, False):
+                for box in boxes:
+                    box.setCollapsed(folded)
+                panel.refresh()
+                settle()
+                assert dock.width() == width, dock.width()
+                assert panel.no_clients.isVisible() != folded
+                assert panel.state.height() < 60
+                assert dock.tabs.tabBar().width() >= dock.tabs.tabBar().sizeHint().width()
+                for label in panel.findChildren(QLabel):
+                    if label.isVisible() and label.wordWrap():
+                        assert label.height() >= label.heightForWidth(label.width()), label.objectName()
+                key = f"{theme}-{width}-{int(folded)}"
+                assert dock.grab().save(str(work / f"{key}.png"))
+                report.setdefault("layouts", []).append(key)
+    QgsApplication.setUITheme("default")
+    dock.resize(380, 660)
+
+
 def probe():
     try:
+        print("plugins", file=trace)
         utils.updateAvailablePlugins()
         for name in ("processing", "forestry_toolkit"):
             if name not in utils.plugins:
@@ -81,6 +121,7 @@ def probe():
                 assert utils.startPlugin(name), name
         import forestry_toolkit
         import processing
+        print("provider", file=trace)
         assert work in Path(forestry_toolkit.__file__).resolve().parents
         registry = QgsApplication.processingRegistry()
         plugin = utils.plugins["forestry_toolkit"]
@@ -91,16 +132,21 @@ def probe():
         report["algorithms"] = sorted(a.name() for a in provider.algorithms())
         assert len(report["algorithms"]) >= 70
         dock = plugin.dock
+        print("dock", file=trace)
         dock.setFloating(True)
+        print("floating", file=trace)
         dock.resize(380, 660)
         dock.show()
+        print("visible", file=trace)
         QApplication.processEvents()
         assert dock.server is None and dock.gateway is None
         for index, page in enumerate(("tools", "assistant", "mcp")):
+            print(page, file=trace)
             dock.tabs.setCurrentIndex(index)
             settle()
             assert dock.grab().save(str(work / f"{page}.png"))
         assert not dock.server.running
+        check_layout(dock)
         dock.tabs.setCurrentIndex(0)
         states(plugin, dock)
         dock.tabs.setCurrentIndex(0)

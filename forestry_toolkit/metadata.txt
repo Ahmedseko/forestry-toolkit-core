@@ -13,9 +13,11 @@ about=Tools for forest and plantation work, all available as Processing algorith
 	Parts of this plugin were written with the help of generative AI. See docs/AI_PROVENANCE.md in the repository.
 category=Analysis
 tags=forestry,inventory,tree detection,plantation,timber,biomass,carbon,deforestation,change detection,fire,hotspot,FIRMS,drone,orthophoto,terrain,hydrology,roads,MCP
-homepage=https://github.com/Ahmedseko/forestry-toolkit-qgis
-tracker=https://github.com/Ahmedseko/forestry-toolkit-qgis/issues
-repository=https://github.com/Ahmedseko/forestry-toolkit-qgis
+homepage=https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/README.md
+license=https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/LICENSE
+changelog=0.1.0 - First experimental build. Includes 71 Processing algorithms, English and Indonesian panels, optional local MCP and assistant tools, and safer cancellation of tiled raster writes.
+tracker=https://github.com/Ahmedseko/forestry-toolkit-core/issues
+repository=https://github.com/Ahmedseko/forestry-toolkit-core
 icon=resources/icon.svg
 hasProcessingProvider=yes
 experimental=True

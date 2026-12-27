@@ -7,7 +7,7 @@ no usable GPU, Windows 11 and QGIS 4.4.0. One run each, so read the times as an 
 
 `python-qgis scripts/benchmark.py` repeats this table. All rasters are synthetic and square.
 
-| Tool (pixel size) | 2000 × 2000 | 4000 × 4000 | 8000 × 8000 |
+| Tool (pixel size) | 2000 Ã— 2000 | 4000 Ã— 4000 | 8000 Ã— 8000 |
 | --- | --- | --- | --- |
 | Trees from RGB orthophoto, oil palm (10 cm) | 2.5 s, 420 MB | 9.3 s, 458 MB | 35 s, 723 MB* |
 | Trees from canopy height model (50 cm) | 1.4 s, 381 MB* | 3.4 s, 525 MB* | 9.4 s, 1.1 GB* |
@@ -40,7 +40,7 @@ map scale, so 5 cm pixels were assumed.
 | This plugin, crown 6.5 m (default) | 0.73 | 0.59 | 0.65 |
 
 **Set the crown diameter to your stand.** With the default, the colour method misses four palms in ten on this data. On
-a synthetic forest of 2000 × 2000 pixels the plugin needed 0.4 s and the reference script 5.2 s.
+a synthetic forest of 2000 Ã— 2000 pixels the plugin needed 0.4 s and the reference script 5.2 s.
 
 There is **no ground truth for natural forest**: its profile is untested against field data.
 
@@ -63,3 +63,12 @@ recall of inner gaps 0.91 to 1.00, and 0.98 on 140,324 trees (52 s). Real stands
 
 Linux, macOS, a GPU, images larger than the table shows, road extraction accuracy, and field accuracy of biomass,
 carbon or volume (these depend on your equations).
+
+## Tiled output regression, Windows QGIS 4.4.0
+
+An 8192 × 8192 synthetic two-band byte raster with NIR equal to three times positive red gave NDVI min and max
+of 0.5. One run took 12.23 s, with 16 progress events and 625 MB process peak. Unsupervised classification on
+the same input was cancelled after progress crossed 3%, returned in 0.23 s and left no destination (470 MB peak).
+These are observations from one machine. A previous large-raster test reached about 1.7 GB for classification
+and detection. No independent reference crowns were confirmed. In particular, geographic overlap with GPS points
+is insufficient evidence of crown position, so real-world precision and recall remain unknown.

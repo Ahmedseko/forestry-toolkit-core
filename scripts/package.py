@@ -34,13 +34,20 @@ def sources():
             raise ValueError(f"Check credentials in {relative}")
         yield relative.as_posix(), data
     for name in DOCS:
-        yield name, (ROOT / name).read_text(encoding="utf-8")
+        path = ROOT / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Missing or linked document: {name}")
+        yield name, path.read_text(encoding="utf-8")
 
 
 def build():
     parser = configparser.ConfigParser(interpolation=None)
     parser.read(PACKAGE / "metadata.txt", encoding="utf-8")
     meta = parser["general"]
+    for key in ("name", "description", "about", "author", "email", "changelog", "homepage", "tracker", "repository",
+                "license", "qgisMinimumVersion", "qgisMaximumVersion", "experimental"):
+        if not meta.get(key, "").strip():
+            raise ValueError(f"Missing metadata: {key}")
     if not re.fullmatch(r"\d+\.\d+\.\d+", meta["version"]):
         raise ValueError("Use a three-part version in metadata.txt")
     files = dict(sources())
@@ -56,7 +63,9 @@ def build():
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data.encode("utf-8"), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with zipfile.ZipFile(destination) as archive:
-        if archive.testzip() or len(archive.namelist()) != len(files):
+        if destination.stat().st_size > 25_000_000:
+            raise ValueError("Plugin ZIP exceeds 25 MB")
+        if archive.testzip() or archive.namelist() != [f"{PACKAGE.name}/{name}" for name in sorted(files)]:
             raise ValueError("ZIP integrity check failed")
     print(destination.name, len(files), "files", hashlib.sha256(destination.read_bytes()).hexdigest())
     return destination

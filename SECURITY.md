@@ -3,7 +3,7 @@
 ## Reporting a problem
 
 Please report a vulnerability privately with **Security > Report a vulnerability** on
-<https://github.com/Ahmedseko/forestry-toolkit-qgis>, not in a public issue. Say which version of the plugin and of
+<https://github.com/Ahmedseko/forestry-toolkit-core>, not in a public issue. Say which version of the plugin and of
 QGIS you use and how to reproduce the problem. There is no bounty; you will be credited if you wish.
 
 ## Supported versions

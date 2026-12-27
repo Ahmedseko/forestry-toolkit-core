@@ -1,0 +1,189 @@
+# Release handoff for Forestry Toolkit Core
+
+## 1. Start here
+
+Read [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md), [TESTING.md](TESTING.md) and [SUBMISSION.md](SUBMISSION.md).
+Keep local fixtures ignored and read-only, use isolated profiles and never log keys or client configuration.
+The tables below preserve the preceding functional inventory. No fresh collection of private inputs is needed.
+
+## 2. Checkpoint, 27 December 2026
+
+* A. The remote is the public Ahmedseko/forestry-toolkit-core repository. Work resumed on develop at
+  `2ecf8a7`, with main at `c124ff3`. The local directory and reference projects remain in place.
+* B. Commit `200556a` includes the pending MCP dock work and the standalone import test. The maintainer confirmed
+  the visual fix. Independent history for the report test and staged tiled output files address bugs 1 and 2.
+  On Windows, QGIS 3.40.13, 3.44.5 and 4.4.0 each passed all 453 tests. See [benchmarks](BENCHMARKS.md).
+* C. Version 0.1.0 is experimental. Isolated desktop checks passed on all three versions. Disable startup news
+  in the temporary profile to avoid a crash in the QGIS 4.4 news callback during event processing.
+  Both public STAC searches succeeded. No live FIRMS key, paid model or third-party AI client was used.
+* D. The owner authorized normal pushes of reviewed source on develop, a PR and a draft only. Check
+  [Actions](https://github.com/Ahmedseko/forestry-toolkit-core/actions) for the current revision before release.
+  Do not merge, publish or upload to a registry without the owner's final review.
+* E. Reproduce and verify the artifact using [SUBMISSION.md](SUBMISSION.md).
+* F. [MONOREPO.md](MONOREPO.md) records host constraints. [COMMUNITY.md](COMMUNITY.md) lists program rules.
+  No adapter was shipped and no application was prepared.
+
+## 8. Next work
+
+1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
+2. Confirm code and asset rights, model provenance, security defaults and manual installation from the ZIP.
+3. Check crown positions with a qualified data owner before comparing against a random baseline. Keep detection experimental.
+4. If separately authorized, exercise FIRMS with a public area and run an external assistant client without project data.
+5. Owner decides on merge, release and official submission. Keep the dated evidence and limitations visible.
+
+## 9. Reproduce
+
+Run `python scripts/package.py`, `python scripts/publication_audit.py dist/forestry_toolkit-0.1.0.zip`
+and `python-qgis scripts/desktop_smoke.py` in a clean checkout. The plugin folder stays `forestry_toolkit`.
+The next two tables describe the earlier 4.4 run. The later live STAC test is documented separately.
+
+## 10. Processing algorithms (71)
+
+Run: result on test data. Checked: independent numeric checks. AI: may be run by an AI client.
+
+| Name | Topic | Run | Data | Checked | AI |
+| --- | --- | --- | --- | --- | --- |
+| `carbonchange` | Biomass and Carbon | pass | synthetic | 1 | yes |
+| `carbonstock` | Biomass and Carbon | pass | mixed | 2 | yes |
+| `treebiomass` | Biomass and Carbon | pass | mixed | 4 | yes |
+| `volumebiomass` | Biomass and Carbon | pass | mixed | 2 | yes |
+| `corridorplan` | Drone Mapping | pass | real |  | yes |
+| `flightplan` | Drone Mapping | pass | synthetic |  | yes |
+| `photofootprints` | Drone Mapping | pass | real |  |  |
+| `surveycoverage` | Drone Mapping | pass | mixed |  | yes |
+| `coordinatefields` | Field Data | pass | mixed | 2 | yes |
+| `exportgpx` | Field Data | pass | mixed | 1 | yes |
+| `fielddatabase` | Field Data | pass | none/earlier |  | yes |
+| `importgpx` | Field Data | pass | real |  | yes |
+| `photoocr` | Field Data | pass | real |  |  |
+| `firmshotspots` | Fire Monitoring | not run | - |  | yes |
+| `hotspotanalysis` | Fire Monitoring | pass | mixed |  | yes |
+| `areachange` | Forest Monitoring | pass | mixed | 4 | yes |
+| `canopycover` | Forest Monitoring | pass | synthetic | 1 | yes |
+| `canopygaps` | Forest Monitoring | pass | synthetic | 1 | yes |
+| `fragmentation` | Forest Monitoring | pass | real |  | yes |
+| `landclearing` | Forest Monitoring | pass | synthetic |  | yes |
+| `landcoverchange` | Forest Monitoring | pass | real | 1 | yes |
+| `treechange` | Forest Monitoring | pass | real |  | yes |
+| `vegetationchange` | Forest Monitoring | pass | mixed |  | yes |
+| `cruisinggrid` | Forestry Inventory | pass | synthetic | 1 | yes |
+| `importinventory` | Forestry Inventory | pass | mixed |  | yes |
+| `inventorycheck` | Forestry Inventory | pass | mixed |  | yes |
+| `inventorytemplate` | Forestry Inventory | pass | none/earlier |  | yes |
+| `logvolume` | Forestry Inventory | pass | synthetic | 1 | yes |
+| `sampleplots` | Forestry Inventory | pass | synthetic | 2 | yes |
+| `standtable` | Forestry Inventory | pass | mixed | 2 | yes |
+| `treenumbering` | Forestry Inventory | pass | mixed |  | yes |
+| `treevolume` | Forestry Inventory | pass | mixed | 2 | yes |
+| `burnseverity` | Remote Sensing | pass | mixed | 1 | yes |
+| `cloudmask` | Remote Sensing | pass | mixed |  | yes |
+| `spectralindex` | Remote Sensing | pass | real | 1 | yes |
+| `stacsearch` | Remote Sensing | not run | - |  | yes |
+| `supervised` | Remote Sensing | pass | mixed |  | yes |
+| `unsupervised` | Remote Sensing | pass | real |  | yes |
+| `leastcostroute` | Road and Infrastructure | pass | mixed |  | yes |
+| `networkcheck` | Road and Infrastructure | pass | real |  | yes |
+| `roadaccuracy` | Road and Infrastructure | pass | real |  | yes |
+| `roaddensity` | Road and Infrastructure | pass | mixed | 2 | yes |
+| `roadextraction` | Road and Infrastructure | pass | synthetic |  |  |
+| `streamcrossings` | Road and Infrastructure | pass | real |  | yes |
+| `layercheck` | Spatial Quality Control | pass | real |  | yes |
+| `nodecheck` | Spatial Quality Control | pass | real |  | yes |
+| `overlapsgaps` | Spatial Quality Control | pass | real |  | yes |
+| `repairpreview` | Spatial Quality Control | pass | real |  | yes |
+| `scancalibrate` | Spatial Quality Control | pass | mixed |  | yes |
+| `scanvectorize` | Spatial Quality Control | pass | real |  | yes |
+| `slivers` | Spatial Quality Control | pass | real |  | yes |
+| `traversepolygon` | Spatial Quality Control | pass | synthetic |  | yes |
+| `cutfill` | Terrain and Hydrology | pass | mixed | 1 | yes |
+| `elevationprofile` | Terrain and Hydrology | pass | real |  | yes |
+| `erosionrisk` | Terrain and Hydrology | pass | real |  | yes |
+| `landforms` | Terrain and Hydrology | pass | real |  | yes |
+| `riparianbuffer` | Terrain and Hydrology | pass | real | 1 | yes |
+| `roadsuitability` | Terrain and Hydrology | pass | real |  | yes |
+| `slopeclasses` | Terrain and Hydrology | pass | real | 1 | yes |
+| `watershed` | Terrain and Hydrology | pass | real |  | yes |
+| `crowndelineation` | Tree and Plantation | pass | real |  | yes |
+| `detectionaccuracy` | Tree and Plantation | pass | real | 2 | yes |
+| `plantationrows` | Tree and Plantation | pass | real |  | yes |
+| `treedetection` | Tree and Plantation | pass | real |  | yes |
+| `treedetectionchm` | Tree and Plantation | pass | synthetic | 2 | yes |
+| `treedetectiononnx` | Tree and Plantation | pass | real |  |  |
+| `treespacing` | Tree and Plantation | pass | mixed | 1 | yes |
+| `treevigour` | Tree and Plantation | pass | real |  | yes |
+| `exportlayers` | Workflow Automation | pass | none/earlier |  |  |
+| `layerstyle` | Workflow Automation | pass | mixed |  |  |
+| `projectreport` | Workflow Automation | pass | none/earlier |  |  |
+
+## 11. AI tools for MCP and the assistant (41)
+
+Defaults per tier are in `assist/policy.py`: info allow; view, data, write, network, edit ask; delete deny.
+
+| Tool | Tier | Run |
+| --- | --- | --- |
+| `project_info` | info | pass |
+| `project_layers` | info | pass |
+| `project_crs` | info | pass |
+| `project_save` | edit | pass |
+| `map_extent` | data | pass |
+| `map_zoom` | view | pass |
+| `map_pan` | view | pass |
+| `map_refresh` | view | pass |
+| `map_screenshot` | data | pass |
+| `map_render` | data | pass |
+| `map_export` | write | pass |
+| `list_layouts` | info | pass |
+| `layout_info` | info | pass |
+| `layout_export` | write | pass |
+| `report_generate` | write | pass |
+| `list_layers` | info | pass |
+| `layer_info` | info | pass |
+| `layer_fields` | info | pass |
+| `layer_features` | data | pass |
+| `layer_statistics` | data | pass |
+| `expression_preview` | data | pass |
+| `layer_add` | write | pass |
+| `layer_visibility` | view | pass |
+| `layer_style` | write | pass |
+| `layer_labels` | write | pass |
+| `layer_select` | view | pass |
+| `selection_clear` | view | pass |
+| `layer_filter` | write | pass |
+| `create_layer` | write | pass |
+| `add_features` | edit | pass |
+| `digitize_features` | edit | pass |
+| `update_attributes` | edit | pass |
+| `edit_geometry` | edit | pass |
+| `delete_features` | delete | pass |
+| `forestry_tools` | info | pass |
+| `processing_search` | info | pass |
+| `processing_algorithm_info` | info | pass |
+| `processing_run` | write | pass |
+| `processing_status` | info | pass |
+| `processing_cancel` | view | pass |
+| `processing_history` | info | pass |
+
+## 12. GeoAI and AI Assistant
+
+* **GeoAI** (`core/geoai.py`): your own ONNX model for `treedetectiononnx` (YOLOv8-style, output 1 x (4+classes) x boxes)
+  and `roadextraction`; ONNX Runtime optional, no model bundled. `treedetectiononnx` ran on the CPU with a local model;
+  accuracy, GPU and the road model path are not tested.
+* **AI Assistant** (`ai/`, `gui/chat.py`): adapters in `ai/providers.py`, bring your own key or a local model; off by
+  default. Tested only against a fake service in `tests/test_ai.py`.
+* **MCP** (`mcp/`): off by default, a token per client, approvals and an audit log. Guide: [MCP_GUIDE.md](MCP_GUIDE.md).
+
+## Final note, 27 December 2026 (Claude Code, Claude Sonnet 5.6): stopped, usage limit
+
+Reviewed Codex's work after it hit its own limit. Nothing was committed, pushed, packaged or installed by this review.
+Verification run before stopping (partial if a version is missing): no result yet
+
+Left to do:
+
+1. Run all tests on QGIS 3.40, 3.44, 4.4 and `scripts/desktop_smoke.py` (the 453-test claim is otherwise unverified).
+2. Commit the uncommitted work locally (Codex GPT-6 attribution).
+3. Rebuild the ZIP, then `python scripts/publication_audit.py dist/*.zip`: it reported `archive mismatch: 2`, probably
+   because the ZIP holds uncommitted changes.
+4. Update the SHA-256 and size in `SUBMISSION.md` (they do not match the ZIP in `dist/`).
+5. Links to the `develop` branch in metadata and README are broken until it is pushed.
+6. Ask the maintainer: banner title "Forestry Toolkit Core" or "Forestry Toolkit" (only the subtitle was requested);
+   and confirm section 2 D (push, PR, draft): no such approval was given to Claude.

@@ -15,8 +15,8 @@ The tests cover calculations with known answers, every algorithm with QGIS Proce
 cancellation, plugin translations and icons, the MCP protocol, authentication and permissions, the assistant against a
 fake model service, and the panels without a desktop.
 
-Results on Windows 11 (27 December 2026): 448 tests pass on each version below, and `flake8` is clean. Linux, macOS
-and CI on GitHub have **not run yet**.
+Results on Windows 11 (27 December 2026): 453 tests passed on each version, with zero failures, errors or skips.
+These are local results. See the [CI runs](https://github.com/Ahmedseko/forestry-toolkit-core/actions) for Linux.
 
 | QGIS | Qt | Python | GDAL | NumPy | Unit tests | Desktop check |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -36,5 +36,25 @@ saves pictures of the tabs to look at.
 
 ## Not tested
 
-The live NASA FIRMS and STAC services, real AI services and MCP client programs, ONNX models on a GPU, and large
-production data sets. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+Live NASA FIRMS, real AI services, third-party MCP applications, ONNX models on a GPU and macOS. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+## Evidence from the 0.1.0 candidate
+
+* Reproduce with `python-qgis -m unittest discover -s tests -t .` in a checkout. The previous 59-test sequence
+  (`tests.test_ai tests.test_assist tests.test_automation`) produced one error. Jobs recorded Processing history
+  in the shared test profile. The report now tests against its own in-memory history registry with the same HTML,
+  JSON, layer count, checksum and history assertions. Production history remains unchanged.
+* Check cancellation after a write, previous output preservation, rejection of an input as output and cleanup on
+  invalid NBR in `tests/test_remote.py`. Known answers cover DBH, basal area, volume, buffers, CRS, areas, lengths,
+  spectral indices, slope, biomass and carbon. Recheck species, measurement height, density and expansion factors locally.
+* Desktop smoke extracts the ZIP into a disposable profile, verifies the loaded module path, exercises search,
+  a synthetic coordinate conversion, approval denial, settings, translation and unload/reload. It checks MCP at
+  300 and 520 px, folded and expanded, in default and Night Mapping themes. The probe disables QGIS startup news
+  after QGIS 4.4 crashed in a pending news callback. The interactive ZIP installation dialog remains a manual check.
+* A live, anonymous Sentinel-2 L2A search in a public area in Paris returned two footprints from each of Earth Search
+  and Planetary Computer (limit two). No imagery was requested. FIRMS and AI provider tests used local doubles.
+* HTTP and isolated stdio bridge processes exercised MCP initialization, listing and calls, token rejection,
+  Origin and path restrictions, permission prompts, cancellation and shutdown. No paid client session was run.
+* Earlier local functional checks covered 69 of 71 algorithms, 41 of 41 gateway tools and 14 HTTP checks.
+  Independent calculations covered 39 checks across 24 algorithms. The STAC run above is separate. These historical
+  checks do not establish field accuracy or a repeat of the entire local dataset run on the current commit.

@@ -1,7 +1,6 @@
 # Software bill of materials
 
-Forestry Toolkit for QGIS 0.1.0. The plugin ZIP contains only its own Python source, SVG icons, translation files and
-`metadata.txt` (checked by `scripts/package.py`). No third-party code, binary, model or data is inside it.
+Forestry Toolkit for QGIS 0.1.0. The plugin ZIP contains only its own Python source, SVG icons, translation files plus metadata, README, licence and notices (checked by `scripts/package.py`). No external runtime, binary, model or dataset is shipped. See [notices](../THIRD_PARTY_NOTICES.md) for attribution.
 
 | Component | Used for | Comes with | Licence | Required |
 | --- | --- | --- | --- | --- |

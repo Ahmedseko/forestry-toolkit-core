@@ -1,6 +1,6 @@
 # Feature matrix
 
-State on 27 December 2026. **Tested** means automated tests with synthetic data on QGIS 3.40 and 4.4 (Windows).
+State on 27 December 2026. **Tested** means automated tests with synthetic data on QGIS 3.40, 3.44 and 4.4 (Windows).
 It does not mean checked in the field. **QGIS** means a tool that QGIS or GDAL already has; the panel lists it in the
 topic. Tool ids are `forestry:<id>`; see [USER_GUIDE.md](USER_GUIDE.md).
 
