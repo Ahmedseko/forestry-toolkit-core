@@ -42,6 +42,177 @@ rely on a result.
 * Drones and roads: flight and corridor plans, road extraction and checks, riparian buffers.
 * Biomass, carbon, field data, map quality control and reports.
 
+## All tools
+
+71 algorithms, each with the id `forestry:<name>`. Click a group to open it. Parameters and units are in the [user guide](docs/USER_GUIDE.md).
+
+<details>
+<summary><b>Biomass and Carbon</b> (4)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Carbon change between two dates](docs/USER_GUIDE.md#carbonchange) | `carbonchange` |
+| [Carbon stock per area](docs/USER_GUIDE.md#carbonstock) | `carbonstock` |
+| [Tree biomass and carbon from DBH](docs/USER_GUIDE.md#treebiomass) | `treebiomass` |
+| [Tree biomass and carbon from volume](docs/USER_GUIDE.md#volumebiomass) | `volumebiomass` |
+
+</details>
+
+<details>
+<summary><b>Drone Mapping</b> (4)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Check photo overlap and gaps](docs/USER_GUIDE.md#surveycoverage) | `surveycoverage` |
+| [Ground footprints of drone photos](docs/USER_GUIDE.md#photofootprints) | `photofootprints` |
+| [Plan a mapping flight along a line](docs/USER_GUIDE.md#corridorplan) | `corridorplan` |
+| [Plan a mapping flight over an area](docs/USER_GUIDE.md#flightplan) | `flightplan` |
+
+</details>
+
+<details>
+<summary><b>Field Data</b> (5)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Add coordinate fields](docs/USER_GUIDE.md#coordinatefields) | `coordinatefields` |
+| [Create a field database](docs/USER_GUIDE.md#fielddatabase) | `fielddatabase` |
+| [Export to GPX for GPS receivers](docs/USER_GUIDE.md#exportgpx) | `exportgpx` |
+| [Import and check GPX tracks](docs/USER_GUIDE.md#importgpx) | `importgpx` |
+| [Read coordinates printed on photos](docs/USER_GUIDE.md#photoocr) | `photoocr` |
+
+</details>
+
+<details>
+<summary><b>Fire Monitoring</b> (2)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Analyse hotspots by event and area](docs/USER_GUIDE.md#hotspotanalysis) | `hotspotanalysis` |
+| [Download hotspots (NASA FIRMS)](docs/USER_GUIDE.md#firmshotspots) | `firmshotspots` |
+
+</details>
+
+<details>
+<summary><b>Forest Monitoring</b> (8)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Canopy cover](docs/USER_GUIDE.md#canopycover) | `canopycover` |
+| [Compare areas of two dates](docs/USER_GUIDE.md#areachange) | `areachange` |
+| [Compare trees of two dates](docs/USER_GUIDE.md#treechange) | `treechange` |
+| [Detect cleared and bare land](docs/USER_GUIDE.md#landclearing) | `landclearing` |
+| [Find canopy gaps](docs/USER_GUIDE.md#canopygaps) | `canopygaps` |
+| [Forest fragmentation](docs/USER_GUIDE.md#fragmentation) | `fragmentation` |
+| [Land cover change](docs/USER_GUIDE.md#landcoverchange) | `landcoverchange` |
+| [Vegetation change between two rasters](docs/USER_GUIDE.md#vegetationchange) | `vegetationchange` |
+
+</details>
+
+<details>
+<summary><b>Forestry Inventory</b> (9)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Check inventory data](docs/USER_GUIDE.md#inventorycheck) | `inventorycheck` |
+| [Cruising grid with cell numbers](docs/USER_GUIDE.md#cruisinggrid) | `cruisinggrid` |
+| [Field form for a tree inventory](docs/USER_GUIDE.md#inventorytemplate) | `inventorytemplate` |
+| [Import field data as tree points](docs/USER_GUIDE.md#importinventory) | `importinventory` |
+| [Log volume](docs/USER_GUIDE.md#logvolume) | `logvolume` |
+| [Number trees in walking order](docs/USER_GUIDE.md#treenumbering) | `treenumbering` |
+| [Place sample plots](docs/USER_GUIDE.md#sampleplots) | `sampleplots` |
+| [Stand table and sampling error](docs/USER_GUIDE.md#standtable) | `standtable` |
+| [Tree volume and basal area](docs/USER_GUIDE.md#treevolume) | `treevolume` |
+
+</details>
+
+<details>
+<summary><b>Remote Sensing</b> (6)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Burn severity (dNBR)](docs/USER_GUIDE.md#burnseverity) | `burnseverity` |
+| [Land cover classes from training areas](docs/USER_GUIDE.md#supervised) | `supervised` |
+| [Land cover classes without training (k-means)](docs/USER_GUIDE.md#unsupervised) | `unsupervised` |
+| [Mask clouds and shadows](docs/USER_GUIDE.md#cloudmask) | `cloudmask` |
+| [Search satellite images (STAC)](docs/USER_GUIDE.md#stacsearch) | `stacsearch` |
+| [Spectral indices](docs/USER_GUIDE.md#spectralindex) | `spectralindex` |
+
+</details>
+
+<details>
+<summary><b>Road and Infrastructure</b> (6)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Assess road accuracy](docs/USER_GUIDE.md#roadaccuracy) | `roadaccuracy` |
+| [Check a road network](docs/USER_GUIDE.md#networkcheck) | `networkcheck` |
+| [Extract road lines from an image](docs/USER_GUIDE.md#roadextraction) | `roadextraction` |
+| [Find stream crossings](docs/USER_GUIDE.md#streamcrossings) | `streamcrossings` |
+| [Plan a forest road route](docs/USER_GUIDE.md#leastcostroute) | `leastcostroute` |
+| [Road density](docs/USER_GUIDE.md#roaddensity) | `roaddensity` |
+
+</details>
+
+<details>
+<summary><b>Spatial Quality Control</b> (8)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Boundary from bearings and distances](docs/USER_GUIDE.md#traversepolygon) | `traversepolygon` |
+| [Check a layer](docs/USER_GUIDE.md#layercheck) | `layercheck` |
+| [Find sliver polygons](docs/USER_GUIDE.md#slivers) | `slivers` |
+| [Give a scan coordinates (control points)](docs/USER_GUIDE.md#scancalibrate) | `scancalibrate` |
+| [Lines and borders that do not meet](docs/USER_GUIDE.md#nodecheck) | `nodecheck` |
+| [Overlaps and gaps between polygons](docs/USER_GUIDE.md#overlapsgaps) | `overlapsgaps` |
+| [Preview repaired geometry](docs/USER_GUIDE.md#repairpreview) | `repairpreview` |
+| [Trace the lines of a scanned plan or map](docs/USER_GUIDE.md#scanvectorize) | `scanvectorize` |
+
+</details>
+
+<details>
+<summary><b>Terrain and Hydrology</b> (8)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Cut and fill volume](docs/USER_GUIDE.md#cutfill) | `cutfill` |
+| [Elevation profile along lines](docs/USER_GUIDE.md#elevationprofile) | `elevationprofile` |
+| [Erosion risk (RUSLE screening)](docs/USER_GUIDE.md#erosionrisk) | `erosionrisk` |
+| [Forest road suitability](docs/USER_GUIDE.md#roadsuitability) | `roadsuitability` |
+| [River buffer zones and conflicts](docs/USER_GUIDE.md#riparianbuffer) | `riparianbuffer` |
+| [Slope classes](docs/USER_GUIDE.md#slopeclasses) | `slopeclasses` |
+| [Slope position and landforms](docs/USER_GUIDE.md#landforms) | `landforms` |
+| [Streams and catchments](docs/USER_GUIDE.md#watershed) | `watershed` |
+
+</details>
+
+<details>
+<summary><b>Tree and Plantation</b> (8)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Assess detection accuracy](docs/USER_GUIDE.md#detectionaccuracy) | `detectionaccuracy` |
+| [Delineate tree crowns](docs/USER_GUIDE.md#crowndelineation) | `crowndelineation` |
+| [Detect trees (RGB orthophoto)](docs/USER_GUIDE.md#treedetection) | `treedetection` |
+| [Detect trees (canopy height model)](docs/USER_GUIDE.md#treedetectionchm) | `treedetectionchm` |
+| [Detect trees (your own ONNX model)](docs/USER_GUIDE.md#treedetectiononnx) | `treedetectiononnx` |
+| [Find trees that look weaker than their neighbours](docs/USER_GUIDE.md#treevigour) | `treevigour` |
+| [Plantation rows and missing trees](docs/USER_GUIDE.md#plantationrows) | `plantationrows` |
+| [Tree spacing and local density](docs/USER_GUIDE.md#treespacing) | `treespacing` |
+
+</details>
+
+<details>
+<summary><b>Workflow Automation</b> (3)</summary>
+
+| Tool | Name |
+| --- | --- |
+| [Export many layers at once](docs/USER_GUIDE.md#exportlayers) | `exportlayers` |
+| [Forestry style for a layer](docs/USER_GUIDE.md#layerstyle) | `layerstyle` |
+| [Report of the project and its processing steps](docs/USER_GUIDE.md#projectreport) | `projectreport` |
+
+</details>
+
 ## MCP, GeoAI and AI Assistant
 
 All three are optional. The core tools need none of them.
@@ -64,6 +235,26 @@ One dock panel with three tabs.
   <img src="docs/images/panel-assistant.png" width="600" alt="Assistant tab: a service and model selected, asking for an API key"><br>
   The assistant works with your own API key or a local model.
 </p>
+
+## Results on synthetic data
+
+These pictures are real output of the plugin's algorithms in QGIS 4.4, drawn by [scripts/gallery.py](scripts/gallery.py).
+The canopy height model and terrain are generated, so they show that the tools run, **not** how accurate they are in a
+real forest.
+
+| Tree detection | Canopy gaps | Stream network |
+| :---: | :---: | :---: |
+| <img src="docs/images/result-trees.png" width="280" alt="Canopy height model with a point on every crown"> | <img src="docs/images/result-gaps.png" width="280" alt="Canopy height model with the openings outlined"> | <img src="docs/images/result-streams.png" width="280" alt="Terrain model with the derived streams"> |
+| `treedetectionchm` | `canopygaps` | `watershed` |
+| 412 of 412 generated trees found | 2 openings: the clearing and the bare edge | 10 stream segments |
+
+Reproduce with the QGIS Python: `python-qgis scripts/gallery.py`.
+
+### Checks
+
+* [CI](https://github.com/Ahmedseko/forestry-toolkit-core/actions) runs the tests, Flake8 and Bandit on every push.
+* The QGIS Plugin Repository security scan of 0.1.1 passed all 5 checks and the Qt6 check (27 December 2026).
+* Test evidence and its limits: [testing](docs/TESTING.md).
 
 ## Install
 
