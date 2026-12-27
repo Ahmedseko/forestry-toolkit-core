@@ -4,7 +4,7 @@ qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 version=0.1.0
 author=Ahmed Seko
-email=59428165+Ahmedseko@users.noreply.github.com
+email=ahmedseko@sfield.app
 description=Forest inventory, tree detection, monitoring, fire, terrain, drone, road and carbon tools for foresters.
 about=Tools for forest and plantation work, all available as Processing algorithms with batch mode and the Graphical Modeler: timber cruising, tree detection from orthophotos and canopy height models, plantation gaps, land clearing and change detection, vegetation indices, NASA FIRMS hotspots, terrain and hydrology, drone flight planning, road extraction, biomass and carbon, field data, map quality control and digitizing of scanned maps.
 	Everything works offline and without an account, except the tools that download data (NASA FIRMS hotspots and the satellite image search).

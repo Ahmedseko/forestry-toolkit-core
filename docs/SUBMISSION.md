@@ -12,8 +12,8 @@ python scripts/publication_audit.py dist/forestry_toolkit-0.1.0.zip
 python -m zipfile -t dist/forestry_toolkit-0.1.0.zip
 ```
 
-Windows build using Python 3.14.0, 450678 bytes, 113 members.
-SHA-256 `22a8be50bcf3e6aa59523d869b4f50e65d2427fd51e57a52b33738ab0cf189f8`.
+Windows build using Python 3.14.0, 450664 bytes, 113 members.
+SHA-256 `13965100a0fd137620561d85859a8c088d2320d0c42f8a1a49a4c418ce056928`.
 Compare with `Get-FileHash dist/forestry_toolkit-0.1.0.zip`. Rebuild and recheck after any package change.
 Compressed bytes may vary across zlib versions. The audit compares every uncompressed member with its Git blob.
 
@@ -21,7 +21,7 @@ Compressed bytes may vary across zlib versions. The audit compares every uncompr
 
 * Display name **Forestry Toolkit**, stable directory `forestry_toolkit`, Analysis, Processing provider, English
   and Indonesian, QGIS 3.40 through 4.99. Keep experimental enabled. Verify author and monitored contact in
-  [metadata.txt](../forestry_toolkit/metadata.txt), including the GitHub noreply address, before submitting.
+  [metadata.txt](../forestry_toolkit/metadata.txt) before submitting.
 * [Homepage](https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/README.md),
   [source](https://github.com/Ahmedseko/forestry-toolkit-core/tree/develop),
   [issues](https://github.com/Ahmedseko/forestry-toolkit-core/issues),
