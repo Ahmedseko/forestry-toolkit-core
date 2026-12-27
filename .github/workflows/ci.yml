@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install flake8 bandit
+      - run: flake8 forestry_toolkit tests scripts
+      - run: bandit -q -r forestry_toolkit scripts -ll
+      - run: python scripts/package.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-zip
+          path: dist/*.zip
+          if-no-files-found: error
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        qgis: ["3.40", "ltr", "4.4"]
+    container: qgis/qgis:${{ matrix.qgis }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: SciPy
+        run: python3 -c "import scipy" || (apt-get update && apt-get install -y python3-scipy)
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python3 -m unittest discover -s tests -t .
