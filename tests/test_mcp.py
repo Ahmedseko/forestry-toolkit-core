@@ -323,6 +323,10 @@ class Bridge(Bed):
             out = process.stdout.read()
             process.stdout.close()
             process.wait(10)
+            until = time.time() + 5
+            while self.gateway.approvals and time.time() < until:
+                time.sleep(0.01)
+            time.sleep(0.1)
             return out
         self.assertEqual(self.pump(work, answer=None), b"")
         self.assertEqual(self.gateway.history[-1]["status"], "cancelled")

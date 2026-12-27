@@ -4,6 +4,7 @@ Streamable HTTP transport of the MCP server.
 Listens on 127.0.0.1 only. Every request needs the token of a known client; requests from web pages are refused.
 """
 import json
+import os
 import select
 import socket
 import threading
@@ -23,7 +24,7 @@ PORT = "forestry_toolkit/mcp/port"  # setting
 class _Http(ThreadingHTTPServer):
     daemon_threads = True
     block_on_close = False
-    allow_reuse_address = False  # on Windows, reuse would let another program take over the port
+    allow_reuse_address = os.name != "nt"  # on Windows, reuse would let another program take over the port
 
     def __init__(self, port, gateway, version):
         self.gateway, self.plugin_version, self.last_seen = gateway, version, {}

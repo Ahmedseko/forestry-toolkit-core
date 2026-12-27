@@ -48,4 +48,4 @@ jobs:
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python3 -m unittest discover -s tests -t .
+        run: python3 -X faulthandler -m unittest discover -s tests -t .
