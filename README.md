@@ -13,7 +13,7 @@ cover and prepare maps and reports in the same project. The [platform assessment
 The 71 Processing algorithms work in the toolbox, batch mode, Model Designer and `qgis_process`.
 See the [feature matrix](docs/FEATURE_MATRIX.md) for native QGIS shortcuts and experimental methods.
 
-**Status: 0.1.0, experimental.** Tested with synthetic data on Windows with QGIS 3.40, 3.44 and 4.4. Live STAC searches returned results from two services.
+**Status: 0.1.1, experimental.** Tested with synthetic data on Windows with QGIS 3.40, 3.44 and 4.4. Live STAC searches returned results from two services.
 Field accuracy, live FIRMS, external AI providers and macOS remain unverified. See [known limitations](docs/KNOWN_LIMITATIONS.md) before you
 rely on a result.
 
@@ -28,7 +28,7 @@ rely on a result.
 
 | Platform | Status |
 | --- | --- |
-| QGIS | Available in this repository (0.1.0, experimental) |
+| QGIS | Available in this repository (0.1.1, experimental) |
 | ArcGIS Pro | Available in its own repository: [Ahmedseko/forestry-toolkit](https://github.com/Ahmedseko/forestry-toolkit) |
 | GeoLibre | Planned |
 | RustGIS | Planned |
@@ -51,6 +51,20 @@ All three are optional. The core tools need none of them.
 * **GeoAI:** tree detection and road extraction with your own ONNX model (ONNX Runtime needed). No model is bundled.
 * **AI Assistant:** a panel in QGIS for your own API key or a local model. Not yet tested with a real service.
 
+## Screenshots
+
+One dock panel with three tabs.
+
+| Tools | MCP permissions |
+| :---: | :---: |
+| <img src="docs/images/panel-tools.png" width="400" alt="Tools tab: searchable forestry categories with a description of the selected tool"> | <img src="docs/images/panel-mcp.png" width="400" alt="MCP tab: server off, no clients, read only switched on"> |
+| Search the tools by task, read what one does, then open it. | The server is off by default. You decide what clients and the assistant may do. |
+
+<p align="center">
+  <img src="docs/images/panel-assistant.png" width="600" alt="Assistant tab: a service and model selected, asking for an API key"><br>
+  The assistant works with your own API key or a local model.
+</p>
+
 ## Install
 
 From a checkout of the [develop branch](https://github.com/Ahmedseko/forestry-toolkit-core/tree/develop), run
@@ -68,12 +82,6 @@ From a checkout of the [develop branch](https://github.com/Ahmedseko/forestry-to
    Expect about 0.031416 m² of basal area and 0.157080 m³ of volume. Choose local parameters for real work.
 4. To reuse the workflow in a model, select `forestry:treevolume`. The [guide](docs/USER_GUIDE.md#treevolume)
    explains units, assumptions and missing measurements.
-
-| Toolbox in QGIS 3.40 | Optional MCP panel in QGIS 4.4 |
-| --- | --- |
-| <img src="docs/images/tools.png" width="285" alt="Search and twelve forestry categories"> | <img src="docs/images/mcp.png" width="285" alt="MCP off with no clients"> |
-
-Both captures use new Windows profiles and empty projects. See [testing](docs/TESTING.md) for reproduction steps.
 
 ## Documentation
 
