@@ -1,0 +1,23 @@
+[general]
+name=Forestry Toolkit
+qgisMinimumVersion=3.40
+qgisMaximumVersion=4.99
+version=0.1.0
+author=Ahmed Seko
+email=59428165+Ahmedseko@users.noreply.github.com
+description=Forest inventory, tree detection, monitoring, fire, terrain, drone, road and carbon tools for foresters.
+about=Tools for forest and plantation work, all available as Processing algorithms with batch mode and the Graphical Modeler: timber cruising, tree detection from orthophotos and canopy height models, plantation gaps, land clearing and change detection, vegetation indices, NASA FIRMS hotspots, terrain and hydrology, drone flight planning, road extraction, biomass and carbon, field data, map quality control and digitizing of scanned maps.
+	Everything works offline and without an account, except the tools that download data (NASA FIRMS hotspots and the satellite image search).
+	Optional, and off until you switch them on: a local MCP server and an assistant that can use the tools with your permission. You bring your own model or API key.
+	Dependencies: numpy, scipy and GDAL, which come with the QGIS installers for Windows and macOS. On Linux install python3-scipy. Optional: onnxruntime for your own detection models and the program Tesseract for reading text on scanned maps.
+	Parts of this plugin were written with the help of generative AI. See docs/AI_PROVENANCE.md in the repository.
+category=Analysis
+tags=forestry,inventory,tree detection,plantation,timber,biomass,carbon,deforestation,change detection,fire,hotspot,FIRMS,drone,orthophoto,terrain,hydrology,roads,MCP
+homepage=https://github.com/Ahmedseko/forestry-toolkit-qgis
+tracker=https://github.com/Ahmedseko/forestry-toolkit-qgis/issues
+repository=https://github.com/Ahmedseko/forestry-toolkit-qgis
+icon=resources/icon.svg
+hasProcessingProvider=yes
+experimental=True
+deprecated=False
+server=False
