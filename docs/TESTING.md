@@ -89,6 +89,13 @@ of the assistant shortens its prompt.
 
 All 454 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0, and flake8 was clean.
 
+## Smooth surfaces counted as trees, 29 December 2026
+
+Before the fix, colour detection reported 301 trees on flat turbid water and 295 on a flat green surface. It now
+reports none there, or on bare soil, a gravel road and a roof. On the 135 labelled oil palm tiles all counts and
+accuracy numbers stayed the same, and so did tree counts and canopy cover on five public orthophoto crops. All 455
+tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0; flake8 was clean on the plugin, tests and scripts.
+
 ## Evidence from the 0.1.0 candidate
 
 * Reproduce with `python-qgis -m unittest discover -s tests -t .` in a checkout. The previous 59-test sequence

@@ -16,6 +16,8 @@
 * **Colour-only vegetation** (tree detection, crowns, canopy cover) needs texture, so flat water is left out. Waves,
   grass, crops and green algae with texture can still be counted; a near-infrared band or a height model is needed there.
 * **Road extraction** from colour confuses bare soil, river banks and yards with roads and misses roads under trees.
+  By default strips narrower than 4 m are removed, so a footpath or a single track needs a smaller value of "Drop strips narrower than"
+  and a finer "Working pixel size" (advanced parameters).
 * **Burn severity** classes are example limits from forest fires in the western United States; calibrate them.
 * **Biomass and carbon** are estimates from published equations. Defaults to confirm for your forest: biomass
   expansion factor 1.74 (Brown 1997, broadleaved forest with 190 t/ha stem biomass or more) and below-ground ratio

@@ -25,7 +25,8 @@ class NotVegetation(unittest.TestCase):
         rng = np.random.default_rng(5)
         for name, (colour, noise) in self.SURFACES.items():
             # brightness varies (shade, grain) far more than hue does
-            image = np.array(colour, float)[:, None, None] + rng.normal(0, noise, (300, 300)) + rng.normal(0, 1, (3, 300, 300))
+            shade, grain = rng.normal(0, noise, (300, 300)), rng.normal(0, 1, (3, 300, 300))
+            image = np.array(colour, float)[:, None, None] + shade + grain
             path = env.raster(np.clip(image, 1, 239).astype(np.uint8), 0.5)
             with self.subTest(name):
                 out, _ = env.run("treedetection", INPUT=path, PROFILE=0)

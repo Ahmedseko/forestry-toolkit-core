@@ -365,7 +365,7 @@ class Canopy(unittest.TestCase):
         self.assertAlmostEqual(out["COVER_PCT"], 100 * (1 - 1709 / 10000), places=3)
 
     def test_cover_from_an_image_in_degrees(self):
-        path, warped = photo([(0, 0, 100, 160, SOIL)], px=0.5, noise=1, shade=8), str(env.TMP / "cover_degrees.tif")  # leaves
+        path, warped = photo([(0, 0, 100, 160, SOIL)], px=0.5, noise=1, shade=8), str(env.TMP / "cover_degrees.tif")
         gdal.Warp(warped, path, dstSRS="EPSG:4326", dstNodata=0)
         out, _ = run("canopycover", INPUT=warped, KIND=1, ZONES=boxes((50, 20, 150, 120)))
         row, = env.rows(out["OUTPUT"])

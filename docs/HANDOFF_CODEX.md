@@ -57,6 +57,18 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   looked at any card.
 * Next: the maintainer's gallery review, then stage 3 (independent test data with a licence).
 
+### Gallery remade after external review, 29 December 2026
+
+* Bug fixed (local commit, not in 0.1.1): colour-only vegetation counted flat water and smooth green surfaces as trees
+  and canopy. Pixels of 1 m or finer now also need texture (`core/raster.textured`); negative tests in
+  `tests/test_trees.py`. Counts on the labelled oil palm tiles did not change.
+* The 24 cards now use public (OpenAerialMap CC BY 4.0, Sentinel-2, FIRMS, Copernicus DEM) or synthetic data. The
+  generator is outside the repository, `Documents/ftk_gallery_public/make.py`. Old cards with private data are in
+  `testing_assets/gallery/preview_old/`. The review ZIP is on the maintainer's Desktop. No card is approved.
+* Found while making them, not changed: road extraction finds no track narrower than 4 m with its defaults (noted in
+  KNOWN_LIMITATIONS); plantation rows report detector misses as empty positions, far more at confidence 0.4 than at
+  the default 0.25; canopy gaps on RGB include deep shadow (14 of 25 gaps on one forest crop are mostly very dark).
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
