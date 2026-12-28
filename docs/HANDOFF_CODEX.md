@@ -43,7 +43,8 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   Scripts: `_tools/tiles.py`, `card.py`, `gallery_real.py`, `s2.py` (public Sentinel-2), `qa.py`.
 * Privacy rule for agents: run local scripts through `_tools/safe.py`, which shows only redacted `SAFE` lines; never
   open a preview or a crop of private imagery.
-* Open: plantation rows and missing trees have no real plantation image; README gallery waits for approval.
+* 24 cards. The plantation cards use a CC BY 4.0 image from OpenAerialMap (`oam.py`); NC licences are not used.
+* Open: README gallery waits for the maintainer's approval (`testing_assets/gallery/REVIEW.md`).
 
 ## 8. Next work
 
