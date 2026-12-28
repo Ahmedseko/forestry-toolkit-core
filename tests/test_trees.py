@@ -202,6 +202,20 @@ class Plantation(unittest.TestCase):
         self.assertEqual({r["trees"] for r in env.rows(out["ROWS"])}, {14})
         self.assertEqual(out["MISSING_COUNT"], 0)
 
+    def test_a_weak_detection_at_a_gap_is_reported_as_a_missed_tree(self):
+        lost = [(0, 0), (27, 27), (-45, 9), (45, -54)]
+        points, gone = planting((9, 0), (0, 9), 0, lost=lost)
+        weak = np.vstack([gone[:2] + 1.5, points[:20], gone[2] + (6, 0)])  # two near a gap, one too far from its gap
+        out, log = env.run("plantationrows", INPUT=layer_of(points), SUPPORT=layer_of(weak))
+        found = {}
+        for f in out["MISSING"].getFeatures():
+            p = f.geometry().asPoint()
+            found[int(np.hypot(*(gone - (p.x(), p.y())).T).argmin())] = f["status"]
+        self.assertEqual([found[i] for i in range(4)],
+                         ["possible missed tree"] * 2 + ["empty position candidate"] * 2, log.text)
+        out, _ = env.run("plantationrows", INPUT=layer_of(points))
+        self.assertEqual({f["status"] for f in out["MISSING"].getFeatures()}, {"empty position candidate"})
+
     def test_a_natural_stand_gives_a_warning(self):
         points = np.random.default_rng(0).random((800, 2)) * 200 + [500000, 9900000]
         _, log = env.run("plantationrows", INPUT=layer_of(points))

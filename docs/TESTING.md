@@ -96,6 +96,15 @@ reports none there, or on bare soil, a gravel road and a roof. On the 135 labell
 accuracy numbers stayed the same, and so did tree counts and canopy cover on five public orthophoto crops. All 455
 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0; flake8 was clean on the plugin, tests and scripts.
 
+## Version 0.1.2 candidate, 29 December 2026
+
+Accuracy before and after is in [BENCHMARKS.md](BENCHMARKS.md), section "Version 0.1.2 candidate". Reproduce with
+`scripts/fetch_neon.py`, `validate_neon.py`, `validate_roads.py` and `validate_change.py` (public data, downloaded
+into a folder outside the repository). New regression and negative tests are in `test_roads.py`, `test_remote.py`,
+`test_monitoring.py` and `test_trees.py`.
+
+All 461 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows; flake8 was clean on the plugin, tests and scripts.
+
 ## Evidence from the 0.1.0 candidate
 
 * Reproduce with `python-qgis -m unittest discover -s tests -t .` in a checkout. The previous 59-test sequence

@@ -99,6 +99,23 @@ class Extraction(unittest.TestCase):
         for px in (0.25, 1.0):
             self.check(*run("roadextraction", INPUT=photo(self.ROAD, (300, 200), px)))
 
+    def test_a_narrow_track_is_found_as_a_thin_line(self):
+        for px in (0.5, 1.0):
+            track = photo([(0, 60, 300, 63, GRAVEL)], (300, 200), px, shade=8)
+            out, log = run("roadextraction", INPUT=track, KIND=3)
+            self.assertEqual(out["COUNT"], 1, log.text)
+            self.assertAlmostEqual(out["LENGTH_KM"], 0.29, delta=0.02)
+            for f in out["OUTPUT"].getFeatures():
+                for vertex in f.geometry().vertices():
+                    self.assertLess(abs(NORTH - vertex.y() - 61.5), 2)
+        self.assertEqual(run("roadextraction", INPUT=track)[0]["COUNT"], 0)  # the surface method drops it
+
+    def test_thin_lines_are_not_found_where_there_is_no_track(self):
+        for name, rectangles in (("forest", []), ("field", [(60, 40, 220, 160, GRAVEL)])):
+            with self.subTest(name):
+                out, log = run("roadextraction", INPUT=photo(rectangles, (300, 200), shade=8), KIND=3)
+                self.assertEqual(out["COUNT"], 0, log.text)
+
     def test_short_branches_specks_and_wide_places_are_left_out(self):
         extra = [(60, 68, 68, 80, GRAVEL), (20, 150, 40, 170, GRAVEL)]
         self.check(*run("roadextraction", INPUT=photo(self.ROAD + extra, (300, 200))), off=4)  # a stub leaves a small bend

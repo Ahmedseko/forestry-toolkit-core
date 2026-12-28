@@ -8,7 +8,7 @@ import numpy as np
 from osgeo import gdal
 
 from .common import Feedback, step
-from .raster import Raster, tiled_output
+from .raster import Raster, rasterize, tiled_output
 
 NODATA = -9999.0
 
@@ -136,25 +136,43 @@ def calculate(path, out_path, names, bands, scale, feedback=Feedback()):
                 out.GetRasterBand(i + 1).WriteArray(index, tile.x, tile.y)
 
 
-def burn_severity(before, after, change_path, class_path, bands, scales, feedback=Feedback()):
+def burn_severity(before, after, change_path, class_path, bands, scales, feedback=Feedback(), green=None,
+                  unburned=()):
     """
     Write dNBR = NBR before - NBR after, with RBR = dNBR / (NBR before + 1.001) (Parks et al. 2014) as second band, and
     the severity classes. bands are the numbers of near infrared and short-wave infrared 2, or one band that holds NBR.
-    scales has one (scale, offset) per image. Returns the hectares per class.
+    scales has one (scale, offset) per image.
+
+    green is the number of the green band: cells with (green - SWIR2) / (green + SWIR2) above 0 in either image are
+    open water (the MNDWI of Xu 2006, with SWIR2) and get no data, because a shore that dries out looks like a burn.
+    unburned holds WKB polygons, in the CRS of `before`, of land that did not burn: their mean dNBR, the change from
+    season and weather, is taken off every cell (the "dNBR offset" of Key 2006 and Parks et al. 2018).
+
+    Returns (hectares per class, {"offset": taken off, "water_ha": left out as water}).
     """
     first, second = Raster(before), Raster(after)
     if not first.same_grid(second) or first.wkt != second.wkt:
         second = first.aligned(after)
+    tiles, offset, water = first.tiles(), 0.0, 0
+    if unburned:
+        inside, total, count = rasterize(unburned, first) > 0, 0.0, 0
+        for tile in tiles:
+            old, new, valid, _ = _dnbr(first, second, bands, scales, green, tile)
+            use = valid & inside[tile.y:tile.y + tile.h, tile.x:tile.x + tile.w]
+            total, count = total + (old - new)[use].sum(), count + use.sum()
+        if not count:
+            raise ValueError("There are no valid pixels in the unburned area. Draw it inside both images.")
+        offset = float(total / count)
     with tiled_output(change_path, first, 2, gdal.GDT_Float32, NODATA, feedback, after, class_path) as change, \
             tiled_output(class_path, first, 1, gdal.GDT_Byte, 0, feedback, after) as classes:
         for i, name in enumerate(("dNBR", "RBR")):
             change.GetRasterBand(i + 1).SetDescription(name)
-        counts, tiles = np.zeros(9, int), first.tiles()
+        counts = np.zeros(9, int)
         for n, tile in enumerate(tiles):
             step(feedback, n, len(tiles))
-            (old, valid), (new, valid_new) = (_nbr(r, bands, tile, s) for r, s in zip((first, second), scales))
-            valid &= valid_new
-            dnbr = np.where(valid, old - new, NODATA)
+            old, new, valid, wet = _dnbr(first, second, bands, scales, green, tile)
+            water += wet.sum()
+            dnbr = np.where(valid, old - new - offset, NODATA)
             severity = np.digitize(dnbr, LIMITS)
             severity[severity == 0] = 8
             severity[~valid] = 0
@@ -165,7 +183,22 @@ def burn_severity(before, after, change_path, class_path, bands, scales, feedbac
             classes.GetRasterBand(1).WriteArray(severity.astype(np.uint8), tile.x, tile.y)
         if not counts[1:].any():
             raise ValueError("The two images have no valid pixels in common. Check that they show the same place.")
-    return {value: float(counts[value] * first.cell_ha) for value in SEVERITY}
+    return ({value: float(counts[value] * first.cell_ha) for value in SEVERITY},
+            {"offset": offset, "water_ha": float(water * first.cell_ha)})
+
+
+def _dnbr(first, second, bands, scales, green, tile):
+    """(NBR before, NBR after, valid in both and not water, water that was left out) of one tile."""
+    (old, valid), (new, valid_new) = (_nbr(r, bands, tile, s) for r, s in zip((first, second), scales))
+    valid &= valid_new
+    wet = np.zeros(valid.shape, bool)
+    if green:
+        for r, scale in zip((first, second), scales):
+            values, known = read_data(r, (green, bands[-1]), tile)
+            level, swir = _reflectance(values, scale)
+            wet |= known & (level > swir)
+        wet &= valid
+    return old, new, valid & ~wet, wet
 
 
 def _nbr(raster, bands, tile, scale):

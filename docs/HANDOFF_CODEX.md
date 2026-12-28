@@ -69,6 +69,17 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   KNOWN_LIMITATIONS); plantation rows report detector misses as empty positions, far more at confidence 0.4 than at
   the default 0.25; canopy gaps on RGB include deep shadow (14 of 25 gaps on one forest crop are mostly very dark).
 
+### Version 0.1.2 candidate, 29 December 2026 (not released)
+
+* The three commits up to `a95ac6a` were pushed to develop with the maintainer's permission. The 0.1.2 work is a
+  local commit after that; pushing it needs new permission.
+* Added: thin-line road method; water mask and dNBR offset in burn severity; unchanged area in vegetation change;
+  possible missed trees in plantation rows. Natural forest detection and canopy gaps were measured, not changed.
+* Numbers and rejected variants: BENCHMARKS.md. Open: road correctness is still low, network continuity is not
+  measured, images of different seasons read as change, no independent data for plantation gaps.
+* `dist/forestry_toolkit-0.1.1.zip` (under QGIS review) was not touched. No 0.1.2 package was built.
+* Gallery: road, plantation and burn cards redone, review ZIP on the Desktop rebuilt. No card is approved.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

@@ -1,7 +1,8 @@
 """Forest roads: road surface in images, extraction accuracy, and the cheapest route over a terrain model."""
 import numpy as np
+from scipy import ndimage
 
-from .clearing import grow, opened
+from .clearing import EXG, grow, opened
 from .common import Feedback, step
 from .geoai import check_rgb
 from .raster import Raster, read_rgb, rgb_scale
@@ -11,6 +12,10 @@ ROAD_EXG = 8.0
 ROAD_OPEN_M = 4.0  # the 10 m of a clearing map would erase most forest roads
 SMOOTH_M = 8.0  # the ragged edges of a bare strip move its centre line by some metres
 
+# Thin lines: smoothing widths in metres for tracks of about 3 to 8 m, and the smallest ridge strength (0-255 scale).
+# Chosen on six areas with mapped OpenStreetMap roads and checked on five others, see docs/BENCHMARKS.md.
+RIDGE_SIGMAS, RIDGE_CONTRAST = (1.5, 2.5, 4.0), 10.0
+
 # Steps to 16 directions, one of each opposite pair. Eight directions make a slanting road up to 8 % too long.
 _STEPS = ((0, 1), (1, 0), (1, 1), (1, -1), (1, 2), (1, -2), (2, 1), (2, -1))
 MAX_CELLS = 4_000_000  # for route(), which needs about 250 bytes per cell
@@ -19,6 +24,40 @@ MAX_CELLS = 4_000_000  # for route(), which needs about 250 bytes per cell
 def narrow(mask, width):
     """Mask without the places wider than `width` cells: yards, quarries and clearings beside a road."""
     return mask & ~grow(opened(mask, width / 2), width / 2)
+
+
+def ridge_mask(path, contrast=RIDGE_CONTRAST, gsd=1.0, bands=(1, 2, 3), feedback=Feedback()):
+    """
+    (mask, raster): 1 where a thin line is less green than the ground on both sides of it, such as a narrow track.
+
+    The line strength is taken from the Hessian of the bareness -(2G - R - B) at the widths of RIDGE_SIGMAS (Steger
+    1998, "An unbiased detector of curvilinear structures"): strongly curved across the line, hardly along it. Ground as
+    green as vegetation is left out.
+    """
+    raster = Raster(path, gsd)
+    scale = rgb_scale(raster, bands)
+    sigmas = [s / raster.px_m for s in RIDGE_SIGMAS]
+    out = np.zeros((raster.height, raster.width), np.uint8)
+    tiles = raster.tiles(1024, int(4 * max(sigmas)) + int(5 / raster.px_m) + 2)
+    for n, tile in enumerate(tiles):
+        step(feedback, n, len(tiles))
+        r, g, b, valid = read_rgb(raster, tile, bands, scale)
+        if not valid.any():
+            continue
+        green = np.where(valid, 2 * g - r - b, 0).astype(np.float32)
+        strength = np.zeros(green.shape, np.float32)
+        for sigma in sigmas:
+            rr, cc, rc = (-ndimage.gaussian_filter(green, sigma, order=order) * sigma * sigma
+                          for order in ((2, 0), (0, 2), (1, 1)))
+            root = np.sqrt((rr - cc) ** 2 + 4 * rc * rc)
+            low, high = (rr + cc - root) / 2, (rr + cc + root) / 2
+            strength = np.maximum(strength, np.where(low < 0, -low - np.abs(high), 0))
+        solid = ndimage.binary_erosion(valid, iterations=max(1, int(5 / raster.px_m)), border_value=1)
+        line = solid & (strength > contrast) & (green < EXG)
+        top, left = tile.y - tile.ry, tile.x - tile.rx
+        out[tile.y:tile.y + tile.h, tile.x:tile.x + tile.w] = line[top:top + tile.h, left:left + tile.w]
+    feedback.setProgress(100)
+    return out, raster
 
 
 def model_mask(path, model, limit=0.5, gsd=1.0, bands=(1, 2, 3), feedback=Feedback(), output="auto"):

@@ -59,9 +59,102 @@ The model's training used these validation tiles to decide when to stop, so thes
 Synthetic planting patterns with known gaps: precision 1.00 for a regular pattern (0.95 with 10 % position noise),
 recall of inner gaps 0.91 to 1.00, and 0.98 on 140,324 trees (52 s). Real stands are less regular.
 
+## Version 0.1.2 candidate: accuracy checks
+
+Measured on public data only (except where stated), with the scripts named. Data stays outside the repository; the
+scripts download it. No threshold was changed to raise a number on a test set.
+
+### Natural forest: tree detection (`scripts/fetch_neon.py`, `scripts/validate_neon.py`)
+
+NeonTreeEvaluation (Weinstein et al. 2021, [doi:10.5281/zenodo.5914554](https://doi.org/10.5281/zenodo.5914554),
+CC BY 4.0): 189 plots with RGB at 0.1 m, matched against the annotated crown boxes. Sites alternate between a
+development and a test set.
+
+| Set | Crown diameter | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- |
+| Development (95 plots) | 10 m (default) | 0.76 | 0.20 | 0.31 |
+| Development | 5 m | 0.58 | 0.53 | 0.55 |
+| Test (94 plots) | 10 m (default) | 0.73 | 0.13 | 0.23 |
+| Test | 5 m | 0.58 | 0.38 | 0.46 |
+
+0.1.1 and 0.1.2 give the same numbers here: the new texture test for smooth surfaces costs nothing on these forests.
+**The crown diameter matters more than anything else**; the median annotated crown is 3.6 m wide.
+
+Not adopted: a coarse texture test (no gain), and requiring a shadow beside each tree (precision 0.76 to 0.79, but
+recall 0.20 to 0.16 to 0.18). On one drone image with floating plants the shadow rule removed 6 of 10 false points and
+25 to 40 real canopy positions. Floating vegetation is therefore not told apart from crowns by colour: draw it as an
+area to leave out, or use a height model.
+
+### Canopy gaps (same plots, truth: LiDAR canopy height below 2 m, after Brokaw 1982)
+
+| Set | Precision (area) | Recall (area) | F1 |
+| --- | --- | --- | --- |
+| Development | 0.56 | 0.71 | 0.62 |
+| Test | 0.69 | 0.87 | 0.77 |
+
+No change. Telling shadow from gap by darkness gave no gain (F1 0.63 to 0.65), and dark places that are true gaps are
+almost absent in these plots, so the sample cannot decide it. Use a canopy height model when shadows matter.
+
+### Road extraction (`scripts/validate_roads.py`)
+
+Eleven areas of 0.5 m images from OpenAerialMap (CC BY 4.0), truth from OpenStreetMap (ODbL) tracks and minor roads,
+buffer 10 m, **Assess road accuracy** method. OpenStreetMap is incomplete, so correctness is a lower bound.
+
+| Set | Method | Completeness | Correctness | F1 | Lines |
+| --- | --- | --- | --- | --- | --- |
+| Development (6 areas) | Bare land, default (0.1.1) | 0.11 | 0.06 | 0.08 | 15.9 km |
+| Development | Bare land, strips from 2 m at 0.5 m | 0.19 | 0.10 | 0.13 | 30.5 km |
+| Development | **Thin lines (new)** | 0.49 | 0.44 | 0.46 | 9.1 km |
+| Test (5 areas) | Bare land, default (0.1.1) | 0.16 | 0.12 | 0.14 | 10.1 km |
+| Test | Bare land, strips from 2 m at 0.5 m | 0.22 | 0.16 | 0.18 | 19.9 km |
+| Test | **Thin lines (new)** | 0.26 | 0.31 | 0.29 | 6.0 km |
+
+Thin lines are a second choice, not a new default: more than half of the lines are still wrong or unmapped, and the
+method looks only for lines less green than their sides. The bare-land mask misses narrow roads (in most development
+areas under half of the mapped road points lie within 5 m of it). Gap closing over 6 m did not help. Synthetic forest
+and bare field give no lines. Continuity of the network was not measured on its own.
+
+### Plantation rows: missed tree or empty position
+
+Features of the image at a gap separate a missed palm from an empty position weakly (AUC 0.5 to 0.7), so none was
+adopted. The tool can instead take a second, weaker detection. Check on private labelled tiles **that the model was
+tuned on, so optimistic**; of 147 gaps 36 (24 %) held a labelled palm:
+
+| Confidence: detection / weaker | Precision of "possible missed tree" | Recall | Unflagged gaps with a palm |
+| --- | --- | --- | --- |
+| 0.50 / 0.25 | 0.63 | 0.72 | 9 % |
+| 0.50 / 0.10 | 0.55 | 0.89 | 4 % |
+| 0.70 / 0.25 | 0.70 | 0.82 | 13 % |
+
+Both classes are candidates; neither is proof.
+
+### Burn severity and vegetation change (`scripts/validate_change.py`)
+
+Sentinel-2 L2A (contains modified Copernicus Sentinel data), windows of 5 x 5 km: one wildfire and pairs where nothing
+happened. Clouds and shadows are masked first with the scene classification. Share of the valid area:
+
+"As 0.1.1" keeps water and applies no offset; the other columns are 0.1.2 options. "Offset" uses the north-west 1 x 1 km
+of the window as the area known to be unchanged.
+
+| Pair | Burned: as 0.1.1 | water left out | + offset | Vegetation loss: as 0.1.1 | + unchanged area |
+| --- | --- | --- | --- | --- | --- |
+| Wildfire, June to October 2021 | 77.6 % | 80.2 % | not used (the square burned) | 61.6 % | not used |
+| Nothing, June 2019 to June 2020 | 4.1 % | 4.1 % | 4.2 % | 1.5 % | 1.5 % |
+| Nothing, June to October 2020 | 5.8 % | 6.0 % | **14.1 %** (worse) | 4.6 % | 5.0 % |
+| Nothing, beech forest, July 2020 to June 2022 | 1.3 % | 1.4 % | 1.3 % | 1.1 % | 1.0 % |
+| Nothing, beech forest, July to November 2020 (leaf fall) | **89.3 %** | 91.0 % | 11.0 % | **84.4 %** | 0.6 % |
+
+* "Burned" area on water falls from 31.2 ha to 0.5 ha on the fire pair (water as classed by Sentinel-2). The share goes
+  up there because water also leaves the total.
+* **Dates matter most.** Without a fire, leaf fall alone reads as 89 % burned and 84 % vegetation loss, and no tool can
+  see that from two images. Compare the same season.
+* An offset from a comparable area removes most of such a shift (burn 91 % to 11 %, loss 84 % to 0.6 %).
+* An offset from an area that is **not** comparable makes things worse (June to October: 6 % to 14 %). The square was
+  chosen blindly. The default takes no offset; the tool warns when a burn offset exceeds 0.1.
+
 ## Not measured
 
-Linux, macOS, a GPU, images larger than the table shows, road extraction accuracy, and field accuracy of biomass,
+Linux, macOS, a GPU, images larger than the table shows, continuity of extracted road networks, and field accuracy of biomass,
 carbon or volume (these depend on your equations).
 
 ## Tiled output regression, Windows QGIS 4.4.0

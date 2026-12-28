@@ -229,6 +229,16 @@ class Vegetation(unittest.TestCase):
         self.assertIn("Vegetation change", page)
         self.assertIn("0.24", page)
 
+    def test_a_season_that_shifts_everything_is_taken_off_with_an_unchanged_area(self):
+        drier = [(0, 0, 200, 160, 0.55), (10, 10, 70, 50, 0.05)]  # everything drops 0.25, one place really cleared
+        paths = dict(BEFORE=self.raster(), AFTER=self.raster(drier))
+        out, log = run("vegetationchange", **paths)
+        np.testing.assert_allclose(out["LOSS_HA"], 3.2, atol=1e-9)
+        self.assertIn("whole map changed", log.text)
+        out, log = run("vegetationchange", UNCHANGED=boxes((100, 0, 200, 160)), **paths)
+        np.testing.assert_allclose([out["LOSS_HA"], out["GAIN_HA"]], [0.24, 0], atol=1e-9, err_msg=log.text)
+        self.assertAlmostEqual(out["OFFSET"], -0.25, places=5)
+
     def test_rasters_of_different_size_and_extent(self):
         # The second one is finer and ends 100 m earlier: what it does not cover is no change.
         fine = self.raster(self.CHANGES, px=0.5, size=(100, 160))

@@ -13,7 +13,7 @@ from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransfor
 
 from ..core import change, clearing, landscape
 from ..core.common import Span, match_points, step
-from ..core.raster import polygonize, rasterize, save
+from ..core.raster import Raster, polygonize, rasterize, save
 from ..core.report import Report
 from ..core.skeleton import smooth
 from . import base
@@ -353,8 +353,10 @@ class VegetationChange(_Monitoring):
             "The limit is a fixed difference or a number of standard deviations around the mean difference (Singh "
             "1989, International Journal of Remote Sensing 10, 989-1003). The second way also removes a general "
             "change of light, but it always finds some change, even where nothing happened.\n\n"
-            "Limits: season, haze, shadow and a different sensor change an index too. Use images of the same season "
-            "and check the limit on places you know: 0.2 is a value to start with for NDVI, not a standard.")
+            "Limits: season, haze, shadow and a different sensor change an index too. Use images of the same season, "
+            "mask clouds and their shadows first ('Mask clouds and shadows'), and check the limit on places you know: "
+            "0.2 is a value to start with for NDVI, not a standard. To take off a shift of season or light, draw an "
+            "area that certainly did not change.")
 
     def initAlgorithm(self, config=None):  # noqa: N802
         self.add_raster("BEFORE", "Index raster of the first date")
@@ -368,6 +370,9 @@ class VegetationChange(_Monitoring):
         self.add_band("AFTER_BAND", "Band of the second raster", "AFTER", 1, advanced=True)
         self.add_number("GSD", "Working pixel size (m)", 0.0, 0, 10000, advanced=True,
                         help="0 keeps the pixel size of the coarser raster.")
+        self.add_source("UNCHANGED", "Area that did not change", POLYGON, optional=True,
+                        help="Its median difference (season, haze, sensor) is taken off the whole map before the "
+                             "limits apply.")
         self.add_raster_out("RASTER", "Vegetation change")
         self.add_sink("OUTPUT", "Vegetation change areas", POLYGON)
         self.add_report()
@@ -379,7 +384,18 @@ class VegetationChange(_Monitoring):
         if deviations is None and limit <= 0:
             raise ValueError("The smallest change that counts must be larger than 0.")
         bands = tuple(self.parameterAsInt(parameters, name, context) for name in ("BEFORE_BAND", "AFTER_BAND"))
-        classes, raster, facts = change.difference(*paths, limit, deviations, bands, gsd, Span(feedback, 0, 80))
+        unchanged = self.source(parameters, "UNCHANGED", context, optional=True)
+        areas = []
+        if unchanged is not None:
+            first, second = (Raster(path, gsd) for path in paths)  # the grid of the coarser one is used
+            grid = first if first.px_m >= second.px_m else second
+            areas = [bytes(f.geometry().asWkb()) for f in features(unchanged, crs_of(grid), context, [])]
+        classes, raster, facts = change.difference(*paths, limit, deviations, bands, gsd, Span(feedback, 0, 80), areas)
+        if unchanged is not None:
+            feedback.pushInfo(f"Median difference of the unchanged area, taken off every cell: {facts['offset']:+.3f}")
+        elif deviations is None and abs(facts["mean"]) > limit / 2:
+            feedback.pushWarning(f"The whole map changed by {facts['mean']:+.3f} on average. Check season, haze and "
+                                 "sensor, or give an area that did not change.")
         out = self.parameterAsOutputLayer(parameters, "RASTER", context)
         save(out, classes, raster, gdal.GDT_Byte, change.NO_DATA)
         crs = crs_of(raster)
@@ -405,7 +421,8 @@ class VegetationChange(_Monitoring):
         report.table(["Class", "Area (ha)", "Share (%)"], [(name, ha, 100 * ha / total) for name, ha in rows])
         report.heading("Limits")
         report.text("Fixed limit." if deviations is None else f"Mean change and {deviations:g} standard deviations.")
-        report.facts([("Mean change", facts["mean"]), ("Standard deviation", facts["std"]),
+        report.facts([("Taken off (unchanged area)", facts["offset"]),
+                      ("Mean change", facts["mean"]), ("Standard deviation", facts["std"]),
                       ("Loss at or below", facts["low"]), ("Gain at or above", facts["high"])], 3)
         report.text(f"The areas include every pixel. The map layer shows the {count} places of {minimum:g} m² and "
                     "more. Season, haze, shadow and a different sensor also change an index, so check places you know.",
@@ -414,7 +431,8 @@ class VegetationChange(_Monitoring):
             (change.LOSS, LOST, "Loss"), (change.STABLE, "#e0e0e0", "Stable"), (change.GAIN, GAINED, "Gain")]))
         self.style(context, dest, lambda layer: categories(layer, "change", {"loss": LOST, "gain": GAINED}))
         return {"RASTER": out, "OUTPUT": dest, "COUNT": count, "LOSS_HA": facts["loss_ha"], "GAIN_HA": facts["gain_ha"],
-                "STABLE_HA": facts["stable_ha"], **self.save_report(parameters, context, report)}
+                "STABLE_HA": facts["stable_ha"], "OFFSET": facts["offset"],
+                **self.save_report(parameters, context, report)}
 
 
 class LandCoverChange(_Monitoring):

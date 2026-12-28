@@ -14,6 +14,7 @@ from ..core.raster import Raster
 from ..core.report import Report
 from . import base
 from .base import POLYGON, TABLE, ForestryAlgorithm, add_feature, features, number, text
+from .monitoring import crs_of
 from .styles import ramp, raster_classes, single
 
 BANDS = {"blue": "Blue band", "green": "Green band", "red": "Red band", "nir": "Near infrared band",
@@ -125,7 +126,9 @@ class BurnSeverity(_FromBands):
             "severity; below -0.10 regrowth. Values below -0.55 or above 1.35 are marked as not plausible. The second "
             "band of the dNBR raster is RBR = dNBR / (NBR before + 1.001) (Parks 2014), which suits thin vegetation "
             "better.\n\nUse images of the same sensor and season, mask the clouds in both, and clip them to the "
-            "surroundings of the fire: harvest, ploughing, floods and drought lower NBR as well.\n\n"
+            "surroundings of the fire: harvest, ploughing, floods and drought lower NBR as well. Open water is left "
+            "out, because a shore that dries out looks like a burn. Draw an area that certainly did not burn, of the "
+            "same kind of vegetation, to take the change of season and weather off the whole map.\n\n"
             "Limits: the class limits are example values from forest fires in the western United States. They shift "
             "with the vegetation, the soil and the time since the fire, so check them in the field before you report "
             "burned areas.")
@@ -134,7 +137,12 @@ class BurnSeverity(_FromBands):
         self.add_raster("BEFORE", "Before the fire")
         self.add_raster("AFTER", "After the fire")
         self.add_enum("KIND", "Input", ["Satellite images", "NBR rasters, such as those of 'Spectral indices'"])
-        self.add_sensor("BEFORE", ("nir", "swir2"))
+        self.add_sensor("BEFORE", ("nir", "swir2", "green"))
+        self.add_bool("WATER", "Leave out open water", True,
+                      help="Cells where (green - SWIR2) / (green + SWIR2) is above 0 in either image (Xu 2006). Only "
+                           "for satellite images.")
+        self.add_source("UNBURNED", "Area that did not burn", POLYGON, optional=True,
+                        help="Its mean dNBR is taken off every cell, which removes the change of season and weather.")
         self.add_raster_out("CLASSES", "Burn severity")
         self.add_raster_out("CHANGE", "dNBR and RBR")
         self.add_sink("SUMMARY", "Area per severity class", TABLE)
@@ -142,15 +150,30 @@ class BurnSeverity(_FromBands):
 
     def compute(self, parameters, context, feedback):
         paths = [self.raster_path(parameters, name, context) for name in ("BEFORE", "AFTER")]
-        numbers, scales = (1,), (None, None)
+        numbers, scales, green = (1,), (None, None), None
         if self.parameterAsEnum(parameters, "KIND", context) == 0:
             rasters = [Raster(path) for path in paths]
             bands = [self.bands(parameters, context, feedback, r, ("nir", "swir2")) for r in rasters][0]
             numbers = tuple(bands.values())
+            if self.parameterAsBool(parameters, "WATER", context):
+                try:
+                    green = self.bands(parameters, context, feedback, rasters[0], ("green",))["green"]
+                except ValueError as e:
+                    feedback.pushWarning(f"Water is not left out. {e}")
             # One image can be older and one newer than the change of the Sentinel-2 format, so each has its own scale.
             scales = [self.scale(parameters, context, feedback, r, bands) for r in rasters]
         change, classes = (self.parameterAsOutputLayer(parameters, name, context) for name in ("CHANGE", "CLASSES"))
-        hectares = indices.burn_severity(*paths, change, classes, numbers, scales, feedback)
+        unburned = self.source(parameters, "UNBURNED", context, optional=True)
+        areas = [] if unburned is None else [
+            bytes(f.geometry().asWkb()) for f in features(unburned, crs_of(Raster(paths[0])), context, [])]
+        hectares, facts = indices.burn_severity(*paths, change, classes, numbers, scales, feedback, green, areas)
+        if unburned is not None:
+            feedback.pushInfo(f"Mean dNBR of the unburned area, taken off every cell: {facts['offset']:.3f}")
+            if abs(facts["offset"]) > 0.1:
+                feedback.pushWarning("The unburned area changed a lot. Check that both images are from the same season "
+                                     "and that the area did not burn.")
+        if green:
+            feedback.pushInfo(f"Left out as open water: {facts['water_ha']:,.2f} ha")
 
         total, burned = sum(hectares.values()), sum(hectares[value] for value in indices.BURNED)
         sink, summary = self.sink(parameters, "SUMMARY", context, [
@@ -164,7 +187,8 @@ class BurnSeverity(_FromBands):
         feedback.pushInfo(f"Burned (low to high severity): {burned:,.2f} ha")
 
         report = Report("Burn severity", " / ".join(Path(path).name for path in paths))
-        report.facts([("Burned, low to high severity (ha)", burned), ("Compared area (ha)", total)])
+        report.facts([("Burned, low to high severity (ha)", burned), ("Compared area (ha)", total),
+                      ("Left out as open water (ha)", facts["water_ha"]), ("dNBR offset", facts["offset"])])
         report.heading("Area per class")
         report.bars([row[1:3] for row in rows], "Area per severity class", "ha")
         report.table(["Class", "Severity", "Area (ha)", "Share (%)"], rows)
@@ -172,7 +196,8 @@ class BurnSeverity(_FromBands):
                     "western United States and shift with the vegetation, the soil and the time since the fire. "
                     "Validate them in the field before you use these areas. Clouds, harvest, floods and drought can "
                     "look like fire.", note=True)
-        results = {"CLASSES": classes, "CHANGE": change, "SUMMARY": summary, "BURNED_HA": burned}
+        results = {"CLASSES": classes, "CHANGE": change, "SUMMARY": summary, "BURNED_HA": burned,
+                   "OFFSET": facts["offset"], "WATER_HA": facts["water_ha"]}
         path = self.parameterAsFileOutput(parameters, "REPORT", context)
         if path:
             report.save(path, "Forestry Toolkit for QGIS")

@@ -6,7 +6,7 @@ import numpy as np
 from osgeo import gdal
 
 from .common import Feedback, Span, step
-from .raster import Raster, metres_per_degree
+from .raster import Raster, metres_per_degree, rasterize
 
 NO_DATA, LOSS, STABLE, GAIN = 0, 1, 2, 3
 SAME, UNKNOWN = 0, 65535  # values of a transition map that are not a change
@@ -54,19 +54,33 @@ def _values(first, second, bands, feedback):
         yield tile, a, b, first.mask(bands[:1], *window) & second.mask(bands[1:], *window)
 
 
-def difference(before, after, limit, deviations=None, bands=(1, 1), gsd=0.0, feedback=Feedback()):
+def difference(before, after, limit, deviations=None, bands=(1, 1), gsd=0.0, feedback=Feedback(), unchanged=()):
     """
     Loss and gain of an index between two rasters.
 
     A cell is a loss when it drops by at least `limit`. With `deviations` the limits are the mean of all differences
     minus and plus that many standard deviations instead (Singh 1989, "Digital change detection techniques using
     remotely-sensed data", Int. J. Remote Sensing 10). Returns (classes, raster, facts): classes is a uint8 array of
-    NO_DATA, LOSS, STABLE and GAIN on the grid of raster, facts holds mean, std, low, high and hectares per class.
+    NO_DATA, LOSS, STABLE and GAIN on the grid of raster, facts holds offset, mean, std, low, high and hectares per
+    class.
+
+    unchanged holds WKB polygons, in the CRS of the raster grid used, of land that did not change: the median difference
+    there is season, haze or sensor, and is taken off every cell before the limits apply (relative normalisation on
+    unchanged places, Hall et al. 1991).
     """
     first, second = pair(before, after, bands, "average", gsd)
+    offset = 0.0
+    if unchanged:
+        inside, parts = rasterize(unchanged, first) > 0, []
+        for tile, a, b, valid in _values(first, second, bands, Span(feedback, 0, 20)):
+            parts.append((b - a)[valid & inside[tile.y:tile.y + tile.h, tile.x:tile.x + tile.w]])
+        parts = np.concatenate(parts)
+        if not parts.size:
+            raise ValueError("There are no valid pixels in the unchanged area. Draw it inside both rasters.")
+        offset = float(np.median(parts))
     count = total = squares = 0
-    for _, a, b, valid in _values(first, second, bands, Span(feedback, 0, 50)):
-        change = (b - a)[valid]
+    for _, a, b, valid in _values(first, second, bands, Span(feedback, 20, 50)):
+        change = (b - a)[valid] - offset
         count, total, squares = count + change.size, total + change.sum(), squares + (change ** 2).sum()
     if not count:
         raise ValueError("The two rasters have no valid cells in common. Check that they cover the same place.")
@@ -76,14 +90,14 @@ def difference(before, after, limit, deviations=None, bands=(1, 1), gsd=0.0, fee
     classes, area = np.zeros((first.height, first.width), np.uint8), np.zeros(4)
     for tile, a, b, valid in _values(first, second, bands, Span(feedback, 50, 100)):
         # Rounded, or a drop from 0.8 to 0.6 would be 0.2000000000000001 or 0.1999999 depending on the file type.
-        change = np.round(b - a, 6)
+        change = np.round(b - a - offset, 6)
         found = np.where(change <= low, LOSS, np.where(change >= high, GAIN, STABLE))
         if low == high:  # no spread at all: nothing changed
             found[:] = STABLE
         found[~valid] = NO_DATA
         classes[tile.y:tile.y + tile.h, tile.x:tile.x + tile.w] = found
         area += np.bincount(found.ravel(), minlength=4) * cell_ha(first, tile)
-    facts = {"mean": mean, "std": std, "low": low, "high": high,
+    facts = {"offset": offset, "mean": mean, "std": std, "low": low, "high": high,
              "loss_ha": area[LOSS], "stable_ha": area[STABLE], "gain_ha": area[GAIN]}
     return classes, first, facts
 

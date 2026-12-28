@@ -244,7 +244,7 @@ Subtracts a vegetation index of the first date from that of the second and draws
 
 The limit is a fixed difference or a number of standard deviations around the mean difference (Singh 1989, International Journal of Remote Sensing 10, 989-1003). The second way also removes a general change of light, but it always finds some change, even where nothing happened.
 
-Limits: season, haze, shadow and a different sensor change an index too. Use images of the same season and check the limit on places you know: 0.2 is a value to start with for NDVI, not a standard.
+Limits: season, haze, shadow and a different sensor change an index too. Use images of the same season, mask clouds and their shadows first ('Mask clouds and shadows'), and check the limit on places you know: 0.2 is a value to start with for NDVI, not a standard. To take off a shift of season or light, draw an area that certainly did not change.
 
 Inputs:
 
@@ -256,6 +256,7 @@ Inputs:
 * Band of the first raster (advanced)
 * Band of the second raster (advanced)
 * Working pixel size (m) (advanced)
+* Area that did not change (optional)
 
 Results:
 
@@ -275,7 +276,7 @@ Compares an image from before a fire with one from after it, and maps how strong
 
 Method: NBR = (NIR - SWIR2) / (NIR + SWIR2) and dNBR = NBR before - NBR after. Classes of Key and Benson (2006), also used by USGS: from 0.10 low, 0.27 moderate-low, 0.44 moderate-high and 0.66 high severity; below -0.10 regrowth. Values below -0.55 or above 1.35 are marked as not plausible. The second band of the dNBR raster is RBR = dNBR / (NBR before + 1.001) (Parks 2014), which suits thin vegetation better.
 
-Use images of the same sensor and season, mask the clouds in both, and clip them to the surroundings of the fire: harvest, ploughing, floods and drought lower NBR as well.
+Use images of the same sensor and season, mask the clouds in both, and clip them to the surroundings of the fire: harvest, ploughing, floods and drought lower NBR as well. Open water is left out, because a shore that dries out looks like a burn. Draw an area that certainly did not burn, of the same kind of vegetation, to take the change of season and weather off the whole map.
 
 Limits: the class limits are example values from forest fires in the western United States. They shift with the vegetation, the soil and the time since the fire, so check them in the field before you report burned areas.
 
@@ -288,6 +289,9 @@ Inputs:
 * Values of the image
 * Near infrared band (optional) (advanced)
 * Short-wave infrared band, 2.2 µm (optional) (advanced)
+* Green band (optional) (advanced)
+* Leave out open water
+* Area that did not burn (optional)
 
 Results:
 
@@ -1017,7 +1021,7 @@ Recognises the planting pattern from the tree points alone, draws the rows and m
 
 Works with square, rectangular and triangular spacing, bent rows and blocks with different directions. A triangular pattern has three equally good row directions: enter the direction to choose one.
 
-Limits: gaps at the end of a row are not found, and a road that crosses the rows can look like a gap. Give block polygons to keep rows inside their block. Trees that the detection missed appear as gaps too, so check a sample in the field or on the image.
+Limits: gaps at the end of a row are not found, and a road that crosses the rows can look like a gap. Give block polygons to keep rows inside their block. Trees that the detection missed appear as gaps too, so check a sample in the field or on the image. To sort them, run the same detection again with a lower limit and give it as weaker detections: a gap with a detection there is marked as a possibly missed tree.
 
 Inputs:
 
@@ -1027,6 +1031,7 @@ Inputs:
 * Row direction (degrees from north) (optional)
 * Largest gap in a row (trees)
 * Shortest row (trees) (advanced)
+* Weaker detections (optional)
 
 Results:
 
@@ -1982,7 +1987,7 @@ Results:
 
 Draws the centre lines of unpaved roads in an RGB orthophoto as a first draft for digitising.
 
-Method: land without green is taken as road surface (excess green index 2G - R - B), thinned to a line (Guo and Hall 1989) and traced from junction to junction. Short side branches and loose pieces are dropped, and lines that continue each other are joined. Instead of the image colour you can use your own ONNX model or a road mask that you already have.
+Method: land without green is taken as road surface (excess green index 2G - R - B), thinned to a line (Guo and Hall 1989) and traced from junction to junction. Short side branches and loose pieces are dropped, and lines that continue each other are joined. Instead of the image colour you can use your own ONNX model or a road mask that you already have. For narrow tracks choose thin lines: it looks for lines that are less green than both sides (Steger 1998), whatever their surroundings.
 
 Try several greenness limits and measure the result against local reference lines with 'Assess road accuracy'.
 
@@ -1992,6 +1997,7 @@ Inputs:
 
 * Orthophoto (RGB) or road mask
 * Find the road surface with
+* Smallest contrast of a thin line (advanced)
 * Greenness limit (ExG, 0-255 scale)
 * Shortest side road or loose piece (m)
 * Leave out places wider than (m) (optional)

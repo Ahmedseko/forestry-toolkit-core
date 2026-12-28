@@ -125,6 +125,32 @@ class Burn(unittest.TestCase):
         self.assertIn(SCALES[1], log.text)
         self.assertIn(SCALES[2], log.text)
 
+    def test_water_that_dries_out_is_not_a_burn(self):
+        # One cell of open water before the fire that is bare mud after it, and one cell of forest that burned.
+        green, nir, swir2 = (indices.SENSORS[SENSORS[0]][k] - 1 for k in ("green", "nir", "swir2"))
+        before, after = np.full((10, 1, 2), 0.3, np.float32), np.full((10, 1, 2), 0.3, np.float32)
+        before[[green, nir, swir2], 0, 0], before[[green, nir, swir2], 0, 1] = (0.06, 0.03, 0.01), (0.08, 0.45, 0.10)
+        after[[green, nir, swir2], 0, 0], after[[green, nir, swir2], 0, 1] = (0.10, 0.15, 0.25), (0.08, 0.15, 0.30)
+        paths = dict(BEFORE=env.raster(before, 10.0), AFTER=env.raster(after, 10.0))
+        out, log = env.run("burnseverity", **paths)
+        np.testing.assert_array_equal(read(out["CLASSES"]), [[0, 7]], log.text)
+        out, _ = env.run("burnseverity", WATER=False, **paths)
+        np.testing.assert_array_equal(read(out["CLASSES"]), [[7, 7]])
+
+    def test_the_change_of_an_unburned_area_is_taken_off(self):
+        at = dict(origin=(500000.0, 9900000.0))
+        before = env.raster(np.full((4, 4), 0.6, np.float32), 10.0, **at)
+        after = env.raster(np.array([[0.45, 0.45, 0.05, 0.05]] * 4, np.float32), 10.0, **at)  # left half only senesced
+        left = env.vector("Polygon", ["POLYGON((500000 9899960,500020 9899960,500020 9900000,500000 9900000,"
+                                      "500000 9899960))"])
+        out, log = env.run("burnseverity", BEFORE=before, AFTER=after, KIND=1, UNBURNED=left)
+        np.testing.assert_allclose(read(out["CHANGE"])[0], [[0, 0, 0.4, 0.4]] * 4, atol=1e-6)
+        np.testing.assert_array_equal(read(out["CLASSES"]), [[3, 3, 5, 5]] * 4)
+        self.assertAlmostEqual(out["OFFSET"], 0.15, places=6)
+        away = env.vector("Polygon", ["POLYGON((600000 9899960,600020 9899960,600020 9900000,600000 9899960))"])
+        with self.assertRaisesRegex(QgsProcessingException, "no valid pixels in the unburned area"):
+            env.run("burnseverity", BEFORE=before, AFTER=after, KIND=1, UNBURNED=away)
+
     def test_input_that_does_not_fit(self):
         nbr, far = env.raster(np.full((4, 4), 0.5, np.float32)), dict(origin=(600000.0, 9900000.0))
         for nodata in (-9999, None):

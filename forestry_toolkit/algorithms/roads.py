@@ -50,7 +50,8 @@ class RoadExtraction(_Monitoring):
             "Method: land without green is taken as road surface (excess green index 2G - R - B), thinned to a line "
             "(Guo and Hall 1989) and traced from junction to junction. Short side branches and loose pieces are "
             "dropped, and lines that continue each other are joined. Instead of the image colour you can use your own "
-            "ONNX model or a road mask that you already have.\n\n"
+            "ONNX model or a road mask that you already have. For narrow tracks choose thin lines: it looks for lines that "
+            "are less green than both sides (Steger 1998), whatever their surroundings.\n\n"
             "Try several greenness limits and measure the result against local reference lines with "
             "'Assess road accuracy'.\n\n"
             "Limits: clearings, yards, river banks and bare fields give lines too, and roads under trees are missed. "
@@ -59,7 +60,10 @@ class RoadExtraction(_Monitoring):
     def initAlgorithm(self, config=None):  # noqa: N802
         self.add_raster("INPUT", "Orthophoto (RGB) or road mask")
         self.add_enum("KIND", "Find the road surface with", [
-            "Bare land in the image", "Your own ONNX model", "The raster is a ready mask (above 0 is road)"])
+            "Bare land in the image", "Your own ONNX model", "The raster is a ready mask (above 0 is road)",
+            "Thin lines less green than their surroundings (narrow tracks)"])
+        self.add_number("CONTRAST", "Smallest contrast of a thin line", roads.RIDGE_CONTRAST, 0.1, 255, advanced=True,
+                        help="Only for thin lines. Raise it for fewer false lines, lower it to find fainter tracks.")
         self.add_number("EXG", "Greenness limit (ExG, 0-255 scale)", roads.ROAD_EXG, -100, 255,
                         help="Land below it is bare. Raise it when roads are missed, lower it when grass or thin "
                              "forest is taken for road.")
@@ -99,8 +103,11 @@ class RoadExtraction(_Monitoring):
             scores = ("auto", "probabilities", "logits")[self.parameterAsEnum(parameters, "SCORES", context)]
             feedback.pushInfo(f"Running on {model.provider}, model input {model.size} px, scores: {scores}")
             mask, raster = roads.model_mask(path, model, probability, gsd, bands, part, scores)
-        else:
+        elif kind == 2:
             mask, _, raster = landscape.read_mask(path, gsd)
+        else:
+            contrast = self.parameterAsDouble(parameters, "CONTRAST", context)
+            mask, raster = roads.ridge_mask(path, contrast, gsd, bands, part)
         mask, width = mask > 0, self.optional_number(parameters, "WIDTH", context)
         if width:
             mask = roads.narrow(mask, width / raster.px_m)

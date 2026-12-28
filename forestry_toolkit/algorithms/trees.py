@@ -1,6 +1,7 @@
 """Tree and plantation tools."""
 import numpy as np
 from qgis.core import Qgis, QgsCoordinateReferenceSystem, QgsGeometry, QgsPoint, QgsPointXY, QgsSpatialIndex, QgsWkbTypes
+from scipy.spatial import cKDTree
 
 from ..core import plantation, trees
 from ..core.raster import Raster, polygonize
@@ -337,7 +338,9 @@ class PlantationRows(ForestryAlgorithm):
             "triangular pattern has three equally good row directions: enter the direction to choose one.\n\n"
             "Limits: gaps at the end of a row are not found, and a road that crosses the rows can look like a gap. Give "
             "block polygons to keep rows inside their block. Trees that the detection missed appear as gaps too, so "
-            "check a sample in the field or on the image.")
+            "check a sample in the field or on the image. To sort them, run the same detection again with a lower "
+            "limit and give it as weaker detections: a gap with a detection there is marked as a possibly missed "
+            "tree.")
 
     def initAlgorithm(self, config=None):  # noqa: N802
         self.add_source("INPUT", "Trees", POINT)
@@ -349,6 +352,10 @@ class PlantationRows(ForestryAlgorithm):
         self.add_number("MAX_GAP", "Largest gap in a row (trees)", 2, 1, 10, integer=True,
                         help="Wider openings end the row. They are usually roads, ponds or unplanted land.")
         self.add_number("MIN_TREES", "Shortest row (trees)", 3, 2, 100, integer=True, advanced=True)
+        self.add_source("SUPPORT", "Weaker detections", POINT, optional=True,
+                        help="For example the same detection with a lower minimum confidence. Gaps with one of these "
+                             "points are marked as possibly missed trees, the others stay candidates for empty "
+                             "positions. Neither is proof: check them.")
         self.add_sink("ROWS", "Rows", Qgis.ProcessingSourceType.VectorLine)
         self.add_sink("MISSING", "Missing trees", POINT)
         self.add_sink("SUMMARY", "Summary per block", Qgis.ProcessingSourceType.Vector)
@@ -373,7 +380,11 @@ class PlantationRows(ForestryAlgorithm):
         rows, rows_id = self.sink(parameters, "ROWS", context, [
             ("block", str), ("row_id", int), ("trees", int), ("missing", int), ("length_m", float),
             ("azimuth", float)], Qgis.WkbType.LineString, crs)
-        gaps, gaps_id = self.sink(parameters, "MISSING", context, [("block", str), ("row_id", int)],
+        support = self.source(parameters, "SUPPORT", context, optional=True)
+        weak = [] if support is None else [f.geometry().centroid().asPoint()
+                                           for f in features(support, crs, context, []) if f.hasGeometry()]
+        weak = cKDTree([(p.x(), p.y()) for p in weak]) if weak else None
+        gaps, gaps_id = self.sink(parameters, "MISSING", context, [("block", str), ("row_id", int), ("status", str)],
                                   Qgis.WkbType.Point, crs)
         summary, summary_id = self.sink(parameters, "SUMMARY", context, [
             ("block", str), ("pattern", str), ("trees", int), ("missing", int), ("stand_pct", float), ("rows", int),
@@ -401,8 +412,13 @@ class PlantationRows(ForestryAlgorithm):
                 heading = members[chain[0]].azimuth(members[chain[-1]]) % 180
                 add_feature(rows, line, [label, n + 1, len(chain), lost[n], round(measure.measureLength(line), 2),
                                          round(heading, 1)])
-            for (px, py), n in zip(found["missing"], found["missing_row"]):
-                add_feature(gaps, QgsGeometry.fromPointXY(QgsPointXY(px, py)), [label, int(n) + 1])
+            seen = np.zeros(len(found["missing"]), bool)
+            if weak is not None and len(seen):
+                seen = weak.query(found["missing"])[0] <= plantation.SNAP * found["spacing"]
+                feedback.pushInfo(f"{title}{seen.sum()} of the gaps have a weaker detection: possibly missed trees.")
+            for (px, py), n, hit in zip(found["missing"], found["missing_row"], seen):
+                add_feature(gaps, QgsGeometry.fromPointXY(QgsPointXY(px, py)),
+                            [label, int(n) + 1, "possible missed tree" if hit else "empty position candidate"])
             count, empty = len(members), len(found["missing"])
             hectares = measure.measureArea(area) / 10000 if area is not None else None
             add_feature(summary, None, [
@@ -414,7 +430,8 @@ class PlantationRows(ForestryAlgorithm):
                               f"{found['shape']}, {found['spacing']:.2f} m in the row, {found['across']:.2f} m between rows")
             total = [total[0] + count, total[1] + empty, total[2] + len(found["rows"])]
         self.style(context, rows_id, lambda layer: single(layer, "#1f7a4d", 1.2))
-        self.style(context, gaps_id, lambda layer: single(layer, "#e53935", 2.6))
+        self.style(context, gaps_id, lambda layer: categories(layer, "status", {
+            "empty position candidate": "#e53935", "possible missed tree": "#fb8c00"}))
         return {"ROWS": rows_id, "MISSING": gaps_id, "SUMMARY": summary_id, "TREE_COUNT": total[0],
                 "MISSING_COUNT": total[1], "ROW_COUNT": total[2]}
 

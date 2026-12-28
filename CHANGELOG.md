@@ -1,9 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (candidate, not released)
 
 * Tree detection, crown delineation and canopy cover no longer count smooth surfaces such as turbid water or green
   paint as vegetation (images with pixels of 1 m or finer).
+* Burn severity leaves out open water (satellite input with a green band; can be switched off), and can take off the
+  change that an unburned area shows (dNBR offset).
+* Vegetation change can take off the change that an unchanged area shows, and warns when the whole map shifted.
+* Plantation rows marks a gap as a possible missed tree when a weaker detection lies there.
+* Road extraction has a fourth method for narrow tracks: thin lines that are less green than both sides (Steger
+  1998). The default method is unchanged.
 * The narrow panel no longer hides the MCP tab in dark themes.
 
 ## 0.1.1 (not released)
