@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from osgeo import gdal, ogr, osr
+from scipy import ndimage
 
 from .common import Cancelled
 
@@ -172,6 +173,25 @@ def rgb_scale(raster, bands=(1, 2, 3)):
         if data.size:
             top = max(top, float(np.percentile(data, 99)))
     return 255.0 / top if top > 0 else 1.0
+
+
+FLAT = 2.0  # brightness deviation (0-255) within 3 m; flat water measured 1, tree crowns 13 to 23
+
+
+def textured(r, g, b, px_m):
+    """
+    False on smooth surfaces: calm or turbid water and paint can be as green as leaves, but leaves cast shadows.
+
+    Only for pixels of 1 m or finer: a closed canopy in satellite imagery can be smooth.
+
+    shortcut: waves, grass and crops have texture too and still pass; a near-infrared band would tell water apart.
+    """
+    if px_m > 1.01:
+        return np.ones(r.shape, bool)
+    light = (r.astype(np.float64) + g + b) / 3
+    size = max(3, int(round(3 / px_m)) | 1)
+    mean = ndimage.uniform_filter(light, size)
+    return ndimage.uniform_filter(light * light, size) - mean * mean > FLAT * FLAT
 
 
 def read_rgb(raster, tile, bands=(1, 2, 3), scale=1.0):

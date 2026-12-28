@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 from tests import env
-from forestry_toolkit.core import trees
+from forestry_toolkit.core import landscape, trees
 
 SPACING, DIAMETER = 9.0, 6.5
 
@@ -12,6 +12,26 @@ SPACING, DIAMETER = 9.0, 6.5
 def grid(nx, ny, spacing=SPACING, start=8.0):
     return [(start + i * spacing + (spacing / 2 if j % 2 else 0), start + j * spacing * 0.866)
             for j in range(ny) for i in range(nx)]
+
+
+class NotVegetation(unittest.TestCase):
+    """Surfaces without trees. Colour alone would count turbid water and green paint as canopy."""
+
+    SURFACES = {"turbid water": ((104, 126, 123), 1), "flat green surface": ((60, 120, 50), 1),
+                "bare soil": ((150, 118, 95), 12), "gravel road": ((165, 158, 150), 12),
+                "roof": ((180, 90, 80), 3)}
+
+    def test_no_tree_and_no_canopy(self):
+        rng = np.random.default_rng(5)
+        for name, (colour, noise) in self.SURFACES.items():
+            # brightness varies (shade, grain) far more than hue does
+            image = np.array(colour, float)[:, None, None] + rng.normal(0, noise, (300, 300)) + rng.normal(0, 1, (3, 300, 300))
+            path = env.raster(np.clip(image, 1, 239).astype(np.uint8), 0.5)
+            with self.subTest(name):
+                out, _ = env.run("treedetection", INPUT=path, PROFILE=0)
+                self.assertEqual(out["COUNT"], 0)
+                cover, _ = landscape.canopy(path, 20)
+                self.assertEqual(int((cover == 1).sum()), 0)
 
 
 class DetectRgb(unittest.TestCase):

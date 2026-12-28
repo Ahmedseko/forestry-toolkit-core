@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* Tree detection, crown delineation and canopy cover no longer count smooth surfaces such as turbid water or green
+  paint as vegetation (images with pixels of 1 m or finer).
+* The narrow panel no longer hides the MCP tab in dark themes.
+
 ## 0.1.1 (not released)
 
 * Annotated Bandit false positives. No behaviour change.

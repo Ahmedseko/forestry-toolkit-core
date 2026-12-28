@@ -13,6 +13,8 @@
 * **Experimental tree detection** by image colour has no ground truth for natural forest. Defaults for oil palm were chosen on
   labelled tiles; dense, overlapping or shaded crowns are undercounted. Snow, desert or bare scenes can mislead the
   automatic scale.
+* **Colour-only vegetation** (tree detection, crowns, canopy cover) needs texture, so flat water is left out. Waves,
+  grass, crops and green algae with texture can still be counted; a near-infrared band or a height model is needed there.
 * **Road extraction** from colour confuses bare soil, river banks and yards with roads and misses roads under trees.
 * **Burn severity** classes are example limits from forest fires in the western United States; calibrate them.
 * **Biomass and carbon** are estimates from published equations. Defaults to confirm for your forest: biomass

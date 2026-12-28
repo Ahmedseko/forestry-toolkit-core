@@ -10,7 +10,7 @@ from scipy import ndimage
 
 from .common import Feedback, match_points, step
 from .geoai import RgbModel, check_rgb
-from .raster import Raster, Tile, read_rgb, rgb_scale
+from .raster import Raster, Tile, read_rgb, rgb_scale, textured
 
 # Heuristic filter width and minimum spacing as a share of the crown diameter.
 # Check the defaults on local ground truth before using the counts.
@@ -96,7 +96,7 @@ def detect_rgb(path, diameter, exg, strength, density, small=0.0, bands=(1, 2, 3
         if not valid.any():
             continue
         index = 2 * g - r - b
-        green = np.where(valid & (index > exg), index, 0).astype(np.float32)
+        green = np.where(valid & (index > exg) & textured(r, g, b, raster.px_m), index, 0).astype(np.float32)
         inside = _inside(valid, tile, raster, edge)
         cx, cy = _centre_of_mass(green, max(sizes[-1] * CENTRE_SHARE / raster.px_m, 0.5))
         for size, sigma in zip(sizes, sigmas):
@@ -234,7 +234,7 @@ def delineate(path, x, y, max_radius, exg=18.0, chm=False, min_height=2.0, bands
         else:
             r, g, b, valid = read_rgb(raster, tile, bands, scale)
             surface = np.where(valid, 2 * g - r - b, 0)
-            plant = valid & (surface > exg)
+            plant = valid & (surface > exg) & textured(r, g, b, raster.px_m)
         surface = ndimage.gaussian_filter(surface.astype(np.float32), max(1.0, reach / 12))
         local = seeded_watershed(surface, plant, row[near] - tile.ry, col[near] - tile.rx, reach)
         core = local[tile.y - tile.ry:tile.y - tile.ry + tile.h, tile.x - tile.rx:tile.x - tile.rx + tile.w]

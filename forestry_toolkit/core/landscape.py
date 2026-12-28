@@ -6,7 +6,7 @@ from osgeo import gdal
 from scipy import ndimage
 
 from .common import Feedback, step
-from .raster import Raster, rasterize, read_rgb, rgb_scale
+from .raster import Raster, rasterize, read_rgb, rgb_scale, textured
 
 NO_DATA = 255
 OPEN, CORE, EDGE, PERFORATION, ISLET = range(5)
@@ -33,7 +33,7 @@ def canopy(path, limit, height_model=False, gsd=0.5, bands=(1, 2, 3), feedback=F
             valid, high = raster.mask(bands[:1], *window), raster.read(bands[:1], *window)[0] >= limit
         else:
             r, g, b, valid = read_rgb(raster, tile, bands, scale)
-            high = 2 * g - r - b > limit
+            high = (2 * g - r - b > limit) & textured(r, g, b, raster.px_m)
         cover[tile.y:tile.y + tile.h, tile.x:tile.x + tile.w] = np.where(valid, high, NO_DATA)
     feedback.setProgress(100)
     return cover, raster
