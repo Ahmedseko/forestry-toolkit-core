@@ -1,0 +1,33 @@
+{
+  "id": "forestry-toolkit-dev",
+  "name": "Forestry Toolkit (development)",
+  "version": "0.1.0",
+  "description": "Proof that RustGIS can use the Forestry Toolkit core on this computer. Experimental, not published.",
+  "author": "Ahmed Seko",
+  "homepage": "https://github.com/Ahmedseko/forestry-toolkit-core",
+  "license": "GPL-3.0-or-later",
+  "runtime": "process",
+  "run": { "windows": ["cmd", "/c", ".\\run.cmd"], "default": ["python3", "main.py"] },
+  "permissions": ["files"],
+  "tools": [
+    {
+      "id": "narrow-tracks",
+      "name": "Extract Narrow Tracks",
+      "summary": "Draft centre lines of narrow unpaved tracks in an RGB orthophoto.",
+      "toolbox": "Forestry Toolkit",
+      "params": [
+        { "name": "image", "label": "RGB orthophoto (GeoTIFF)", "kind": "file", "mode": "path", "required": true,
+          "extensions": ["tif", "tiff"] },
+        { "name": "contrast", "label": "Smallest contrast of a thin line", "kind": "number", "default": 10 }
+      ]
+    }
+  ],
+  "i18n": {
+    "id": {
+      "Extract Narrow Tracks": "Ekstrak Jalur Sempit",
+      "Draft centre lines of narrow unpaved tracks in an RGB orthophoto.": "Draf garis tengah jalur tanah sempit pada ortofoto RGB.",
+      "RGB orthophoto (GeoTIFF)": "Ortofoto RGB (GeoTIFF)",
+      "Smallest contrast of a thin line": "Kontras minimum garis tipis"
+    }
+  }
+}

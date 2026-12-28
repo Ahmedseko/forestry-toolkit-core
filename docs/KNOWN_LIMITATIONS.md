@@ -36,6 +36,11 @@
 * **NASA FIRMS**: hotspots are detections, not confirmed fires. The Suomi NPP and Terra satellites have announced
   ends of observation (2026); choose other sources after that.
 
+## Independent check of oil palm detection
+
+On public tiles from a plantation the model had not seen, the colour method had a precision of 0.40 (more than two
+positions per palm). The model's window size changed F1 from 0.89 to 0.61. See [BENCHMARKS.md](BENCHMARKS.md).
+
 ## The program
 
 * Messages in the log panel, many error messages and the HTML reports are in English. Tool names, parameters and help

@@ -20,7 +20,8 @@ class Remote(io.RawIOBase):
 
     def __init__(self, url):
         self.url, self.at, self.cache = url, 0, {}
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"Range": "bytes=0-0"}), timeout=120) as answer:
+        first = urllib.request.Request(url, headers={"Range": "bytes=0-0"})
+        with urllib.request.urlopen(first, timeout=120) as answer:  # nosec B310  # fixed https address
             self.size = int(answer.headers["Content-Range"].rsplit("/", 1)[1])
 
     def seekable(self):
@@ -40,7 +41,7 @@ class Remote(io.RawIOBase):
         if n not in self.cache:
             end = min(self.size, (n + 1) * BLOCK) - 1
             request = urllib.request.Request(self.url, headers={"Range": f"bytes={n * BLOCK}-{end}"})
-            with urllib.request.urlopen(request, timeout=300) as answer:
+            with urllib.request.urlopen(request, timeout=300) as answer:  # nosec B310  # fixed https address
                 self.cache = dict(list(self.cache.items())[-31:])
                 self.cache[n] = answer.read()
         return self.cache[n]

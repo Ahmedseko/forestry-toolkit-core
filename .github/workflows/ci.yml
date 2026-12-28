@@ -18,8 +18,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install flake8==7.5.0 bandit==1.9.4
-      - run: flake8 forestry_toolkit tests scripts
-      - run: bandit -q -r forestry_toolkit scripts -ll
+      - run: flake8 forestry_toolkit tests scripts hosts
+      - run: bandit -q -r forestry_toolkit scripts hosts -ll
       - run: python scripts/package.py
       - run: python scripts/publication_audit.py dist/*.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7

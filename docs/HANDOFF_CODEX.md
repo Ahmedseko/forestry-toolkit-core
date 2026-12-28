@@ -77,12 +77,29 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   possible missed trees in plantation rows. Natural forest detection and canopy gaps were measured, not changed.
 * Numbers and rejected variants: BENCHMARKS.md. Open: road correctness is still low, network continuity is not
   measured, images of different seasons read as change, no independent data for plantation gaps.
-* `dist/forestry_toolkit-0.1.1.zip` (under QGIS review) was not touched. No 0.1.2 package was built.
+* `dist/forestry_toolkit-0.1.1.zip` (under QGIS review) was not touched.
 * Gallery: road, plantation and burn cards redone, review ZIP on the Desktop rebuilt. No card is approved.
+
+### Stages 3 to 5, 29 December 2026 (after the push of `13a507b`)
+
+* CI of `13a507b`: tests passed on QGIS 3.40, 3.44 and 4.4; the lint job failed because bandit flagged the new
+  benchmark scripts (URL opening, XML parsing; no plugin code). Annotated and fixed in the next commit. Run
+  `bandit -q -r forestry_toolkit scripts hosts -ll` locally before pushing, not only flake8.
+* 0.1.2 candidate for local testing: `dist/forestry_toolkit-0.1.2.zip` (ignored), built with `scripts/package.py`,
+  publication audit without findings, desktop smoke test passed on QGIS 4.4.0 and 3.40.13. Not uploaded.
+* Stage 3: independent oil palm test (`scripts/validate_palm.py`, BENCHMARKS.md). Nothing tuned on it.
+* Stage 4: portable GeoLibre 3.16.0 and RustGIS 0.13.0 are in `Documents/ftk_apps/` (SHA-256 checked, unsigned), the
+  SDK sources in `Documents/ftk_sdk/`. Audit and architecture: MONOREPO.md. `hosts/rustgis/` is a working proof; no
+  GeoLibre code. Set `FTK_PYTHON` to a Python with GDAL, NumPy and SciPy.
+* Stage 5: design in [SFIELD_INTEGRATION.md](SFIELD_INTEGRATION.md). Nothing implemented; production not touched.
+* AI Assistant with a real provider: **still not tested**. No provider was named, no local model server is installed
+  and no key is available. Needs from the maintainer: the provider, and either a key entered by the maintainer in the
+  panel or permission to install a local model server.
 
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
+   Test the 0.1.2 candidate by hand; the AI Assistant needs a provider (see above).
 2. Confirm code and asset rights, model provenance, security defaults and manual installation from the ZIP.
 3. Check crown positions with a qualified data owner before comparing against a random baseline. Keep detection experimental.
 4. If separately authorized, exercise FIRMS with a public area and run an external assistant client without project data.

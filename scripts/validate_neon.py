@@ -30,7 +30,7 @@ def site(name):
 
 def boxes(path):
     return np.array([[float(o.find("bndbox").find(k).text) for k in ("xmin", "ymin", "xmax", "ymax")]
-                     for o in ET.parse(path).getroot().iter("object")]).reshape(-1, 4)
+                     for o in ET.parse(path).getroot().iter("object")]).reshape(-1, 4)  # nosec B314  # expat limits entities
 
 
 def inside(cols, rows, crowns):

@@ -54,6 +54,28 @@ A model of the maintainer (not shipped, see [MODEL_LICENSES.md](MODEL_LICENSES.m
 
 The model's training used these validation tiles to decide when to stop, so these numbers are optimistic.
 
+### Oil palm, independent data (`scripts/validate_palm.py`), 29 December 2026
+
+The geographically held-out test split of a UAV data set from Indonesia that neither the model nor the defaults have seen:
+118 tiles of 26 x 26 m at 4 cm, 640 crown boxes
+([doi:10.17632/s23jvbpnr3.2](https://doi.org/10.17632/s23jvbpnr3.2), CC BY 4.0). A detection counts within 2 m of a box
+centre. "Inner" leaves out palms and detections within 3 m of the tile edge, where crowns cut by the edge may have no
+box. The protocol was fixed before the run and nothing was tuned on these tiles.
+
+| Run | Area | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- |
+| Own ONNX model, window 55 m (default) | inner | 0.94 | 0.84 | 0.89 |
+| Own ONNX model, window 55 m (default) | all | 0.74 | 0.81 | 0.77 |
+| Own ONNX model, window 40 m | inner | 0.86 | 0.47 | 0.61 |
+| Own ONNX model, window 40 m | all | 0.68 | 0.46 | 0.55 |
+| Colour method, crown 6.5 m (default) | inner | 0.40 | 0.79 | 0.53 |
+| Colour method, crown 6.5 m (default) | all | 0.32 | 0.71 | 0.44 |
+
+* **The window that was best on the maintainer's data (40 m) is much worse here.** Test the window on your own images.
+* The colour method reports more than two positions for each true palm on this data: use it only as a rough draft.
+* One plantation, one season and one camera. The tiles are smaller than the window, so results on a whole orthomosaic
+  may differ.
+
 ### Gaps in plantations
 
 Synthetic planting patterns with known gaps: precision 1.00 for a regular pattern (0.95 with 10 % position noise),

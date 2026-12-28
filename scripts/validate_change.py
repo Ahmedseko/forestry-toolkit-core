@@ -48,7 +48,7 @@ def window(folder, label):
     body = {"collections": ["sentinel-2-l2a"], "intersects": {"type": "Point", "coordinates": [lon, lat]},
             "datetime": f"{first}T00:00:00Z/{last}T23:59:59Z", "limit": 100, "query": {"eo:cloud_cover": {"lt": 20}}}
     request = urllib.request.Request(SEARCH, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=60) as answer:
+    with urllib.request.urlopen(request, timeout=60) as answer:  # nosec B310  # fixed https address
         items = sorted(json.load(answer)["features"], key=lambda f: f["properties"]["eo:cloud_cover"])
     for item in items[:8]:
         zone = item["properties"].get("proj:epsg") or int(item["properties"]["proj:code"].split(":")[1])

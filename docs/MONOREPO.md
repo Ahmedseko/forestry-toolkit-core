@@ -1,7 +1,7 @@
 # Monorepo plan
 
-This repository (`forestry-toolkit-core`) holds the shared forestry and geospatial core and, today, one host: the QGIS
-plugin. The other hosts are planned, not written.
+This repository (`forestry-toolkit-core`) holds the shared forestry and geospatial core, one host that ships (the QGIS
+plugin) and a development proof for a second one (`hosts/rustgis/`). The other hosts are planned, not written.
 
 ## What can be shared today
 
@@ -53,7 +53,7 @@ Sources: [GeoLibre API](https://github.com/opengeos/GeoLibre/blob/main/docs/plug
 [RustGIS API](https://github.com/opengeos/RustGIS/blob/main/docs/plugins.md),
 [SDK and registry](https://github.com/opengeos/rustgis-plugins),
 [Python template](https://github.com/opengeos/rustgis-python-plugin-template).
-No external platform package was built. Raster streaming support and permission equivalence remain unverified.
+No external platform package was built; see the check below.
 
 ### Minimum contract for a second host
 
@@ -63,6 +63,43 @@ No external platform package was built. Raster streaming support and permission 
   Return arrays or counts with units. Compare against the index, terrain and classification fixtures.
 * Map host progress and cancellation onto `core.common.Feedback`, propagate `Cancelled` separately from invalid
   inputs and I/O errors, and publish completed outputs only. Keep the standalone import test green.
+
+## Checked with the installed applications, 29 December 2026
+
+Portable releases from the official repositories, SHA-256 equal to the digests of GitHub, executables **not digitally
+signed**: GeoLibre Desktop 3.16.0 and RustGIS 0.13.0. Both start and stay responsive on Windows 11 (i5-8350U, 24 GB,
+Intel UHD 620). Plugin documentation read at GeoLibre `9629901` and rustgis-plugins `64735e7`.
+
+**Plugin SDKs**
+
+| | GeoLibre | RustGIS |
+| --- | --- | --- |
+| Code | ES module in the web view; optional `worker` or `iframe` sandbox with a capability list | WebAssembly (`wasmi`, no files or network) or a process (any program, not sandboxed) |
+| Default trust | legacy external plugins run with the app's privileges and can read the assistant's keys | WebAssembly: sandboxed; process: everything the user can do |
+| Can it run `core/`? | no: no Python in the plugin, and no documented way to add an endpoint to the sidecar | yes: a process plugin, proven below |
+| Package and registry | zip with `plugin.json`, registry with optional SHA-256 and blocklist | `.rgplugin`, curated registry, pinned SHA-256, blocklist |
+
+**Shared core.** `hosts/rustgis/` is a process plugin with one tool, *Extract Narrow Tracks*. It imports
+`forestry_toolkit/core` from the repository (nothing copied) and returns GeoJSON. In `rustgis-cli` it drew 3 lines on a
+public orthophoto, the same number as in QGIS, in 4.5 s:
+
+```powershell
+$env:FTK_PYTHON = 'C:\Program Files\QGIS 4.4.0\bin\python-qgis.bat'
+rustgis-cli run --plugin ./hosts/rustgis --cmd 'gp.run={"tool":"plugin:forestry-toolkit-dev/narrow-tracks","params":{"image":"C:/path/ortho.tif"}}'
+```
+
+**Limits found**
+
+* Most raster modules of `core/` need GDAL's Python bindings. PyPI has `gdal` only as source (3.13.4 checked), so the
+  Python environments that RustGIS builds for plugins cannot install it on Windows. The plugin needs a Python that
+  already has GDAL, for example the one of QGIS. A plugin for other users needs another answer first: require QGIS or
+  OSGeo4W, ship a runtime, or put raster reading in `core/` behind an interface that `rasterio` can also serve.
+* The proof is not packaged as `.rgplugin` (a package would have to carry `core/`), has no progress per tile or cancel,
+  and measures length from the pixel size (north-up rasters).
+
+**GeoLibre next step (not built).** Pure JavaScript would mean writing the algorithms twice. The alternatives are file
+exchange (GeoLibre already opens the GeoJSON and GeoPackage that the tools write) or a plugin that talks to a local
+compute service with a token. The second opens a new local interface and needs the maintainer's decision.
 
 ## Licences
 

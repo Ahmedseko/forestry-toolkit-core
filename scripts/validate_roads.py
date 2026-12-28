@@ -72,7 +72,7 @@ def prepare(folder, name, fx, fy, url):
     request = urllib.request.Request("https://overpass-api.de/api/interpreter",
                                      data=urllib.parse.urlencode({"data": query}).encode(),
                                      headers={"User-Agent": "forestry-toolkit-benchmark"})
-    with urllib.request.urlopen(request, timeout=120) as answer:
+    with urllib.request.urlopen(request, timeout=120) as answer:  # nosec B310  # fixed https address
         ways = json.load(answer)["elements"]
     box = ogr.CreateGeometryFromWkt("POLYGON(({0} {1},{2} {1},{2} {3},{0} {3},{0} {1}))".format(*bounds))
     move, lines = osr.CoordinateTransformation(wgs, utm), []
