@@ -104,8 +104,8 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   MONOREPO.md. Not committed to a release or the registry. Installed for testing in `Documents/ftk_rustgis_plugins/`
   (set `RUSTGIS_PLUGINS_DIR`); tests without QGIS in `Documents/ftk_venv/`.
 * `core/ridge.py` is new; `metres_per_degree`, `Tile`, `windows`, `value_scale`, `not_collar`, `EXG` moved to
-  `core/common.py`. Code moved, results in QGIS unchanged (tests). These files are not in the 0.1.2 ZIP built earlier:
-  rebuild it before using it.
+  `core/common.py`. Code moved, results in QGIS unchanged (tests). The 0.1.2 candidate ZIP built at `a3cf158` is kept
+  as it is and does not contain these moves; rebuild only when the maintainer wants the candidate to include them.
 * Downloads re-checked: the RustGIS zip matches the release's `SHA256SUMS`, both zips match GitHub's digests, the
   extracted files match the zips. Neither project publishes a build attestation and the executables are not signed.
 

@@ -38,8 +38,15 @@
 
 ## Independent check of oil palm detection
 
-On public tiles from a plantation the model had not seen, the colour method had a precision of 0.40 (more than two
-positions per palm). The model's window size changed F1 from 0.89 to 0.61. See [BENCHMARKS.md](BENCHMARKS.md).
+On public tiles from a plantation that neither the model nor the defaults had seen (640 crown boxes, match within 2 m):
+
+* The **F1 of 0.89** belongs to the maintainer's own ONNX model, which is **not part of the plugin**, at a 55 m window,
+  and counts only palms 3 m or more from a tile edge. Counting every palm the F1 is **0.77**.
+* At a 40 m window the F1 of the same model fell to 0.61.
+* The colour method, which the plugin has without a model, had an F1 of 0.53 (inner) and 0.44 (all): more than two
+  positions reported for each true palm.
+* One plantation, one season, one camera, tiles smaller than the window. It does not show how accurate the tool is on
+  other plantations. Compare with a sample counted in the field. Method: [BENCHMARKS.md](BENCHMARKS.md).
 
 ## The program
 
