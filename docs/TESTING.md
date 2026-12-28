@@ -60,6 +60,25 @@ so this round did not cover them.
   memory are covered by [BENCHMARKS.md](BENCHMARKS.md), not repeated here.
 * The AI tools were checked for function and permissions, not for the numbers in their answers.
 
+## Oil palm accuracy, MCP client and panels, 28 December 2026
+
+Plugin code unchanged. All 135 labelled validation tiles of the reference project (3,483 palms, 5 cm pixels assumed,
+match within 2 m, closest pairs first, matching written independently of the plugin):
+
+| Method | Precision | Recall | F1 | Position RMSE |
+| --- | --- | --- | --- | --- |
+| Colour, crown 6.5 m (default) | 0.71 | 0.62 | 0.67 | 0.61 m |
+| Colour, crown 5.2 m | 0.65 | 0.74 | 0.69 | 0.59 m |
+| Maintainer's ONNX model, window 30 m | 0.77 | 0.99 | 0.86 | 0.56 m |
+
+The model used these tiles to decide when to stop training, so its numbers are optimistic. They describe this data only.
+
+* MCP: 17 of 17 live checks passed with synthetic data, including an external client (Claude Code) that listed layers,
+  ran an analysis and was refused a delete.
+* Panels: light and Night Mapping themes, default and narrow widths, without errors in the probe. In Night Mapping at
+  the narrowest width the third tab is cut off behind scroll arrows (cosmetic, not fixed).
+* AI Assistant with a real service or local model: not tested, none was available.
+
 ## Evidence from the 0.1.0 candidate
 
 * Reproduce with `python-qgis -m unittest discover -s tests -t .` in a checkout. The previous 59-test sequence

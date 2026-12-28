@@ -36,6 +36,15 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Next: stage 3 (gallery and README; previews stay local until approved), 4 (UI and security), 5 (GeoLibre and
   RustGIS), 6 (SField design).
 
+### Stage 3 and 4, 28 December 2026
+
+* Gallery previews from real results are in the ignored `testing_assets/gallery/preview/` (JPEG without metadata).
+  **Not approved for publication.** The maintainer must check each picture and the right to publish its imagery.
+  Scripts: `_tools/tiles.py`, `card.py`, `gallery_real.py`, `s2.py` (public Sentinel-2), `qa.py`.
+* Privacy rule for agents: run local scripts through `_tools/safe.py`, which shows only redacted `SAFE` lines; never
+  open a preview or a crop of private imagery.
+* Open: plantation rows and missing trees have no real plantation image; README gallery waits for approval.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
