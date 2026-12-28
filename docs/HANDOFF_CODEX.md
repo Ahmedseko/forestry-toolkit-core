@@ -117,6 +117,12 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * To drive the app for a check: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and the
   DevTools protocol. Close the app afterwards.
 
+### QGIS stage, 29 December 2026
+
+* Oil palm: KNOWN_LIMITATIONS.md now says what the F1 of 0.89 measures (own model, inner area; 0.77 for all palms).
+* Gemini: `scripts/assistant_trial.py` and the steps in TESTING.md are ready. **Not run:** the maintainer enters the key.
+  Ollama is not to be installed for now.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
