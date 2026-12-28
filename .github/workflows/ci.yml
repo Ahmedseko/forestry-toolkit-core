@@ -59,4 +59,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r hosts/rustgis/requirements.txt
-      - run: python -m unittest tests.test_hosts
+      # The GeoLibre tests run the plugin in the Node.js of the runner.
+      - run: python -m unittest tests.test_hosts tests.test_geolibre

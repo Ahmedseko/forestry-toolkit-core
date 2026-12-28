@@ -119,9 +119,45 @@ Tools that need more of GDAL than reading a raster (terrain, vector writing) wou
 * Length is measured from the pixel size (north-up rasters only).
 * Checked through `rustgis-cli`; the tool dialog of the desktop app was not clicked. Windows only.
 
-**GeoLibre next step (not built).** Pure JavaScript would mean writing the algorithms twice. The alternatives are file
-exchange (GeoLibre already opens the GeoJSON and GeoPackage that the tools write) or a plugin that talks to a local
-compute service with a token. The second opens a new local interface and needs the maintainer's decision.
+## GeoLibre plugin, 29 December 2026
+
+`hosts/geolibre/` is a plugin for GeoLibre with one tool, tree biomass and carbon from DBH: a panel that takes a layer
+of trees and adds a layer with the same result fields as the QGIS tool. It calculates in the app, sends nothing and
+needs no Python. English and Indonesian.
+
+**Language**
+
+| Choice | Result |
+| --- | --- |
+| Python (`core/`) | not possible: plugins are JavaScript, and no documented way adds a sidecar endpoint |
+| JavaScript, one ES module | **chosen**: GeoLibre loads it as it is, no build step, no npm packages |
+| TypeScript | the official template; adds a toolchain that one small module does not earn yet |
+| WebAssembly | compiled code is of no use for this arithmetic |
+| Python in WebAssembly (Pyodide) | would share the code, but is a download of many MB; not tried |
+
+The equations and input rules exist twice, so `tests/test_geolibre.py` runs the module in Node.js and compares it with
+`core/biomass.py`: all ten equations (relative difference below 1e-12), ranges, field handling and totals. Change both
+together. Copying suits small arithmetic only; raster tools need another answer (a local compute service with a token,
+which opens a new local interface and needs the maintainer's decision, or exchange of files).
+
+Checked in GeoLibre Desktop 3.16.0 with 30 synthetic trees: installed as a ZIP, listed under Plugins > Installed, the
+panel filled the fields, and the new layer and the totals (43.292 t, 90.274 t CO2e) equal those of `core/`.
+
+```powershell
+python scripts/package_geolibre.py   # dist/forestry-toolkit-geolibre-0.1.0.zip
+```
+
+Then install it from **Plugins > Manage plugins**, or copy it to
+`%APPDATA%\org.geolibre.desktop\plugins\forestry-toolkit.zip`.
+
+**Security and limits**
+
+* It runs as a normal external plugin, with the rights of the app (that includes reading the assistant's keys). The
+  module imports nothing and makes no network request. GeoLibre's `worker` sandbox needs its declarative interface
+  instead of plain HTML; not built.
+* The registry wants a public manifest address; a submission needs the maintainer's approval. **Not done.**
+* Not ported: biomass from volume, per-area carbon, your own equation. The desktop app on Windows was checked, not the
+  web app.
 
 ## Licences
 

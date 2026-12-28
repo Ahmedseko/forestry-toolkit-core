@@ -109,6 +109,14 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Downloads re-checked: the RustGIS zip matches the release's `SHA256SUMS`, both zips match GitHub's digests, the
   extracted files match the zips. Neither project publishes a build attestation and the executables are not signed.
 
+### GeoLibre stage, 29 December 2026
+
+* `hosts/geolibre/` (biomass and carbon from DBH) checked in GeoLibre Desktop 3.16.0 with synthetic trees; see
+  MONOREPO.md. A copy of the ZIP is installed in `%APPDATA%/org.geolibre.desktop/plugins/`.
+* `core/biomass.py` and `hosts/geolibre/index.mjs` must change together (`tests/test_geolibre.py`).
+* To drive the app for a check: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and the
+  DevTools protocol. Close the app afterwards.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

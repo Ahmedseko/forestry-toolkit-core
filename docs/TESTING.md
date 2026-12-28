@@ -107,7 +107,8 @@ All 461 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows; flake8 was cl
 
 Added afterwards: `test_hosts.py` (the RustGIS process plugin) and `scripts/validate_palm.py`. The host tests need
 no QGIS: `pip install -r hosts/rustgis/requirements.txt` in Python 3.12 or newer, then
-`python -m unittest tests.test_hosts` (CI job `hosts`). In a QGIS Python without `rasterio` they are skipped. The candidate ZIP passed `publication_audit.py` and `desktop_smoke.py` on QGIS 4.4.0 and
+`python -m unittest tests.test_hosts tests.test_geolibre` (CI job `hosts`; the GeoLibre tests need Node.js). Where
+`rasterio` or Node.js is missing, those tests are skipped. The candidate ZIP passed `publication_audit.py` and `desktop_smoke.py` on QGIS 4.4.0 and
 3.40.13. flake8 and bandit are clean on the plugin, tests, scripts and hosts.
 
 ## Evidence from the 0.1.0 candidate

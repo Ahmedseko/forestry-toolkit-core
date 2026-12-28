@@ -1,0 +1,10 @@
+{
+  "id": "forestry-toolkit",
+  "name": "Forestry Toolkit",
+  "version": "0.1.0",
+  "description": "Tree biomass and carbon from DBH, calculated in the app. Nothing is sent anywhere. Experimental.",
+  "author": "Ahmed Seko",
+  "license": "GPL-3.0-or-later",
+  "pluginApiVersion": "^1.0.0",
+  "entry": "index.mjs"
+}
