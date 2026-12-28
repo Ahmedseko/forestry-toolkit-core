@@ -23,6 +23,19 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * F. [MONOREPO.md](MONOREPO.md) records host constraints. [COMMUNITY.md](COMMUNITY.md) lists program rules.
   No adapter was shipped and no application was prepared.
 
+## Checkpoint, 28 December 2026 (Claude Code, Claude Sonnet 5.6)
+
+* 0.1.1 is under QGIS review, plugin ID 7676: see [SUBMISSION.md](SUBMISSION.md). Tags `v0.1.1-submitted` and
+  `checkpoint-2026-12-28` are local. Do not rebuild over the submitted ZIP. Metadata links point at `develop`, so a
+  push changes what reviewers see on GitHub.
+* Stage 1 (protect the reviewed version) and stage 2 (test with real data) are done; results in
+  [TESTING.md](TESTING.md). The harness is in the ignored `testing_assets/_tools/`: `run_tests.py`, then
+  `validate.py`, `validate2.py`, `validate3.py`, `validate4.py`.
+* Open: real accuracy of tree detection and road extraction needs labelled reference data from the maintainer (the
+  135 oil palm validation tiles were not found). FIRMS needs a key. QGIS 3.40 is not installed.
+* Next: stage 3 (gallery and README; previews stay local until approved), 4 (UI and security), 5 (GeoLibre and
+  RustGIS), 6 (SField design).
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

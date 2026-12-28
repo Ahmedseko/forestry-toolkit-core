@@ -38,6 +38,28 @@ saves pictures of the tabs to look at.
 
 Live NASA FIRMS, real AI services, third-party MCP applications, ONNX models on a GPU and macOS. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
+## Accuracy checks of 28 December 2026
+
+QGIS 4.4.0 on Windows, the source after the 0.1.1 submission (plugin code unchanged). The maintainer's private test
+data stayed on the computer; only numbers and pass or fail are reported here. QGIS 3.40 and 3.44 were not installed,
+so this round did not cover them.
+
+* All 69 algorithms that run offline and all 41 AI tools completed. FIRMS needs a key and was not run.
+* **63 algorithms have numeric results that agree with an independent reference**: NumPy or SciPy written from the
+  definition, GEOS, GDAL, ellipsoidal measurement, published formulas, or inputs with a known answer. No numeric error
+  in the plugin was found. Differences that showed up were traced to mistakes in the references.
+* **Functional only (7):** `layerstyle`, `fielddatabase`, `projectreport`, `layercheck`, `stacsearch` (live public
+  search), `photoocr`, `treedetectiononnx`.
+* **Not run:** `firmshotspots`.
+* **Synthetic truth only:** colour tree detection (585 planted crowns, precision and recall 1.00, RMSE 0.19 m),
+  road extraction (600 m road, 594 m found, mean offset 0.39 m), supervised classification, plantation rows (all 14
+  rows and 5 empty positions, position error at most 0.36 m). Clean synthetic images say nothing about accuracy on a
+  real stand or road. Real accuracy of these was **not verified** in this round: no labelled reference was at hand.
+* Land clearing on an orthophoto with a painted bare square: intersection over union 0.98.
+* Run time on the small test inputs: under 5 s per algorithm, except OCR of a photo folder (22 s). Large rasters and
+  memory are covered by [BENCHMARKS.md](BENCHMARKS.md), not repeated here.
+* The AI tools were checked for function and permissions, not for the numbers in their answers.
+
 ## Evidence from the 0.1.0 candidate
 
 * Reproduce with `python-qgis -m unittest discover -s tests -t .` in a checkout. The previous 59-test sequence
