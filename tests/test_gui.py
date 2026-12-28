@@ -3,14 +3,16 @@ import unittest
 from types import SimpleNamespace
 
 from tests import env
-from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsPointXY, QgsProject, QgsRasterLayer
+from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsPointXY, QgsProject,
+                       QgsRasterLayer)
 from qgis.gui import QgsMapCanvas, QgsMessageBar
-from qgis.PyQt.QtWidgets import QMainWindow, QWidget
+from qgis.PyQt.QtWidgets import QApplication, QMainWindow, QWidget
 
 from forestry_toolkit.assist import policy
 from forestry_toolkit.assist.gateway import Gateway
 from forestry_toolkit.gui.approvals import ApprovalPanel
 from forestry_toolkit.gui.chat import ChatPanel
+from forestry_toolkit.gui.dock import ToolkitDock
 from forestry_toolkit.gui.mcp_panel import AddClient, McpPanel
 from forestry_toolkit.gui.options import OptionsPage
 from forestry_toolkit.gui.sampler import Sampler
@@ -26,6 +28,25 @@ class Iface(SimpleNamespace):
         window, canvas, bar = QMainWindow(), QgsMapCanvas(), QgsMessageBar()
         super().__init__(mainWindow=lambda: window, mapCanvas=lambda: canvas, messageBar=lambda: bar,
                          activeLayer=lambda: None)
+
+
+class DockWidth(unittest.TestCase):
+    def test_narrowest_dock_shows_every_tab(self):
+        before = QgsApplication.themeName()
+        self.addCleanup(QgsApplication.setUITheme, before or "default")
+        for theme in ("Night Mapping", "default"):
+            QgsApplication.setUITheme(theme)
+            dock = ToolkitDock(Iface(), QgsApplication.processingRegistry().providerById("forestry"))
+            dock.setFloating(True)
+            dock.show()
+            dock.resize(100, 600)
+            for _ in range(10):
+                QApplication.processEvents()
+            bar = dock.tabs.tabBar()
+            self.assertLess(bar.tabRect(bar.count() - 1).right(), bar.width(), theme)
+            self.assertLess(dock.width() - bar.width(), 120, theme)  # no wider than the titles need; fonts vary
+            dock.shutdown()
+            dock.close()
 
 
 class CrownSampler(unittest.TestCase):

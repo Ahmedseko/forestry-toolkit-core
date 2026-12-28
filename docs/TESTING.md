@@ -79,6 +79,16 @@ The model used these tiles to decide when to stop training, so its numbers are o
   the narrowest width the third tab is cut off behind scroll arrows (cosmetic, not fixed).
 * AI Assistant with a real service or local model: not tested, none was available.
 
+## Narrow dock, 29 December 2026
+
+Fixed after 0.1.1: the dock is now at least as wide as its tab titles and corner buttons (266 px in Night Mapping with
+English text on QGIS 4.4). `tests/test_gui.py` checks it and fails without the fix. The working tree, copied into
+throw-away profiles without packaging, passed the desktop probe; panels and dialogs were looked at in the light and
+Night Mapping themes with synthetic data. Known and cosmetic: at the narrowest width in Night Mapping the service list
+of the assistant shortens its prompt.
+
+All 454 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0, and flake8 was clean.
+
 ## Evidence from the 0.1.0 candidate
 
 * Reproduce with `python-qgis -m unittest discover -s tests -t .` in a checkout. The previous 59-test sequence

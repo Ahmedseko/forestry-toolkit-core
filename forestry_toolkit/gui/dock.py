@@ -11,6 +11,15 @@ from ..paths import REPOSITORY, icon_path, version
 from .tools import ToolsPanel, open_settings, theme
 
 
+class Tabs(QTabWidget):
+    """Never narrower than its titles and corner buttons: a dark theme would push the last tab out of sight."""
+
+    def minimumSizeHint(self):  # noqa: N802
+        size = super().minimumSizeHint()
+        size.setWidth(max(size.width(), self.tabBar().sizeHint().width() + self.cornerWidget().sizeHint().width()))
+        return size
+
+
 class ToolkitDock(QgsDockWidget):
     def __init__(self, iface, provider):
         super().__init__("Forestry Toolkit", iface.mainWindow())
@@ -20,7 +29,7 @@ class ToolkitDock(QgsDockWidget):
         self._closed = False
         self.body = QVBoxLayout()
         self.body.setContentsMargins(6, 6, 6, 6)
-        self.tabs = QTabWidget()
+        self.tabs = Tabs()
         self.tabs.setDocumentMode(True)
         self.tabs.setCornerWidget(self._corner())
         self.tools = ToolsPanel(iface, provider, [(

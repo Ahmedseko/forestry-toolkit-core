@@ -46,6 +46,17 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * 24 cards. The plantation cards use a CC BY 4.0 image from OpenAerialMap (`oam.py`); NC licences are not used.
 * Open: README gallery waits for the maintainer's approval (`testing_assets/gallery/REVIEW.md`).
 
+## Checkpoint, 29 December 2026 (Claude Code, Claude Sonnet 5.6)
+
+* The two pending documentation commits were pushed to develop with the maintainer's permission.
+* Stage 1: narrow-dock tab fix, local commit, not pushed. It is not part of the submitted 0.1.1. Use a new version
+  number before packaging it. `desktop_smoke.py` packages, so it overwrites `dist/forestry_toolkit-0.1.1.zip`.
+* AI Assistant with a real provider: still not tested. No local model server is installed and no key was provided.
+* Stage 2: `testing_assets/_tools/review_page.py` writes `testing_assets/gallery/index.html` (ignored, local) with
+  24 cards, before and after, approval and rights boxes, JSON export. No card is approved. The assistant has not
+  looked at any card.
+* Next: the maintainer's gallery review, then stage 3 (independent test data with a licence).
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
