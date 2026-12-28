@@ -31,7 +31,7 @@ rely on a result.
 | QGIS | Available in this repository (0.1.1, experimental) |
 | ArcGIS Pro | Available in its own repository: [Ahmedseko/forestry-toolkit](https://github.com/Ahmedseko/forestry-toolkit) |
 | GeoLibre | Planned |
-| RustGIS | Planned |
+| RustGIS | Experimental, one tool, not published (`hosts/rustgis/`) |
 
 ## Features
 

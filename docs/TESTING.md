@@ -105,8 +105,9 @@ into a folder outside the repository). New regression and negative tests are in 
 
 All 461 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows; flake8 was clean on the plugin, tests and scripts.
 
-Added afterwards: `test_hosts.py` (5 tests, the RustGIS process plugin; passed on QGIS 4.4.0) and
-`scripts/validate_palm.py`. The candidate ZIP passed `publication_audit.py` and `desktop_smoke.py` on QGIS 4.4.0 and
+Added afterwards: `test_hosts.py` (the RustGIS process plugin) and `scripts/validate_palm.py`. The host tests need
+no QGIS: `pip install -r hosts/rustgis/requirements.txt` in Python 3.12 or newer, then
+`python -m unittest tests.test_hosts` (CI job `hosts`). In a QGIS Python without `rasterio` they are skipped. The candidate ZIP passed `publication_audit.py` and `desktop_smoke.py` on QGIS 4.4.0 and
 3.40.13. flake8 and bandit are clean on the plugin, tests, scripts and hosts.
 
 ## Evidence from the 0.1.0 candidate

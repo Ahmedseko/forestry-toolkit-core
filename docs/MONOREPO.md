@@ -79,23 +79,45 @@ Intel UHD 620). Plugin documentation read at GeoLibre `9629901` and rustgis-plug
 | Can it run `core/`? | no: no Python in the plugin, and no documented way to add an endpoint to the sidecar | yes: a process plugin, proven below |
 | Package and registry | zip with `plugin.json`, registry with optional SHA-256 and blocklist | `.rgplugin`, curated registry, pinned SHA-256, blocklist |
 
-**Shared core.** `hosts/rustgis/` is a process plugin with one tool, *Extract Narrow Tracks*. It imports
-`forestry_toolkit/core` from the repository (nothing copied) and returns GeoJSON. In `rustgis-cli` it drew 3 lines on a
-public orthophoto, the same number as in QGIS, in 4.5 s:
+**Shared core and packaging.** `hosts/rustgis/` is a process plugin with one tool, *Extract Narrow Tracks*. It
+needs no QGIS: RustGIS builds it a Python 3.12 environment with `uv` and the exact versions of
+`hosts/rustgis/requirements.txt`, and the raster is read with `rasterio` (BSD-3, ships GDAL in its wheels). The array
+maths moved from `core/roads.py` and `core/raster.py` into `core/ridge.py` and `core/common.py`, which need only numpy
+and scipy, so both hosts run the same code.
 
 ```powershell
-$env:FTK_PYTHON = 'C:\Program Files\QGIS 4.4.0\bin\python-qgis.bat'
-rustgis-cli run --plugin ./hosts/rustgis --cmd 'gp.run={"tool":"plugin:forestry-toolkit-dev/narrow-tracks","params":{"image":"C:/path/ortho.tif"}}'
+python scripts/package_rustgis.py                        # dist/forestry-toolkit-0.1.0.rgplugin, reproducible
+rustgis-cli plugins install dist/forestry-toolkit-0.1.0.rgplugin   # downloads uv, Python and the packages (~350 MB)
+rustgis-cli run --cmd 'gp.run={"tool":"plugin:forestry-toolkit/narrow-tracks","params":{"image":"C:/path/ortho.tif"}}'
 ```
 
-**Limits found**
+Checked on 29 December 2026 with RustGIS 0.13.0 in a separate `RUSTGIS_PLUGINS_DIR`, on a public orthophoto
+(1800 x 1800 pixels of 0.10 m): install and run succeeded, 3 lines as in QGIS, 4 s. Distance between the lines of the
+two hosts: median 0.000 m, mean 0.05 m, largest 1.0 m. The pixel values on the 1 m grid are identical; the hosts differ
+only within 17 m of the right and bottom edge, because QGIS rounds the grid up to 188 pixels and this host rounds it
+down to 187.
 
-* Most raster modules of `core/` need GDAL's Python bindings. PyPI has `gdal` only as source (3.13.4 checked), so the
-  Python environments that RustGIS builds for plugins cannot install it on Windows. The plugin needs a Python that
-  already has GDAL, for example the one of QGIS. A plugin for other users needs another answer first: require QGIS or
-  OSGeo4W, ship a runtime, or put raster reading in `core/` behind an interface that `rasterio` can also serve.
-* The proof is not packaged as `.rgplugin` (a package would have to carry `core/`), has no progress per tile or cancel,
-  and measures length from the pixel size (north-up rasters).
+**Dependencies looked at.** PyPI has `gdal` only as source, so RustGIS cannot install it on Windows. The `gdal-binary`
+package was rejected: two releases within weeks, its repository link is dead and its author data is copied from GDAL.
+Tools that need more of GDAL than reading a raster (terrain, vector writing) would need their own answer per tool.
+
+**Security, permissions, marketplace**
+
+* A process plugin is **not sandboxed**: it can do anything the user can. RustGIS says so at install. The `files`
+  permission limits only what RustGIS answers, not what the program does.
+* Our program opens one local GeoTIFF (`driver="GTiff"`, so no virtual raster or web address), writes nothing and
+  opens no network connection. It returns GeoJSON.
+* The install downloads from PyPI. Versions are pinned, the transitive packages too; wheel hashes are not.
+* The registry (`opengeos/rustgis-plugins`) takes a pull request with the URL and SHA-256 of a `.rgplugin` attached to
+  a release of the plugin's own repository, reviews all code and requirements of a process plugin and marks it
+  *Not sandboxed*. **Not done:** a release and a submission need the maintainer's approval.
+* Licences of the packages: BSD, MIT and MPL-2.0 (`certifi`), all usable with GPL-3.0.
+
+**Limits**
+
+* One tool. No cancel button; the mask of the whole image is held in memory, as in QGIS.
+* Length is measured from the pixel size (north-up rasters only).
+* Checked through `rustgis-cli`; the tool dialog of the desktop app was not clicked. Windows only.
 
 **GeoLibre next step (not built).** Pure JavaScript would mean writing the algorithms twice. The alternatives are file
 exchange (GeoLibre already opens the GeoJSON and GeoPackage that the tools write) or a plugin that talks to a local

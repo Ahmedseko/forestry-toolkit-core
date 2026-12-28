@@ -1,51 +1,120 @@
 """
 RustGIS process plugin (ABI 1): one request as a JSON line on stdin, the answer as the last line on stdout.
 
-The calculation is forestry_toolkit/core, imported from the repository this folder sits in: nothing is copied.
+The calculation is forestry_toolkit/core: the copy beside this file in a package, the repository when run from source.
+Rasters are read with rasterio, so neither QGIS nor its Python is needed.
 """
 import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE if (HERE / "forestry_toolkit").is_dir() else HERE.parents[1]))
 SHORTEST_M = 30.0  # the default of the QGIS tool
+WORKING_M = 1.0  # the pixel size the ridge widths were chosen at; finer images are averaged to it
+BANDS = (1, 2, 3)
 
 
 def say(message):
     print(json.dumps(message), flush=True)
 
 
+def track_mask(src, contrast):
+    """
+    (mask, grid, metres): thin lines on a grid of about 1 m pixels.
+
+    grid is (west, north, pixel width, pixel height) in map units, the last negative for north up; metres the size of
+    a pixel on the ground, (width, height).
+    """
+    import numpy as np
+    from rasterio.enums import ColorInterp, MaskFlags, Resampling
+    from rasterio.windows import Window
+
+    from forestry_toolkit.core import ridge
+    from forestry_toolkit.core.common import metres_per_degree, not_collar, value_scale, windows
+
+    gt = src.transform
+    if src.count < 3:
+        raise ValueError("Choose an RGB image with at least three bands.")
+    if src.crs is None:
+        raise ValueError("The image has no coordinate reference system.")
+    if gt.b or gt.d:
+        raise ValueError("This raster is rotated. Warp it to a north-up grid first.")
+    if src.crs.is_geographic:
+        mx, my = metres_per_degree(gt.f + gt.e * src.height / 2)
+    else:
+        mx = my = src.crs.linear_units_factor[1]
+    width, height, fx, fy = src.width, src.height, 1.0, 1.0
+    if WORKING_M > abs(gt.a) * mx * 1.01:
+        # Pixels of exactly 1 m from the top left corner, as GDAL makes them for the QGIS tool. GDAL rounds the size;
+        # rounding down keeps every pixel inside the image, at the cost of up to 1 m at two edges.
+        fx, fy = min(WORKING_M / (abs(gt.a) * mx), src.width), min(WORKING_M / (abs(gt.e) * my), src.height)
+        width, height = max(1, int(src.width / fx + 1e-6)), max(1, int(src.height / fy + 1e-6))
+    px_m, py_m = abs(gt.a) * fx * mx, abs(gt.e) * fy * my
+
+    scale = 1.0
+    if src.dtypes[0] != "uint8":
+        step = max(1, int(max(width, height) / 512))
+        shape = (max(1, height // step), max(1, width // step))
+        scale = value_scale((src.read(b, out_shape=shape), src.nodatavals[b - 1]) for b in BANDS)
+    alpha = src.count if src.colorinterp[-1] == ColorInterp.alpha else 0
+    flags = [src.mask_flag_enums[b - 1] for b in BANDS]
+    has_mask = bool(alpha) or any(f != [MaskFlags.all_valid] for f in flags)
+
+    out = np.zeros((height, width), bool)
+    tiles = windows(width, height, ridge.TILE, ridge.margin(px_m))
+    for n, tile in enumerate(tiles):
+        say({"progress": f"Looking for thin lines {100 * n // len(tiles)} %"})
+        window = Window(tile.rx * fx, tile.ry * fy, tile.rw * fx, tile.rh * fy)
+        shape = (tile.rh, tile.rw)
+        rgb = src.read(BANDS, window=window, out_shape=(3, *shape), resampling=Resampling.average).astype(np.float32)
+        valid = src.read(alpha, window=window, out_shape=shape) > 0 if alpha else np.ones(shape, bool)
+        for band, flag in zip(BANDS, flags):
+            if not {MaskFlags.all_valid, MaskFlags.alpha} & set(flag):
+                valid &= src.read_masks(band, window=window, out_shape=shape) > 0
+        valid &= np.isfinite(rgb).all(axis=0)
+        rgb *= scale
+        if not has_mask:
+            valid &= not_collar(rgb)
+        if not valid.any():
+            continue
+        line = ridge.lines(*rgb, valid, px_m, contrast)
+        top, left = tile.y - tile.ry, tile.x - tile.rx
+        out[tile.y:tile.y + tile.h, tile.x:tile.x + tile.w] = line[top:top + tile.h, left:left + tile.w]
+    return out, (gt.c, gt.f, gt.a * fx, gt.e * fy), (px_m, py_m)
+
+
 def narrow_tracks(params):
     """Thin lines less green than their surroundings, as longitude and latitude."""
     import numpy as np
-    from osgeo import osr
+    import rasterio
+    from rasterio.warp import transform
 
-    from forestry_toolkit.core import roads
+    from forestry_toolkit.core import ridge
     from forestry_toolkit.core.skeleton import centre_lines, smooth
 
-    say({"progress": "Looking for thin lines"})
-    mask, raster = roads.ridge_mask(params["image"], float(params.get("contrast") or roads.RIDGE_CONTRAST))
-    source, target = osr.SpatialReference(), osr.SpatialReference()
-    if not raster.ds.GetProjection():
-        raise ValueError("The image has no coordinate reference system.")
-    source.ImportFromWkt(raster.ds.GetProjection())
-    target.ImportFromEPSG(4326)
-    for reference in (source, target):
-        reference.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-    to_degrees = osr.CoordinateTransformation(source, target)
-    cell = abs(raster.gt[1])
-    bend = max(roads.SMOOTH_M / raster.px_m, 3) * cell
-    features = []
-    for n, line in enumerate(centre_lines(mask > 0, SHORTEST_M, (raster.py_m, raster.px_m)), 1):
-        xy = smooth(np.column_stack(raster.xy(line[:, 1], line[:, 0])), cell, bend)
-        # shortcut: metres from the pixel size, right for north-up rasters only; use geodesic length if that matters
-        steps = np.diff(xy, axis=0) / np.abs([raster.gt[1], raster.gt[5]]) * [raster.px_m, raster.py_m]
-        features.append({
-            "type": "Feature",
-            "properties": {"road_id": n, "length_m": round(float(np.hypot(*steps.T).sum()), 2)},
-            "geometry": {"type": "LineString", "coordinates": [
-                [round(x, 7), round(y, 7)] for x, y, *_ in to_degrees.TransformPoints(xy.tolist())]},
-        })
+    image = Path(params["image"])
+    # A local GeoTIFF only: GDAL would also follow web addresses and virtual rasters, beyond the "files" permission.
+    if not image.is_file():
+        raise ValueError(f"No such file: {image}")
+    with rasterio.open(image, driver="GTiff") as src:
+        mask, (west, north, step_x, step_y), (px_m, py_m) = track_mask(
+            src, float(params.get("contrast") or ridge.RIDGE_CONTRAST))
+        cell = abs(step_x)
+        bend = max(ridge.SMOOTH_M / px_m, 3) * cell
+        features = []
+        for n, line in enumerate(centre_lines(mask, SHORTEST_M, (py_m, px_m)), 1):
+            x, y = west + (line[:, 1] + 0.5) * step_x, north + (line[:, 0] + 0.5) * step_y
+            xy = smooth(np.column_stack((x, y)), cell, bend)
+            # shortcut: metres from the pixel size, right for north-up rasters only; use geodesic length if that matters
+            steps = np.diff(xy, axis=0) / np.abs([step_x, step_y]) * [px_m, py_m]
+            lon, lat = transform(src.crs, "EPSG:4326", xy[:, 0].tolist(), xy[:, 1].tolist())
+            features.append({
+                "type": "Feature",
+                "properties": {"road_id": n, "length_m": round(float(np.hypot(*steps.T).sum()), 2)},
+                "geometry": {"type": "LineString",
+                             "coordinates": [[round(a, 7), round(b, 7)] for a, b in zip(lon, lat)]},
+            })
     return {"layers": [{"name": "Narrow tracks", "geojson": {"type": "FeatureCollection", "features": features}}],
             "messages": [f"{len(features)} line(s). A draft: check every line against the image."]}
 

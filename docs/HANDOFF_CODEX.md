@@ -96,6 +96,19 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   and no key is available. Needs from the maintainer: the provider, and either a key entered by the maintainer in the
   panel or permission to install a local model server.
 
+### RustGIS stage, 29 December 2026 (after the push of `a3cf158`)
+
+* `a3cf158` pushed to `develop` with the maintainer's approval; CI green (lint, QGIS 3.40, 3.44, 4.4). The local
+  `dist/` holds several ZIPs, so audit one by name: `scripts/publication_audit.py` checks only its first argument.
+* RustGIS plugin packaged (`scripts/package_rustgis.py`), runs without QGIS and matches QGIS on a public image; see
+  MONOREPO.md. Not committed to a release or the registry. Installed for testing in `Documents/ftk_rustgis_plugins/`
+  (set `RUSTGIS_PLUGINS_DIR`); tests without QGIS in `Documents/ftk_venv/`.
+* `core/ridge.py` is new; `metres_per_degree`, `Tile`, `windows`, `value_scale`, `not_collar`, `EXG` moved to
+  `core/common.py`. Code moved, results in QGIS unchanged (tests). These files are not in the 0.1.2 ZIP built earlier:
+  rebuild it before using it.
+* Downloads re-checked: the RustGIS zip matches the release's `SHA256SUMS`, both zips match GitHub's digests, the
+  extracted files match the zips. Neither project publishes a build attestation and the executables are not signed.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

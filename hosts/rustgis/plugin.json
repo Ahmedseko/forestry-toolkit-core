@@ -1,13 +1,15 @@
 {
-  "id": "forestry-toolkit-dev",
-  "name": "Forestry Toolkit (development)",
+  "id": "forestry-toolkit",
+  "name": "Forestry Toolkit",
   "version": "0.1.0",
-  "description": "Proof that RustGIS can use the Forestry Toolkit core on this computer. Experimental, not published.",
+  "description": "Forestry tools on this computer: draft narrow tracks from an orthophoto. Experimental.",
   "author": "Ahmed Seko",
   "homepage": "https://github.com/Ahmedseko/forestry-toolkit-core",
   "license": "GPL-3.0-or-later",
   "runtime": "process",
-  "run": { "windows": ["cmd", "/c", ".\\run.cmd"], "default": ["python3", "main.py"] },
+  "python": { "version": "3.12", "requirements": "requirements.txt" },
+  "run": ["python", "main.py"],
+  "minRustgisVersion": "0.13.0",
   "permissions": ["files"],
   "tools": [
     {

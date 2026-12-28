@@ -8,11 +8,9 @@ the settings were tuned on.
 import numpy as np
 from scipy import ndimage
 
-from .common import Feedback, step
+from .common import EXG, Feedback, step
 from .raster import Raster, read_rgb, rgb_scale
 
-# 26 found 93 % of 110 bare ground samples of one site, the older 18 only 48 % (721 colour samples in 6 classes).
-EXG = 26.0
 # Brightness limit of water. Turbid rivers are brighter than clean water: 90 caught none of 61 samples, 150 caught 43.
 WATER_MAX = 150.0
 # Tuned against digitised clearings on 1 m imagery: opening by 6 and closing by 15 cells with a diamond, which lets

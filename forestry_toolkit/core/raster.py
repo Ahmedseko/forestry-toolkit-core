@@ -1,8 +1,6 @@
 """Tiled raster access with GDAL and numpy. Nothing here loads a whole orthophoto into memory."""
-import math
 import tempfile
 import weakref
-from collections import namedtuple
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -10,10 +8,7 @@ import numpy as np
 from osgeo import gdal, ogr, osr
 from scipy import ndimage
 
-from .common import Cancelled
-
-# Core window (written once) and the padded window to read so filters see real data across tile edges.
-Tile = namedtuple("Tile", "x y w h rx ry rw rh")
+from .common import Cancelled, Tile, metres_per_degree, not_collar, value_scale, windows  # noqa: F401 - Tile
 
 
 def _open(path):
@@ -25,13 +20,6 @@ def _open(path):
     if ds is None:
         raise ValueError(f"Cannot open raster '{path}': {gdal.GetLastErrorMsg()}")
     return ds
-
-
-def metres_per_degree(lat):
-    """Length in metres of one degree of longitude and of latitude at this latitude (WGS 84 series)."""
-    p = math.radians(lat)
-    return (111412.84 * math.cos(p) - 93.5 * math.cos(3 * p) + 0.118 * math.cos(5 * p),
-            111132.92 - 559.82 * math.cos(2 * p) + 1.175 * math.cos(4 * p))
 
 
 class Raster:
@@ -80,14 +68,7 @@ class Raster:
 
     def tiles(self, size=2048, margin=0):
         """Windows that cover the raster exactly once, each padded by margin pixels on every side."""
-        out = []
-        for y in range(0, self.height, size):
-            for x in range(0, self.width, size):
-                w, h = min(size, self.width - x), min(size, self.height - y)
-                rx, ry = max(0, x - margin), max(0, y - margin)
-                out.append(Tile(x, y, w, h, rx, ry, min(self.width, x + w + margin) - rx,
-                                min(self.height, y + h + margin) - ry))
-        return out
+        return windows(self.width, self.height, size, margin)
 
     def read(self, bands=(1,), x=0, y=0, w=None, h=None, dtype=np.float32):
         """Array of shape (len(bands), h, w)."""
@@ -163,16 +144,10 @@ def rgb_scale(raster, bands=(1, 2, 3)):
     """Factor that brings RGB values to the 0-255 range the vegetation thresholds were tuned on."""
     if raster.ds.GetRasterBand(bands[0]).DataType == gdal.GDT_Byte:
         return 1.0
-    top = 0.0
-    for number in bands:
-        band = raster.ds.GetRasterBand(number)
-        step = max(1, int(max(raster.width, raster.height) / 512))
-        data = band.ReadAsArray(buf_xsize=max(1, raster.width // step), buf_ysize=max(1, raster.height // step))
-        nodata = band.GetNoDataValue()
-        data = data[np.isfinite(data) & (data != nodata if nodata is not None else True)]
-        if data.size:
-            top = max(top, float(np.percentile(data, 99)))
-    return 255.0 / top if top > 0 else 1.0
+    step = max(1, int(max(raster.width, raster.height) / 512))
+    size = {"buf_xsize": max(1, raster.width // step), "buf_ysize": max(1, raster.height // step)}
+    return value_scale((band.ReadAsArray(**size), band.GetNoDataValue())
+                       for band in map(raster.ds.GetRasterBand, bands))
 
 
 FLAT = 2.0  # brightness deviation (0-255) within 3 m; flat water measured 1, tree crowns 13 to 23
@@ -206,7 +181,7 @@ def read_rgb(raster, tile, bands=(1, 2, 3), scale=1.0):
         rgb *= scale
     valid = raster.mask(bands, *window)
     if not raster.has_mask(bands):
-        valid &= (rgb.max(axis=0) > 0) & (rgb.min(axis=0) <= 240)
+        valid &= not_collar(rgb)
     return rgb[0], rgb[1], rgb[2], valid
 
 

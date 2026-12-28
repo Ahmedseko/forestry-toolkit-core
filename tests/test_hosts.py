@@ -1,53 +1,135 @@
-"""The RustGIS host (hosts/rustgis) speaks its JSON line protocol and reuses core/."""
+"""The RustGIS host (hosts/rustgis) speaks its JSON line protocol, reuses core/ and needs no QGIS."""
+import hashlib
+import importlib.util
 import json
-import os
 import subprocess
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
-from tests.test_monitoring import photo
-from tests.test_roads import GRAVEL
+ROOT = Path(__file__).resolve().parent.parent
+HOST = ROOT / "hosts" / "rustgis"
+FOREST, GRAVEL = (80, 100, 78), (190, 165, 140)  # ExG 42 and 0
+UTM = (500000.0, 9900000.0, 32750)  # west, north, EPSG: near 117 E, 0.9 S
+DEGREES = (117.0, -0.9, 4326)
 
-HOST = Path(__file__).resolve().parent.parent / "hosts" / "rustgis"
+
+def read_manifest():
+    return json.loads((HOST / "plugin.json").read_text(encoding="utf-8"))
 
 
-def ask(**params):
+def ask(folder=HOST, **params):
     request = {"abi": 1, "kind": "tool", "id": "narrow-tracks", "params": params, "layers": {}}
-    done = subprocess.run([sys.executable, "main.py"], cwd=HOST, input=json.dumps(request) + "\n",
+    done = subprocess.run([sys.executable, "main.py"], cwd=folder, input=json.dumps(request) + "\n",
                           capture_output=True, text=True, timeout=120)
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
+class Manifest(unittest.TestCase):
+    def test_it_asks_only_for_the_file_permission_and_pins_its_packages(self):
+        manifest = read_manifest()
+        self.assertEqual((manifest["runtime"], manifest["permissions"]), ("process", ["files"]))
+        self.assertEqual([t["id"] for t in manifest["tools"]], ["narrow-tracks"])
+        self.assertEqual(manifest["run"], ["python", "main.py"])
+        requirements = (HOST / manifest["python"]["requirements"]).read_text(encoding="utf-8").split("\n")
+        for line in filter(lambda v: v and not v.startswith("#"), requirements):
+            self.assertRegex(line, r"^[a-z0-9-]+==[0-9.]+$")
+
+
+@unittest.skipUnless(importlib.util.find_spec("rasterio"), "needs rasterio, the raster reader of the RustGIS host")
 class RustGis(unittest.TestCase):
-    def test_a_track_comes_back_as_a_line_in_longitude_and_latitude(self):
-        answer = ask(image=photo([(0, 60, 300, 63, GRAVEL)], (300, 200), shade=8))
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def image(self, rectangles, px=1.0, frame=UTM, size=(300, 200)):
+        """Forest with coloured rectangles (x0, y0, x1, y1 in metres from the top left) as a GeoTIFF."""
+        import numpy as np
+        import rasterio
+
+        image = np.empty((3, round(size[1] / px), round(size[0] / px)), np.float32)
+        for x0, y0, x1, y1, colour in [(0, 0, *size, FOREST), *rectangles]:
+            image[:, round(y0 / px):round(y1 / px), round(x0 / px):round(x1 / px)] = np.reshape(colour, (3, 1, 1))
+        rng = np.random.default_rng(5)
+        image += rng.normal(0, 4, image.shape) + rng.normal(0, 8, image.shape[1:])
+        west, north, epsg = frame
+        step = px / 111000 if epsg == 4326 else px
+        path = self.folder / "photo.tif"
+        with rasterio.open(path, "w", driver="GTiff", width=image.shape[2], height=image.shape[1], count=3,
+                           dtype="uint8", crs=f"EPSG:{epsg}" if epsg else None,
+                           transform=rasterio.transform.from_origin(west, north, step, step)) as out:
+            out.write(np.clip(image, 1, 239).astype(np.uint8))
+        return str(path)
+
+    def check_track(self, answer, lon, lat):
+        self.assertIn("ok", answer)
         (layer,) = answer["ok"]["layers"]
         (feature,) = layer["geojson"]["features"]
         self.assertAlmostEqual(feature["properties"]["length_m"], 290, delta=20)
-        for lon, lat in feature["geometry"]["coordinates"]:  # UTM 50S at 500 000, 9 900 000 is near 117 E, 0.9 S
-            self.assertAlmostEqual(lon, 117.0, delta=0.01)
-            self.assertAlmostEqual(lat, -0.905, delta=0.01)
+        for x, y in feature["geometry"]["coordinates"]:
+            self.assertAlmostEqual(x, lon, delta=0.01)
+            self.assertAlmostEqual(y, lat, delta=0.01)
+
+    def test_a_track_comes_back_as_a_line_in_longitude_and_latitude(self):
+        self.check_track(ask(image=self.image([(0, 60, 300, 63, GRAVEL)])), 117.0, -0.905)
+
+    def test_fine_pixels_are_averaged_to_one_metre_first(self):
+        self.check_track(ask(image=self.image([(0, 60, 300, 63, GRAVEL)], px=0.25)), 117.0, -0.905)
+
+    def test_the_working_pixels_are_one_metre_and_inside_the_image(self):
+        import rasterio
+
+        spec = importlib.util.spec_from_file_location("rustgis_host", HOST / "main.py")
+        host = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(host)
+        host.say = lambda message: None
+        with rasterio.open(self.image([], px=0.3, size=(100.2, 60.0))) as src:  # 334 x 200 pixels of 0.3 m
+            mask, (_, _, step_x, step_y), metres = host.track_mask(src, 10.0)
+        self.assertEqual(mask.shape, (60, 100))
+        self.assertEqual([round(v, 6) for v in (step_x, -step_y, *metres)], [1.0, 1.0, 1.0, 1.0])
+
+    def test_an_image_in_degrees_is_measured_in_metres(self):
+        self.check_track(ask(image=self.image([(0, 60, 300, 63, GRAVEL)], frame=DEGREES)), 117.0, -0.905)
 
     def test_forest_gives_no_line(self):
-        answer = ask(image=photo([], (300, 200), shade=8))
+        answer = ask(image=self.image([]))
         self.assertEqual(answer["ok"]["layers"][0]["geojson"]["features"], [])
 
-    def test_a_missing_file_is_an_error_without_a_traceback(self):
-        answer = ask(image=str(HOST / "no_such.tif"))
-        self.assertIn("error", answer)
-        self.assertNotIn("Traceback", answer["error"])
+    def test_a_missing_file_or_system_is_an_error_without_a_traceback(self):
+        for path in (str(self.folder / "no_such.tif"), self.image([], frame=(500000.0, 9900000.0, 0))):
+            answer = ask(image=path)
+            self.assertIn("error", answer)
+            self.assertNotIn("Traceback", answer["error"])
 
-    @unittest.skipUnless(os.name == "nt", "the launcher for Windows")
-    def test_the_launcher_of_the_manifest_starts_the_plugin(self):
-        command = json.loads((HOST / "plugin.json").read_text(encoding="utf-8"))["run"]["windows"]
-        # Windows can be set not to search the working folder for programs; the command must not depend on it.
-        environment = dict(os.environ, NoDefaultCurrentDirectoryInExePath="1", FTK_PYTHON=sys.executable)
-        done = subprocess.run(command, cwd=HOST, env=environment, input='{"id": "none"}\n', capture_output=True,
-                              text=True, timeout=120)
-        self.assertEqual(json.loads(done.stdout.strip().splitlines()[-1]), {"error": "Unknown tool."}, done.stderr)
+    def test_only_a_geotiff_is_read(self):
+        source = self.image([(0, 60, 300, 63, GRAVEL)])
+        virtual = self.folder / "virtual.tif"  # a virtual raster could point anywhere, also to a web address
+        virtual.write_text(f'<VRTDataset rasterXSize="300" rasterYSize="200"><VRTRasterBand band="1"><SimpleSource>'
+                           f'<SourceFilename>{source}</SourceFilename></SimpleSource></VRTRasterBand></VRTDataset>')
+        self.assertIn("error", ask(image=str(virtual)))
 
-    def test_the_manifest_asks_only_for_the_file_permission(self):
-        manifest = json.loads((HOST / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual((manifest["runtime"], manifest["permissions"]), ("process", ["files"]))
-        self.assertEqual([t["id"] for t in manifest["tools"]], ["narrow-tracks"])
+    def test_the_package_runs_on_its_own_and_is_the_same_every_time(self):
+        def build():
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "package_rustgis.py"), str(self.folder)],
+                                  capture_output=True, text=True, timeout=120)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            (package,) = self.folder.glob("*.rgplugin")
+            return package, hashlib.sha256(package.read_bytes()).hexdigest()
+
+        package, first = build()
+        self.assertEqual(build()[1], first)
+        with zipfile.ZipFile(package) as archive:
+            names = archive.namelist()
+            archive.extractall(self.folder / "installed")
+        self.assertIn("plugin.json", names)
+        self.assertIn("LICENSE", names)
+        self.assertFalse([n for n in names if "qgis" in n or n.endswith((".pyc", "raster.py"))], names)
+        # -I and a folder outside the repository: nothing but the package and the installed libraries can be imported.
+        self.check_track(ask(self.folder / "installed", image=self.image([(0, 60, 300, 63, GRAVEL)])), 117.0, -0.905)
+
+
+if __name__ == "__main__":
+    unittest.main()
