@@ -245,7 +245,10 @@ class OptionsPage(QgsOptionsPageWidget):
             return
         policy.set_setting(f"models_{name}", "\n".join(result))
         self._show_models(result, self.model.currentText() or (result[0] if len(result) == 1 else ""))
-        self.answer.setText(tr("Connected. {count} models found, choose one.").format(count=len(result)))
+        text = tr("Connected. {count} models found, choose one.").format(count=len(result))
+        if self.key.edit.text().strip():  # the test used what was typed, which only OK stores
+            text += " <b>" + tr("Press OK to save the key you typed; it is not saved yet.") + "</b>"
+        self.answer.setText(text)
 
     # ----
     def apply(self):

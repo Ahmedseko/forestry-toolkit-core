@@ -136,6 +136,7 @@
  "The key is optional here.": "Kunci bersifat opsional.",
  "Asking {host} …": "Menghubungi {host} …",
  "Connected. {count} models found, choose one.": "Terhubung. Pilih satu dari {count} model yang ditemukan.",
+ "Press OK to save the key you typed; it is not saved yet.": "Tekan OK agar kunci yang Anda ketik tersimpan; saat ini belum disimpan.",
  "For fire hotspots. The key is free: {link}": "Untuk titik panas. Dapatkan kunci gratis di {link}",
  "Create a key: {link}. The service may charge you for its use.": "Buat kunci di {link}. Layanan ini mungkin berbayar.",
  "installed ({version})": "terpasang ({version})",

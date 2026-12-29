@@ -7,11 +7,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from tests import env
 from qgis.core import QgsProject
+from qgis.PyQt.QtCore import QEvent
+from qgis.PyQt.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from forestry_toolkit import secrets_store
 from forestry_toolkit.ai import providers, session
 from forestry_toolkit.assist import policy
 from forestry_toolkit.assist.gateway import Gateway
+from forestry_toolkit.gui.chat import ChatPanel
+from forestry_toolkit.gui.options import OptionsPage
 
 KEY = "test-key-0123456789abcdef"
 
@@ -322,6 +326,40 @@ class Setup(Bed):
         for _ in range(2):
             with self.assertRaises(ValueError):
                 providers.models(service)
+
+
+class Settings(Bed):
+    def setUp(self):
+        super().setUp()
+        policy.set_setting("provider", "openai")
+        policy.set_setting("model_openai", "fixture-model")
+        secrets_store.delete_secret("ai_openai")
+
+    def tearDown(self):
+        secrets_store.delete_secret("ai_openai")
+        super().tearDown()
+
+    def test_the_panel_sees_a_key_saved_in_the_settings_window(self):
+        window = QWidget()
+        panel = ChatPanel(None, self.gateway)
+        QVBoxLayout(window).addWidget(panel)
+        window.show()
+        self.assertIn("needs an API key", panel.view.toPlainText())
+        secrets_store.set_secret("ai_openai", KEY)
+        QApplication.sendEvent(window, QEvent(QEvent.Type.WindowActivate))  # the settings window was closed
+        self.assertNotIn("needs an API key", panel.view.toPlainText())
+        window.close()
+
+    def test_a_tested_key_is_not_saved_and_the_page_says_so(self):
+        page = OptionsPage(None)
+        page.provider.setCurrentIndex(page.provider.findData("openai"))
+        page._tested("openai", ["m"])
+        self.assertNotIn("OK", page.answer.text())
+        page.key.edit.setText(KEY)
+        page._tested("openai", ["m"])
+        self.assertIn("OK", page.answer.text())
+        self.assertNotIn(KEY, page.answer.text())
+        self.assertFalse(secrets_store.has_secret("ai_openai"))
 
 
 if __name__ == "__main__":

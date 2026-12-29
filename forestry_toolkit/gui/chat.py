@@ -109,6 +109,11 @@ class ChatPanel(QWidget):
         super().showEvent(event)
         self.reload()
 
+    def event(self, event):
+        if event.type() == QEvent.Type.WindowActivate:  # the settings window, opened from anywhere, was just closed
+            self.reload()
+        return super().event(event)
+
     def _choose_provider(self):
         policy.set_setting("provider", self.provider.currentData())
         self._clear()
