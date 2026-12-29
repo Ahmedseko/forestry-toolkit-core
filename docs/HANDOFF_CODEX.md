@@ -134,7 +134,9 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   the CI job `test`.
 * `8494cb8` was pushed with the maintainer's approval. **CI failed** in that step on all three images (run 52427636103):
   QGIS on Linux needs `DISPLAY` to start. Reproducing it in the CI images also explained the hang on 4.4.0 (a font
-  download at exit). Both fixed in `scripts/desktop_lifecycle.py`; the fix commit waits for approval to push.
+  download at exit). Both fixed in `scripts/desktop_lifecycle.py`.
+* The fix `4e20f55` was pushed with approval; **CI green** (run 52435671097): lint, hosts, and on QGIS 3.40, 3.44, 4.4
+  477 tests and 12 of 12 lifecycle cases each. The QGIS stability work is closed; do not repeat it without a new reason.
 * Docker Desktop is installed on this computer; the three CI images are pulled and reproduce the `test` job.
 * RustGIS plugin reinstalled and run again in its isolated folder (3 lines); host tests pass.
 * Gemini: the trial QGIS was opened for the maintainer (profile in `Documents/ftk_gemini_test/`, outside the
