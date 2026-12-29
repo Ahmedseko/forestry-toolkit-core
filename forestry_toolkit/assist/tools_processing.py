@@ -82,6 +82,8 @@ def processing_search(call, query, limit=25):
 def processing_algorithm_info(call, algorithm):
     a, locked = find(algorithm), getattr(find(algorithm), "LOCKED", ())
     problem, parameters = policy.algorithm_problem(a), []
+    if not problem and call.gateway.grants.run_verdict(call.who, "write", "processing_run", a.id()) == "deny":
+        problem = "The user's settings do not allow running it: read only mode, or running is switched off."
     for p in a.parameterDefinitions():
         if p.flags() & Qgis.ProcessingParameterFlag.Hidden or p.name() in locked:
             continue
@@ -215,7 +217,7 @@ class Run:
         out = {"run": self.id, "algorithm": self.algorithm.id(), "status": self.status,
                "percent": round(self.percent), "seconds": round(end - self.started, 1), "results": self.results,
                "log": self.log[-30:]}
-        return {**out, "method": self.method} if self.method else out
+        return {**out, "method": methods.brief(self.method)} if self.method else out
 
 
 def describe(arguments):

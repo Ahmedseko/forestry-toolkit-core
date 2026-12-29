@@ -51,8 +51,10 @@ class PermissionDialog(QDialog):
         self.grants = gateway.grants
         self.setWindowTitle(tr("What is allowed"))
         self.resize(780, 340)
-        note = QLabel(tr("These are remembered in your user profile, never in a project file. Change an answer in the "
-                         "last column. Rows, values, coordinates, pictures, web services, changes and deletions are "
+        note = QLabel(tr("A choice that lasts until QGIS or the project closes is only held in memory; it also ends "
+                         "with “Stop all work”. A choice for a project or for every project, and a trusted project, "
+                         "is kept in your user profile, never in a project file. Change an answer in the last "
+                         "column. Rows, values, coordinates, pictures, web services, changes and deletions are "
                          "asked every time. A client that runs elsewhere can be remembered for less."))
         note.setWordWrap(True)
         self.list = QTreeWidget()

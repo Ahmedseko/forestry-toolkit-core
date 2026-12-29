@@ -236,7 +236,7 @@ def map_render(call, layers=None, extent=None, crs=None, width=1024, height=None
 
 
 @tool("map_export", "write", "save a map picture",
-      "Save a georeferenced map picture (PNG or JPG with a world file) in the output folder.",
+      "Save a georeferenced map picture (PNG or JPG with a world file) in the output folder. You do not see it.",
       {"file": {"type": "string", "maxLength": 200, "description": "New file name, for example map.png."}, **PICTURE},
       ["file"])
 def map_export(call, file, layers=None, extent=None, crs=None, width=2000, height=None):

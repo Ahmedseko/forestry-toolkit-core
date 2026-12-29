@@ -8,7 +8,8 @@ A chat panel that can use the same tools as the [MCP server](MCP_GUIDE.md), thro
 You bring your own key (BYOK) or run a model on your own computer.
 
 **Status:** tried with Gemini (free tier, `models/gemini-3.5-flash-lite`) on QGIS 3.44 with synthetic data. Claude,
-OpenAI, Ollama and LM Studio have **only been tested against a fake service** that speaks their message formats.
+OpenAI, other services in OpenAI format, Ollama and LM Studio have **only been tested against a fake service** that
+speaks their message formats.
 
 | Service | Key | Notes |
 | --- | --- | --- |
@@ -66,8 +67,9 @@ Only Ollama and LM Studio on this computer, without a cloud model, count as loca
 A remembered choice belongs to one service, address and local/remote; for an MCP client to its name **and token**.
 
 A question offers **Allow once**, **Deny** and, where allowed, **Allow…**. The button with the lock lists what you
-have allowed: change it (also to **Never**) or take it back, per client, tool and project. Permissions are kept in
-your QGIS profile, never in the project file.
+have allowed: change it (also to **Never**) or take it back, per client, tool and project. A choice for this session
+is only held in memory; it ends with QGIS, when another project is opened, or with **Stop all work**. The other
+choices are kept in your QGIS profile, never in the project file.
 
 ### What is checked before a run
 

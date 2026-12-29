@@ -183,6 +183,16 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Ideas, not done: mark an MCP client as local; method cards for other algorithms; shorter method text for the model.
 * Still not merged, not released, nothing uploaded. The 0.1.1 ZIP under review is unchanged.
 
+### Release check of 0.1.2, 29 December 2026 (Claude Code, Claude Sonnet 5.6)
+
+* Fixed from live Gemini runs: `providers._shortened` keeps options and values of earlier results; `methods.brief`;
+  info says "not allowed" in read only; single-letter formulas; map export text; wording of the permissions list.
+* Tried for real: Gemini only. MCP on 0.1.2 with our own client. Status is in README, CHANGELOG and TESTING.md; keep
+  the three in step.
+* Maintainer's decisions open: whether to use the refitted Chave 2014 height-free equation of the BIOMASS package
+  (method not changed); trying MCP Inspector (needs a download); installing Ollama.
+* Not merged, not released, nothing uploaded.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

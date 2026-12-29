@@ -239,6 +239,28 @@ class Economy(Bed):
         self.assertEqual(later["role"], "tool")
         self.assertLess(len(later["content"]), 600)
 
+    def test_earlier_results_keep_what_the_next_calculation_needs(self):
+        """A model that no longer sees the options of an equation, or the method and totals, guesses them."""
+        policy.set_setting("read_only", False)
+        self.addCleanup(policy.set_setting, "read_only", None)
+        QgsProject.instance().addMapLayer(env.vector("Point", ["POINT(500000 9900000)"], "dbh_cm:double,height_m:double",
+                                                     [[30, 20]], name="stems"))
+        self.fake.replies = [
+            openai(calls=[call("c1", "processing_algorithm_info", '{"algorithm": "forestry:treebiomass"}'),
+                          call("c2", "processing_run",
+                               '{"algorithm": "forestry:treebiomass", "parameters": {"INPUT": "stems"}}')]),
+            openai("ok"), openai("ok")]
+        self.ask("Biomass", answer="once")
+        self.ask("Now with another equation")
+        info, run = [m["content"] for m in self.fake.requests[2][2]["messages"] if m["role"] == "tool"]
+        self.assertIn("Chave et al. 2005, moist forest", info)
+        self.assertNotIn('"help"', info)
+        self.assertLess(len(info), 2500)
+        run = json.loads(run)
+        self.assertEqual(run["method"]["values"]["Equation"], "Chave et al. 2014 with height (tropics)")
+        self.assertIn("above-ground biomass", " ".join(run["log"]))
+        self.assertNotIn("assumptions", run["method"])
+
     def test_the_token_limit_of_a_conversation(self):
         policy.set_setting("token_budget", 10)
         self.addCleanup(policy.set_setting, "token_budget", None)
@@ -456,6 +478,42 @@ class Claude(Bed):
         self.assertEqual(self.said[-1][0], "error")
         self.assertIn("API key", self.said[-1][1])
         self.assertNotIn(KEY, self.said[-1][1])
+
+
+class EveryProvider(Bed):
+    def test_a_tool_round_trip_in_the_format_of_each_provider(self):
+        """Against the stand-in only: the address, the key header and the shape of the second request."""
+        saved = dict(providers.PROVIDERS)
+        self.addCleanup(providers.PROVIDERS.update, saved)
+        for provider, known in saved.items():
+            with self.subTest(provider):
+                self.session.clear()
+                web = provider not in providers.CHANGEABLE
+                if web:
+                    providers.PROVIDERS[provider] = known._replace(url=self.url)
+                    secrets_store.set_secret(f"ai_{provider}", KEY)
+                    self.addCleanup(secrets_store.delete_secret, f"ai_{provider}")
+                for name, value in (("provider", provider), (f"model_{provider}", "model-1"),
+                                    *(() if web else ((f"url_{provider}", self.url),))):
+                    policy.set_setting(name, value)
+                    self.addCleanup(policy.set_setting, name, None)
+                if known.claude:
+                    use = {"type": "tool_use", "id": "c1", "name": "list_layers", "input": {}}
+                    replies = [claude(use, stop="tool_use"), claude({"type": "text", "text": "One layer."})]
+                else:
+                    replies = [openai(calls=[call("c1", "list_layers", "{}")]), openai("One layer.")]
+                self.fake.replies, self.fake.requests[:], self.said[:] = replies, [], []
+                self.ask("Which layers?")
+                self.assertEqual(self.said[-1], ("assistant", "One layer."))
+                path, headers, first = self.fake.requests[0]
+                self.assertEqual(path, "/v1/messages" if known.claude else "/v1/chat/completions")
+                self.assertEqual((headers.get("x-api-key"), headers.get("authorization")),
+                                 (KEY, None) if known.claude else (None, f"Bearer {KEY}" if web else None))
+                self.assertEqual("stream_options" in first, provider in ("openai", "gemini"))
+                last = self.fake.requests[1][2]["messages"][-1]
+                result = last["content"][0] if known.claude else last
+                self.assertEqual(result.get("tool_use_id") or result.get("tool_call_id"), "c1")
+                self.assertIn("trees", str(result["content"]))
 
 
 class Setup(Bed):

@@ -36,7 +36,8 @@ saves pictures of the tabs to look at.
 
 ## Not tested
 
-Live NASA FIRMS, real AI services, third-party MCP applications, ONNX models on a GPU and macOS. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+Live NASA FIRMS, AI services other than Gemini, MCP clients other than one run with Claude Code, ONNX models on a GPU
+and macOS. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Accuracy checks of 28 December 2026
 
@@ -185,6 +186,53 @@ This closes what the section above had not exercised, except streaming from Clau
 | Rate limit (HTTP 429 from a stand-in service on this computer) and **Try again** | readable message; recovered |
 | Time limit (a service that never answers, limit shortened from 600 to 5 s) and **Stop** | readable message; stopped in 0.5 s |
 | Assistant and an MCP client over HTTP at the same time | two separate questions; "for this session" for the client left the assistant's waiting; the client's write was refused while MCP was read-only |
+
+## Release check of 0.1.2, 29 December 2026
+
+Automated, on Windows with QGIS 3.40.13, 3.44.5 and 4.4.0: 522 tests (15 skipped) passed on each, all 12 lifecycle
+cases passed, flake8 clean, bandit without findings of medium or high severity.
+
+QGIS 3.44.5 trial profile, made-up data (30 trees, 2 blocks, a generated elevation raster, a table of logs), Gemini
+`models/gemini-3.5-flash-lite` on the free tier, panel driven by a script inside QGIS. Questions were in Indonesian.
+
+| Asked | Result | Tokens sent / received |
+| --- | --- | --- |
+| Log volume (Smalian) | 5.6219 m3, equal to the hand calculation; table and method cards | 17,507 / 502 |
+| Biomass, then carbon stock with a report | carbon 11.197 t, area 30.77 ha, 0.364 t/ha; HTML report opened from its card | 34,230 / 699 |
+| Another biomass method (three changes) | asked each time; a declined run did not happen | 7,953 to 9,590 per turn |
+| Chave 2005, moist forest | AGB 35.63 t, carbon 20.26 t, equal to the hand calculation | 16,260 / 442 |
+| Slope of the elevation raster, statistics | mean 3.45 degrees, 2.86 to 4.03, 5304 pixels, equal to QGIS | 19,274 / 415 |
+| Map export | written; its group of tools loaded on demand | 25,828 / 189 |
+| A run in Read only mode | says it cannot run, gives the manual steps; nothing changed | 8,179 / 195 |
+| Deny on reading the layer list | not read, accepted | 3,572 / 80 |
+
+Found and fixed: a shortened earlier result lost the list of equations and the model guessed a number; the model
+offered to run in Read only mode; `$L$` was shown with dollar signs; it described a map it had not seen; the
+permissions list did not say where choices are kept. Not fixed, a mistake of the model: "hutan lembap" (moist forest)
+was once run as wet forest.
+
+**MCP**, same session: `mcp/bridge.py` started as its own process with the Python named in the Claude Desktop
+configuration (it also runs without the QGIS environment on 4.4.0), talking to the server in QGIS; the client was our
+script. `initialize`, `tools/list` (41 tools), `list_layers` and `forestry:logvolume` after approval, a buffer in degrees
+refused, a write refused while read only, **Deny** held, the bridge ended with exit code 0.
+
+**Ollama and LM Studio:** not installed on this computer; only the stand-in service. **Claude and OpenAI:** stand-in
+service only (every provider does one tool round trip with its own headers and message format).
+
+### Sources of the biomass and carbon numbers
+
+Each equation has a numeric test in `tests/test_biomass.py`. Compared on 29 December 2026:
+
+| Equation or value | Compared with |
+| --- | --- |
+| Manuri 2016 (DG8), Basuki 2009 (as printed in Manuri), Chave 2005 (four forest types, diameter limits) | the papers |
+| Chave 2014 with and without height | the paper; the authors' R package differs without height |
+| Brown 1997 equation, expansion factor, wood densities | the FAO publication page |
+| Migolet 2020 (oil palm) | **a summary of the article page only** |
+| IPCC 2019 root-to-shoot ratios | **secondary reprints only** |
+| Carbon fraction 0.47, CO2/C 44/12 | standard IPCC values, not read again |
+
+No error was found in the formulas or units. This does not say that an equation fits your forest.
 
 ## Crash on leaving QGIS, 29 December 2026
 

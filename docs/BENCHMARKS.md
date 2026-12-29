@@ -222,6 +222,14 @@ carries its method and assumptions: 366 → 1,002 characters for `treevolume` an
 two such runs in one chat the saving is used up. One run of the calculation question in agent mode sent 48,207 tokens
 and received 916 (11 calls, 57 s), which is not less than the runs above. **No further saving can be claimed.**
 
+### Release check: shorter results, but options kept
+
+Method and values in a forestry result are shorter: 624 → 329 and 900 → 467 characters, the whole result 1,002 → 707
+(`treevolume`) and 1,427 → 994 (`treebiomass`). Instructions and tool definitions of every step are 9,342 characters.
+Earlier results of an algorithm description are now kept up to 3,000 characters instead of being cut to 400: this costs
+some tokens and was needed, because the model guessed an equation number without them. Tokens of single questions are
+in [TESTING.md](TESTING.md); they are single runs, not a comparison.
+
 ## Not measured
 
 Linux, macOS, a GPU, images larger than the table shows, continuity of extracted road networks, and field accuracy of biomass,

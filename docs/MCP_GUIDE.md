@@ -4,8 +4,9 @@ The optional MCP server lets a client such as Claude Code, Claude Desktop, Codex
 open QGIS project: look at layers, run the forestry tools, draw features, make reports. It is **off until you start
 it**, listens on `127.0.0.1` only and needs a token for every request.
 
-**Status:** tested with the automated tests of this repository (protocol, authentication, permissions) on QGIS 3.40
-and 4.4. **Not yet tried with real client programs.** Please report what you find.
+**Status:** automated tests (protocol, authentication, permissions) on QGIS 3.40, 3.44 and 4.4. Claude Code was tried
+once as a real client with the code of 0.1.1 (28 December 2026). Version 0.1.2 was run with our own test client through
+the stdio bridge only. **Claude Desktop, Codex and the MCP Inspector were not tried.** Please report what you find.
 
 ## Start
 

@@ -85,7 +85,15 @@ def notes(found, before):
     return out
 
 
-def lines(found):
-    """The method as a few lines of text, for the card of a result."""
-    out = [found["name"]] + [f"{v['name']}: {v['value']}" for v in found["values"]]
-    return "\n".join(out + found["assumptions"])
+def brief(found):
+    """The method as a result carries it: each value once, under its name with unit, to save tokens."""
+    chosen = [v["name"] for v in found["values"] if v["chosen_by"] == "assistant"]
+    return {"name": found["name"], "quantity": found["quantity"],
+            "values": {v["name"]: v["value"] for v in found["values"]},
+            **({"chosen_by_assistant": chosen} if chosen else {}), "assumptions": found["assumptions"]}
+
+
+def lines(shown):
+    """A brief method as a few lines of text, for the card of a result."""
+    out = [shown["name"]] + [f"{name}: {value}" for name, value in shown["values"].items()]
+    return "\n".join(out + shown["assumptions"])

@@ -12,7 +12,7 @@ from qgis.gui import QgsGui, QgsMapCanvas
 from qgis.PyQt.QtCore import QSize
 
 from forestry_toolkit.assist import gateway as gate
-from forestry_toolkit.assist import policy
+from forestry_toolkit.assist import methods, policy
 from forestry_toolkit.assist.gateway import TOOLS, Gateway, Picture, Refused
 
 SQUARE = "POLYGON((500000 9900000,500010 9900000,500010 9900010,500000 9900010,500000 9900000))"
@@ -363,10 +363,11 @@ class Processing(Bed):
         first = self.use("processing_run", algorithm="forestry:treevolume",
                          parameters={"INPUT": "trees", "DBH": "dbh", "HEIGHT": "dbh"})
         method = first["method"]
-        self.assertEqual((method["quantity"], method["algorithm"]), ("volume", "forestry:treevolume"))
-        values = {v["parameter"]: v for v in method["values"]}
-        self.assertEqual((values["FORM"]["value"], values["FORM"]["chosen_by"]), (0.7, "default"))
-        self.assertEqual(values["HEIGHT"]["chosen_by"], "assistant")
+        # Every value with its unit, once: this goes to the model again with every later step of the conversation.
+        self.assertEqual(set(method), {"name", "quantity", "values", "chosen_by_assistant", "assumptions"})
+        self.assertEqual((method["quantity"], method["values"]["Form factor"]), ("volume", 0.7))
+        self.assertEqual(method["chosen_by_assistant"], ["DBH (cm)", "Height (m)"])
+        self.assertIn("Height (m): dbh\n", methods.lines(method))
         self.assertTrue(method["assumptions"])
         self.assertIn("chose", self.seen[0].lower(), "a value that is not the default is pointed out")
         self.seen.clear()
@@ -385,6 +386,12 @@ class Processing(Bed):
         self.assertIn("trees", self.use("forestry_tools", None)["topics"])
         with self.assertRaisesRegex(Refused, "The topics are: .*trees"):
             self.use("forestry_tools", None, topic="nothing")
+
+    def test_info_says_when_the_mode_does_not_let_it_run(self):
+        policy.set_setting("read_only", True)
+        info = self.use("processing_algorithm_info", None, algorithm="native:buffer")
+        self.assertFalse(info["allowed"])
+        self.assertIn("read only", info["reason"].lower())
 
     def test_run_adds_a_layer(self):
         out = self.use("processing_run", algorithm="native:buffer",

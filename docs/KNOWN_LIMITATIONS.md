@@ -4,8 +4,10 @@
 
 * macOS. Check the CI run for the exact Linux images and revision.
 * Live NASA FIRMS requires an owner-supplied map key. STAC returned items from two public services on 27 December 2026.
-* The assistant with Claude, OpenAI or local models (only Gemini was tried live), and the MCP server with real client
-  programs.
+* The assistant with Claude, OpenAI, another service in OpenAI format, Ollama or LM Studio. Only Gemini (free tier,
+  one model) was tried for real; the others only against a stand-in service on this computer.
+* The MCP server with Claude Desktop, Codex or the MCP Inspector. Claude Code was tried once with the code of 0.1.1,
+  not with 0.1.2.
 * The rate limit and timeout messages of the assistant against a real service (tried in the running program with a
   stand-in service on this computer, with the time limit shortened).
 * ONNX models on a GPU. The CPU path is tested with small test models.
@@ -30,8 +32,12 @@
   comparable with the rest of the scene; otherwise it can make the result worse.
 * **Biomass and carbon** are estimates from published equations. Defaults to confirm for your forest: biomass
   expansion factor 1.74 (Brown 1997, broadleaved forest with 190 t/ha stem biomass or more) and below-ground ratio
-  0.21 (IPCC 2019, tropical rainforest in Asia). Some equations were entered from secondary sources; verify them
+  0.21 (IPCC 2019, tropical rainforest in Asia). The IPCC 2019 below-ground ratios and the oil palm equation of
+  Migolet 2020 were confirmed only from secondary copies or summaries (see [TESTING.md](TESTING.md)); verify them
   against the originals before you use results for carbon accounting. No national rule is applied by default.
+* **Chave 2014 without height** follows equation 7 of the paper. The authors' later R package BIOMASS uses a refitted
+  equation; the two differ by about -5 % to +9 %.
+* The lower diameter limit of Manuri 2016 (13 cm) was not found in the main text of the paper.
 * **Plantation gaps** marked as possibly missed tree or empty position are candidates, not findings.
 * **Volume** with a form factor of 0.7 holds for bole height of dipterocarps; use local values or a volume equation.
   Indonesian log rounding rules are not applied.
@@ -65,6 +71,8 @@ On public tiles from a plantation that neither the model nor the defaults had se
   with a total more than twice as high. A value that differs from the default, and a change of method within one chat,
   are now asked about, and the result card shows the method; check them. Method cards and questions cover tree volume,
   tree biomass, volume to biomass, log volume, carbon stock and stand table only.
+* The model can read a word wrongly (the Indonesian "hutan lembap", moist forest, was run as wet forest), leave out
+  values of single blocks, or describe more than it has seen. The method card shows what was really used.
 * The checks of distances, coordinate systems and value ranges catch common mistakes, not every one: a wrong field
   with plausible values passes.
 * An MCP client cannot be marked as local, also when its model runs on your computer.

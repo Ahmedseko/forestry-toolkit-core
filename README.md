@@ -221,7 +221,23 @@ All three are optional. The core tools need none of them.
   first; deleting is refused by default. See the [MCP guide](docs/MCP_GUIDE.md).
 * **GeoAI:** tree detection and road extraction with your own ONNX model (ONNX Runtime needed). No model is bundled.
 * **AI Assistant:** a chat panel in QGIS for your own API key or a local model, with streamed answers, tool and result
-  cards, and permission modes. Read only by default. Tried live with Gemini only. See the [AI guide](docs/AI_GUIDE.md).
+  cards, and permission modes. Read only by default. See the [AI guide](docs/AI_GUIDE.md).
+
+### What was tried with real services (0.1.2 candidate)
+
+| Integration | Status |
+| --- | --- |
+| Google Gemini API, free tier (`models/gemini-3.5-flash-lite`) | **Real service**: QGIS 3.44.5, made-up data, this one model |
+| Claude (Anthropic) API, OpenAI API, other services in OpenAI format | **Stand-in service only**, on this computer; never called for real |
+| Ollama, LM Studio | **Stand-in service only**; never run with a real local model |
+| Claude Code as MCP client | Real client, once, with the code of **0.1.1** (28 December 2026); not repeated on 0.1.2 |
+| MCP server and stdio bridge of 0.1.2 | Running QGIS 3.44.5 with **our own test client**, no third-party program |
+| Claude Desktop, Codex, MCP Inspector | **Not tested** |
+| Public STAC services (satellite image search) | Real, two services (27 December 2026) |
+| NASA FIRMS (needs a key), macOS, GPU inference | **Not tested** |
+
+A stand-in service shows that requests are built and answers read in the expected format. It does not show that the
+real service accepts them, so no compatibility is promised there. Details: [testing](docs/TESTING.md).
 
 ## Screenshots
 
@@ -263,7 +279,8 @@ Reproduce with the QGIS Python: `python-qgis scripts/gallery.py`.
 
 From a checkout of the [develop branch](https://github.com/Ahmedseko/forestry-toolkit-core/tree/develop), run
 `python scripts/package.py`. In QGIS choose **Plugins > Manage and Install Plugins > Install from ZIP** and select
-`dist/forestry_toolkit-0.1.1.zip`. The plugin is awaiting review. See [installation](docs/INSTALLATION.md) and
+the ZIP it wrote in `dist/` (now `forestry_toolkit-0.1.2.zip`, a candidate). Version 0.1.1 is awaiting review at the
+QGIS Plugin Repository. See [installation](docs/INSTALLATION.md) and
 [required and optional dependencies](docs/SBOM.md). Report reproducible issues with synthetic inputs in the
 [issue tracker](https://github.com/Ahmedseko/forestry-toolkit-core/issues).
 
@@ -289,7 +306,10 @@ From a checkout of the [develop branch](https://github.com/Ahmedseko/forestry-to
 
 * Experimental: check results in the field before you make decisions with them.
 * Tree detection and road extraction have no field accuracy figure; dense or shaded crowns are undercounted.
-* Live NASA FIRMS, real AI services, third-party MCP clients, GPU inference and macOS are not verified.
+* Biomass and carbon are estimates from published equations. Check the equation, the forest type and the factors
+  before you report a number.
+* The assistant can choose the wrong equation or forest type, or say more than it has seen. Check the method card.
+* Which services and clients were tried for real is listed [above](#what-was-tried-with-real-services-012-candidate).
 
 The full list is in [known limitations](docs/KNOWN_LIMITATIONS.md).
 

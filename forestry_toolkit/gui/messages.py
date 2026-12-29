@@ -50,7 +50,8 @@ def readable_math(text):
 
     parts = re.split(r"(```.*?```|`[^`\n]*`)", text, flags=re.DOTALL)
     for i in range(0, len(parts), 2):
-        parts[i] = re.sub(r"(?<![\w$])\$(\d+(?:[.,]\d+)*)\$(?![\w$])", r"\1", parts[i])  # a number alone, not money
+        # a number or one letter alone, not money
+        parts[i] = re.sub(r"(?<![\w$])\$(\d+(?:[.,]\d+)*|[^\W\d_])\$(?![\w$])", r"\1", parts[i])
         parts[i] = re.sub(r"\$\$(.+?)\$\$|\\\[(.+?)\\\]", lambda m: plain(m[1] or m[2]), parts[i], flags=re.DOTALL)
         parts[i] = re.sub(r"\\\((.+?)\\\)|(?<![\w$])\$([^$\n]*[\\^_=][^$\n]*)\$(?![\w$])",
                           lambda m: plain(m[1] or m[2]), parts[i])

@@ -30,6 +30,7 @@ PROVIDERS = {
 CHANGEABLE = ("ollama", "lmstudio", "custom")  # services whose address the user may set
 SILENCE = 600    # seconds; a model can think for minutes before the first byte arrives
 OLD_RESULT, OLD_KEEP = 600, 400  # characters: a longer tool result of an earlier question is cut down to this
+OLD_MOST = 3000                  # unless it says how to calculate: then only its explanations are left out
 
 Service = namedtuple("Service", "provider url key model")
 Reply = namedtuple("Reply", "text calls note tokens_in tokens_out")  # calls: [(id, tool, arguments or None)]
@@ -39,6 +40,28 @@ Result = namedtuple("Result", "id text png failed")
 def name(service):
     """What to call the service in a question to the user."""
     return PROVIDERS[service.provider].title if service.provider != "custom" else urlsplit(service.url).hostname
+
+
+def _shortened(text):
+    """
+    A long result of an earlier question, made smaller. The parameters of an algorithm and the outcome of a run stay,
+    without their explanations: a model that no longer sees the options of an equation, or the totals, guesses them.
+    """
+    try:
+        data = json.loads(text)
+        if "parameters" in data:
+            data["parameters"] = [{k: v for k, v in p.items() if k != "help"} for p in data["parameters"]]
+            drop = ("about", "outputs")
+        else:
+            data["results"], drop = data["results"], ("percent", "seconds")  # KeyError: not the result of a run
+            if "method" in data:
+                data["method"] = {k: v for k, v in data["method"].items() if k != "assumptions"}
+        kept = json.dumps({k: v for k, v in data.items() if k not in drop}, ensure_ascii=False, separators=(",", ":"))
+        if len(kept) <= OLD_MOST:
+            return kept
+    except (ValueError, TypeError, KeyError, AttributeError):
+        pass  # not such a result
+    return text[:OLD_KEEP] + " …[shortened to save tokens; call the tool again for all]"
 
 
 def is_local(url):
@@ -264,7 +287,7 @@ class _Compatible:
     def say(self, text):
         for m in self.messages:  # what earlier questions read is not sent in full again and again
             if m["role"] == "tool" and len(m["content"]) > OLD_RESULT:
-                m["content"] = m["content"][:OLD_KEEP] + " …[shortened to save tokens; call the tool again for all]"
+                m["content"] = _shortened(m["content"])
             elif m["role"] == "user" and isinstance(m["content"], list):
                 m["content"] = "(Pictures that were shown earlier; get new ones if you need them.)"
         self.messages.append({"role": "user", "content": text})

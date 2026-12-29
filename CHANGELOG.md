@@ -24,6 +24,30 @@
 * Road extraction has a fourth method for narrow tracks: thin lines that are less green than both sides (Steger
   1998). The default method is unchanged.
 * The narrow panel no longer hides the MCP tab in dark themes.
+* Earlier results sent to a service in OpenAI format keep options, values and units when they are shortened. Before,
+  the model could pick a wrong equation number later in a chat.
+* Method and values in results are shorter, with the unit in each name.
+* In Read only mode the model is told that it cannot run a tool, instead of offering to.
+* The list of permissions says which choices are only held in memory and which are kept in the profile.
+* Single letters written as formulas are shown as text, and the model is told that it does not see exported maps.
+
+### Tried with real services, with a stand-in, or not at all
+
+* **Real:** Google Gemini API, free tier, `models/gemini-3.5-flash-lite`, QGIS 3.44.5, made-up data.
+* **Stand-in service only:** Claude API, OpenAI API, other services in OpenAI format, Ollama, LM Studio. No
+  compatibility is promised for them.
+* **MCP:** Claude Code was tried once with the code of 0.1.1. The server and stdio bridge of 0.1.2 were run with our own
+  test client only.
+* **Not tested:** Claude Desktop, Codex, MCP Inspector, real local models, NASA FIRMS, macOS, GPU inference.
+
+### Known limitations of this candidate
+
+* The assistant can choose the wrong equation or forest type (for example "wet" for a moist forest), leave out values
+  of single blocks in its answer, or describe more than it has seen. The method card shows what was really used.
+* Chave et al. 2014 without height follows the published equation; the authors' later R package uses a refitted one
+  (about -5 % to +9 % different).
+* Some below-ground ratios (IPCC 2019) and the oil palm equation (Migolet 2020) were confirmed only from secondary
+  copies. See [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## 0.1.1 (not released)
 

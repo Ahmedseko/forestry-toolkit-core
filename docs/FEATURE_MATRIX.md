@@ -41,8 +41,8 @@ topic. Tool ids are `forestry:<id>`; see [USER_GUIDE.md](USER_GUIDE.md).
 | Automation | Batch, Model Designer, saved parameters, history (AI runs included) | QGIS / Tested | Processing |
 | | Favourites and recent tools, searchable panel, layer styles, batch export, project report with provenance | Tested | panel, `layerstyle`, `exportlayers`, `projectreport` |
 | Interface | English and Indonesian, light and dark, Qt 5 and Qt 6 | Tested; see [TESTING.md](TESTING.md) | |
-| Assistant | Claude, OpenAI, Gemini, Ollama, LM Studio, OpenAI-compatible; approvals, token counts | Experimental: fake service only | [AI_GUIDE.md](AI_GUIDE.md) |
-| MCP | 41 tools, permissions, approvals, audit log, stdio bridge | Experimental: not tried with real clients | [MCP_GUIDE.md](MCP_GUIDE.md) |
+| Assistant | Claude, OpenAI, Gemini, Ollama, LM Studio, OpenAI-compatible; approvals, token counts | Experimental: Gemini tried for real, others stand-in only | [AI_GUIDE.md](AI_GUIDE.md) |
+| MCP | 41 tools, permissions, approvals, audit log, stdio bridge | Experimental: Claude Code tried once on 0.1.1; no other client | [MCP_GUIDE.md](MCP_GUIDE.md) |
 
 ## Compared with the reference projects
 

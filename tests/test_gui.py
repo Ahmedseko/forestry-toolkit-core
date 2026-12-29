@@ -180,6 +180,8 @@ class Ai(unittest.TestCase):
 
     def test_formulas_as_a_model_wrote_them(self):
         self.assertEqual(readable_math(r"ratio $0.21$, $\text{CO}_2$ and $\text{CO}_{2}$"), "ratio 0.21, CO₂ and CO₂")
+        written = r"panjang ($L$), tinggi $h$; US$ and A$ stay"
+        self.assertEqual(readable_math(written), "panjang (L), tinggi h; US$ and A$ stay")
 
     def test_an_answer_grows_and_keeps_its_place(self):
         panel = self.chat()
