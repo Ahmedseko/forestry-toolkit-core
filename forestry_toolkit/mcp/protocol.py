@@ -5,6 +5,7 @@ Speaks the stateless revision 2026-07-28 and, for older clients, the revisions t
 """
 import base64
 import json
+import threading
 
 from ..assist.gateway import TOOLS, Picture, Refused
 
@@ -55,12 +56,22 @@ def answer(gateway, message, headers, client, version, progress=None, gone=None)
         if not isinstance(params, dict) or not isinstance(params.get("_meta", {}), dict):
             raise RpcError(-32602, "params and params._meta must be objects.", 400)
         if "id" not in message:
-            return 202, None  # a notification; none of them needs an action here
+            if method == "notifications/cancelled" and isinstance(params.get("requestId"), (str, int)):
+                event = gateway.requests.get((client, params["requestId"]))  # only the client's own requests
+                if event:
+                    event.set()
+            return 202, None
         if isinstance(request_id, bool) or not isinstance(request_id, (str, int)):
             request_id = None
             raise RpcError(-32600, "id must be a string or a number.", 400)
         modern = _check_version(method, params, headers)
-        result = _result(gateway, method, params, client, version, modern, progress, gone)
+        key = (client, request_id)
+        event = gateway.requests.setdefault(key, threading.Event())
+        try:  # a client cancels by closing the connection or by a notification
+            result = _result(gateway, method, params, client, version, modern, progress,
+                             lambda: event.is_set() or bool(gone and gone()))
+        finally:
+            gateway.requests.pop(key, None)
         if modern:
             result = {"resultType": "complete", **result}
         return 200, {"jsonrpc": "2.0", "id": request_id, "result": result}

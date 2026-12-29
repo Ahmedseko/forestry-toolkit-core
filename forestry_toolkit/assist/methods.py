@@ -1,6 +1,6 @@
 """
 Which method stands behind a number: for the algorithms that offer several, the values that decide the result, what
-they assume, and what differs from an earlier run. So that a model neither hides nor swaps a method.
+they assume, and what differs from an earlier run. So that a model neither picks, hides nor swaps a method on its own.
 """
 from qgis.core import QgsProcessingParameterDefinition
 
@@ -29,10 +29,23 @@ METHODS = {
     "forestry:standtable": (
         "stand table", ("DBH", "VOLUME", "HEIGHT", "PLOT_AREA", "WIDTH", "START"),
         ("Figures per hectare depend on the plot area that was given.",)),
+    "forestry:sampleplots": (
+        "sampling design", ("DESIGN", "STRATUM", "COUNT", "INTENSITY", "SHAPE", "PLOT_AREA", "WIDTH"),
+        ("The design decides what an estimate from these plots stands for; check it against your inventory standard.",)),
+    "forestry:slopeclasses": (
+        "slope classes", ("CLASSES", "LIMITS", "UNIT"),
+        ("Class limits differ between standards; use the one your work has to follow.",)),
+    "forestry:erosionrisk": (
+        "erosion rate", ("R", "K", "C", "P", "CLASSES", "LIMITS"),
+        ("RUSLE estimates long-term sheet and rill erosion; it is not a measurement.",)),
+    "forestry:treedetection": (
+        "tree count", ("PROFILE", "DIAMETER", "STRENGTH", "DENSITY", "SMALL", "EXG"),
+        ("A count from an image is an estimate; compare it with a sample counted in the field.",)),
 }
 # Choosing another of these than the default changes the number; the user is asked whatever the mode.
 CRITICAL = ("METHOD", "EQUATION", "FORMULA", "FORM", "DENSITY", "STRESS", "BEF", "ROOT", "FRACTION", "A", "B", "C", "D",
-            "DBH", "HEIGHT", "VOLUME")
+            "DBH", "HEIGHT", "VOLUME", "DESIGN", "SHAPE", "COUNT", "INTENSITY", "PLOT_AREA", "CLASSES", "LIMITS",
+            "PROFILE", "DIAMETER", "STRENGTH", "R", "K", "P")
 _OWN = {"forestry:treevolume": ("METHOD", 1), "forestry:treebiomass": ("EQUATION", 10)}  # choice that uses A, B, C, D
 
 
@@ -68,10 +81,16 @@ def _signature(found):
 
 
 def notes(found, before):
-    """What the user should see before a run: values that the model chose, and a change of method."""
+    """What the user should see before a run: a method not used yet in this chat, values that the model chose, and a
+    change of method. A default is asked about too: the user did not choose it either."""
     if not found:
         return []
     out = []
+    if not before:
+        values = "; ".join(f"{v['name']}: {v['value']}" for v in found["values"])
+        out.append(tr("Confirm the method for {quantity} before it is first used: {name}. {values}").format(
+            quantity=tr(found["quantity"]), name=found["name"], values=values))
+        out.extend(found["assumptions"])
     chosen = [f"{v['name']}: {v['value']}" for v in found["values"]
               if v["chosen_by"] == "assistant" and v["parameter"] in CRITICAL]
     if chosen:

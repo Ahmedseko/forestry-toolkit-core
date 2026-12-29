@@ -1,7 +1,10 @@
 # Forestry Toolkit for RustGIS
 
-Experimental. One tool: **Extract Narrow Tracks** draws draft centre lines of narrow unpaved tracks (about 3 to 8 m)
-from an RGB orthophoto. It runs on your computer and needs no QGIS.
+Experimental. Two tools that run on your computer and need no QGIS:
+
+* **Plantation Rows and Gaps** reads one point per tree and draws the planting rows and the empty positions in them.
+* **Extract Narrow Tracks** draws draft centre lines of narrow unpaved tracks (about 3 to 8 m) from an RGB
+  orthophoto.
 
 ## Install
 
@@ -13,16 +16,35 @@ Needs RustGIS 0.13.0 or newer on the desktop (not the web app), and internet for
    *Python environment ready* in the Plugin Manager.
 
 RustGIS marks the plugin **Not sandboxed**: like every plugin that is a program, it could do anything you can. This one
-reads the GeoTIFF you choose, returns lines, writes no file and opens no network connection.
+reads the point layer or the GeoTIFF you choose, returns layers, writes no file and opens no network connection.
 
 From the command line:
 
 ```powershell
-rustgis-cli plugins install forestry-toolkit-0.1.0.rgplugin
+rustgis-cli plugins install forestry-toolkit-0.2.0.rgplugin
 rustgis-cli run --cmd 'gp.run={"tool":"plugin:forestry-toolkit/narrow-tracks","params":{"image":"C:/path/ortho.tif"}}'
 ```
 
-## Use
+## Plantation Rows and Gaps
+
+**Analyze > Tools > Forestry Toolkit > Plantation Rows and Gaps**
+
+| Field | Meaning |
+| --- | --- |
+| Tree positions | a point layer, one point per tree; with a selection only the selected trees are read |
+| Row direction | degrees from north; empty takes the direction with the closest spacing |
+| Largest gap in a row | default 2 trees; a wider opening ends the row |
+| Shortest row | default 3 trees |
+
+The layers *Planting rows* (`row_id`, `trees`, `missing`, `length_m`, `azimuth`) and *Missing trees* and the table
+*Planting summary* carry the same fields as the QGIS tool. Positions are worked out in the UTM zone of the layer's
+centre. Empty positions are candidates: check them in the field. Not ported: planting blocks and weaker detections.
+
+```powershell
+rustgis-cli run --data palms.geojson --cmd 'gp.run={"tool":"plugin:forestry-toolkit/plantation-rows","params":{"trees":"palms"}}'
+```
+
+## Extract Narrow Tracks
 
 **Analyze > Tools > Forestry Toolkit > Extract Narrow Tracks**
 

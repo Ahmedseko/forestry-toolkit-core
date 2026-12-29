@@ -79,15 +79,15 @@ Intel UHD 620). Plugin documentation read at GeoLibre `9629901` and rustgis-plug
 | Can it run `core/`? | no: no Python in the plugin, and no documented way to add an endpoint to the sidecar | yes: a process plugin, proven below |
 | Package and registry | zip with `plugin.json`, registry with optional SHA-256 and blocklist | `.rgplugin`, curated registry, pinned SHA-256, blocklist |
 
-**Shared core and packaging.** `hosts/rustgis/` is a process plugin with one tool, *Extract Narrow Tracks*. It
+**Shared core and packaging.** `hosts/rustgis/` is a process plugin, first made with one tool, *Extract Narrow Tracks*. It
 needs no QGIS: RustGIS builds it a Python 3.12 environment with `uv` and the exact versions of
 `hosts/rustgis/requirements.txt`, and the raster is read with `rasterio` (BSD-3, ships GDAL in its wheels). The array
 maths moved from `core/roads.py` and `core/raster.py` into `core/ridge.py` and `core/common.py`, which need only numpy
 and scipy, so both hosts run the same code.
 
 ```powershell
-python scripts/package_rustgis.py                        # dist/forestry-toolkit-0.1.0.rgplugin, reproducible
-rustgis-cli plugins install dist/forestry-toolkit-0.1.0.rgplugin   # downloads uv, Python and the packages (~350 MB)
+python scripts/package_rustgis.py                        # dist/forestry-toolkit-0.2.0.rgplugin, reproducible
+rustgis-cli plugins install dist/forestry-toolkit-0.2.0.rgplugin   # downloads uv, Python and the packages (~350 MB)
 rustgis-cli run --cmd 'gp.run={"tool":"plugin:forestry-toolkit/narrow-tracks","params":{"image":"C:/path/ortho.tif"}}'
 ```
 
@@ -115,14 +115,14 @@ Tools that need more of GDAL than reading a raster (terrain, vector writing) wou
 
 **Limits**
 
-* One tool. No cancel button; the mask of the whole image is held in memory, as in QGIS.
+* Two tools (narrow tracks and, since 0.2.0, plantation rows). No cancel button; the mask of the whole image is held in memory, as in QGIS.
 * Length is measured from the pixel size (north-up rasters only).
 * Checked through `rustgis-cli`; the tool dialog of the desktop app was not clicked. Windows only.
 
 ## GeoLibre plugin, 29 December 2026
 
-`hosts/geolibre/` is a plugin for GeoLibre with one tool, tree biomass and carbon from DBH: a panel that takes a layer
-of trees and adds a layer with the same result fields as the QGIS tool. It calculates in the app, sends nothing and
+`hosts/geolibre/` is a plugin for GeoLibre with one panel, tree biomass and carbon from DBH or from stem volume (version
+0.2.0): it takes a layer of trees and adds a layer with the same result fields as the QGIS tools. It calculates in the app, sends nothing and
 needs no Python. English and Indonesian.
 
 **Language**
@@ -136,15 +136,17 @@ needs no Python. English and Indonesian.
 | Python in WebAssembly (Pyodide) | would share the code, but is a download of many MB; not tried |
 
 The equations and input rules exist twice, so `tests/test_geolibre.py` runs the module in Node.js and compares it with
-`core/biomass.py`: all ten equations (relative difference below 1e-12), ranges, field handling and totals. Change both
+`core/biomass.py`: all ten equations (relative difference below 1e-12), the volume method, ranges, field handling and
+totals. The panel itself runs there against a small stand-in for the page. Change both
 together. Copying suits small arithmetic only; raster tools need another answer (a local compute service with a token,
 which opens a new local interface and needs the maintainer's decision, or exchange of files).
 
 Checked in GeoLibre Desktop 3.16.0 with 30 synthetic trees: installed as a ZIP, listed under Plugins > Installed, the
-panel filled the fields, and the new layer and the totals (43.292 t, 90.274 t CO2e) equal those of `core/`.
+panel filled the fields, and the new layer and the totals (43.292 t, 90.274 t CO2e) equal those of `core/`. That was
+version 0.1.0: the volume method of 0.2.0 has not been tried in the app.
 
 ```powershell
-python scripts/package_geolibre.py   # dist/forestry-toolkit-geolibre-0.1.0.zip
+python scripts/package_geolibre.py   # dist/forestry-toolkit-geolibre-0.2.0.zip
 ```
 
 Then install it from **Plugins > Manage plugins**, or copy it to
@@ -156,13 +158,13 @@ Then install it from **Plugins > Manage plugins**, or copy it to
   module imports nothing and makes no network request. GeoLibre's `worker` sandbox needs its declarative interface
   instead of plain HTML; not built.
 * The registry wants a public manifest address; a submission needs the maintainer's approval. **Not done.**
-* Not ported: biomass from volume, per-area carbon, your own equation. The desktop app on Windows was checked, not the
+* Not ported: per-area carbon, your own equation. The desktop app on Windows was checked, not the
   web app.
 
 ## Reusing core modules on other hosts, step by step
 
-Looked at on 29 December 2026 by the imports of `core/`; only narrow tracks (RustGIS) and biomass from DBH (GeoLibre)
-have run on another host. One tool per step, with a parity test against the QGIS result, and only when somebody wants it.
+Looked at on 29 December 2026 by the imports of `core/`; narrow tracks and plantation rows (RustGIS) and biomass from DBH
+(GeoLibre) have run in the other app; biomass from volume has run in the tests only. One tool per step, with a parity test against the QGIS result, and only when somebody wants it.
 
 | What `core/` module needs | Modules | RustGIS (Python process) | GeoLibre (JavaScript) |
 | --- | --- | --- | --- |
@@ -173,7 +175,8 @@ have run on another host. One tool per step, with a parity test against the QGIS
 
 Suggested order, by little new code and no new dependency:
 
-1. Plantation rows (`plantation`): arrays and points only.
+1. Done (29 December 2026): plantation rows on RustGIS, from `core/plantation.py` unchanged. In RustGIS 0.13.0
+   (`rustgis-cli`) a made-up stand of 93 trees gave the same rows, gaps and summary as the QGIS tool.
 2. Young tree and palm counting (`trees`): first split reading from detecting; keep the palm limits in
    `KNOWN_LIMITATIONS.md` with it.
 3. Coordinate conversion and biomass for RustGIS, if users there ask for them.

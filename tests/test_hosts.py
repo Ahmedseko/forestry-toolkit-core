@@ -20,8 +20,8 @@ def read_manifest():
     return json.loads((HOST / "plugin.json").read_text(encoding="utf-8"))
 
 
-def ask(folder=HOST, **params):
-    request = {"abi": 1, "kind": "tool", "id": "narrow-tracks", "params": params, "layers": {}}
+def ask(folder=HOST, tool="narrow-tracks", layers=None, **params):
+    request = {"abi": 1, "kind": "tool", "id": tool, "params": params, "layers": layers or {}}
     done = subprocess.run([sys.executable, "main.py"], cwd=folder, input=json.dumps(request) + "\n",
                           capture_output=True, text=True, timeout=120)
     return json.loads(done.stdout.strip().splitlines()[-1])
@@ -31,7 +31,7 @@ class Manifest(unittest.TestCase):
     def test_it_asks_only_for_the_file_permission_and_pins_its_packages(self):
         manifest = read_manifest()
         self.assertEqual((manifest["runtime"], manifest["permissions"]), ("process", ["files"]))
-        self.assertEqual([t["id"] for t in manifest["tools"]], ["narrow-tracks"])
+        self.assertEqual([t["id"] for t in manifest["tools"]], ["narrow-tracks", "plantation-rows"])
         self.assertEqual(manifest["run"], ["python", "main.py"])
         requirements = (HOST / manifest["python"]["requirements"]).read_text(encoding="utf-8").split("\n")
         for line in filter(lambda v: v and not v.startswith("#"), requirements):
@@ -129,6 +129,60 @@ class RustGis(unittest.TestCase):
         self.assertFalse([n for n in names if "qgis" in n or n.endswith((".pyc", "raster.py"))], names)
         # -I and a folder outside the repository: nothing but the package and the installed libraries can be imported.
         self.check_track(ask(self.folder / "installed", image=self.image([(0, 60, 300, 63, GRAVEL)])), 117.0, -0.905)
+        rows = ask(self.folder / "installed", "plantation-rows", {"palms": PlantationRows().trees()}, trees="palms")
+        self.assertEqual(len(rows["ok"]["layers"][0]["geojson"]["features"]), 8, rows)
+
+
+@unittest.skipUnless(importlib.util.find_spec("rasterio"), "needs rasterio, the projection library of the RustGIS host")
+class PlantationRows(unittest.TestCase):
+    """Eight rows of twelve trees, 8 m in the row and 9 m between rows, near 117 E, 0.9 S; three trees are missing."""
+    GONE = [(2, 5), (4, 7), (4, 8)]  # (row, position)
+
+    def trees(self, keep=lambda row, place: (row, place) not in PlantationRows.GONE):
+        from rasterio.warp import transform
+
+        cells = [(row, place) for row in range(8) for place in range(12) if keep(row, place)]
+        xs, ys = [500000 + 8 * place for _, place in cells], [9900000 + 9 * row for row, _ in cells]
+        lon, lat = transform("EPSG:32750", "EPSG:4326", xs, ys)
+        features = [{"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [x, y]}}
+                    for x, y in zip(lon, lat)]
+        return {"type": "FeatureCollection", "name": "palms", "features": features}
+
+    def ask(self, collection, **params):
+        return ask(tool="plantation-rows", layers={"palms": collection}, trees="palms", **params)
+
+    def test_rows_and_empty_positions_come_back_where_the_trees_are_missing(self):
+        from rasterio.warp import transform
+
+        answer = self.ask(self.trees())
+        self.assertIn("ok", answer, answer)
+        layers = {layer["name"]: layer["geojson"]["features"] for layer in answer["ok"]["layers"]}
+        rows, gaps = layers["Planting rows"], layers["Missing trees"]
+        # numbered from north to south, as in QGIS
+        self.assertEqual([f["properties"]["trees"] for f in rows], [12, 12, 12, 10, 12, 11, 12, 12])
+        self.assertEqual([f["properties"]["missing"] for f in rows], [0, 0, 0, 2, 0, 1, 0, 0])
+        self.assertAlmostEqual(rows[0]["properties"]["length_m"], 88, delta=0.5)
+        self.assertAlmostEqual(rows[0]["properties"]["azimuth"], 90, delta=0.5)
+        lon, lat = zip(*[f["geometry"]["coordinates"] for f in gaps])
+        found = sorted(zip(*[[round(v) for v in axis] for axis in transform("EPSG:4326", "EPSG:32750", lon, lat)]))
+        self.assertEqual(found, sorted((500000 + 8 * p, 9900000 + 9 * r) for r, p in self.GONE))
+        (summary,) = answer["ok"]["tables"]
+        values = summary["geojson"]["features"][0]["properties"]
+        self.assertEqual((values["trees"], values["missing"], values["rows"]), (93, 3, 8))
+        self.assertAlmostEqual(values["in_row_m"], 8, delta=0.05)
+        self.assertAlmostEqual(values["between_m"], 9, delta=0.05)
+        self.assertEqual(values["pattern"], "rectangular")
+
+    def test_input_that_cannot_work_is_an_error_without_a_traceback(self):
+        few = self.trees(lambda row, place: row == 0 and place < 5)
+        line = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": {
+            "type": "LineString", "coordinates": [[117, -0.9], [117.001, -0.9]]}}]}
+        for collection, params, words in ((few, {}, "at least 10"), (line, {}, "point"),
+                                          (self.trees(), {"max_gap": 99}, "1 to 10"),
+                                          (self.trees(), {"azimuth": 400}, "0 to 360")):
+            with self.subTest(words):
+                answer = self.ask(collection, **params)
+                self.assertIn(words, answer.get("error", ""), answer)
 
 
 if __name__ == "__main__":

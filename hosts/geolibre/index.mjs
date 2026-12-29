@@ -1,5 +1,5 @@
 /*
- * Forestry Toolkit for GeoLibre, GPL-3.0-or-later. Tree biomass and carbon from DBH, calculated in the app.
+ * Forestry Toolkit for GeoLibre, GPL-3.0-or-later. Tree biomass and carbon from DBH or stem volume, in the app.
  *
  * A GeoLibre plugin cannot run Python, so this is a copy of forestry_toolkit/core/biomass.py and of the input rules of
  * the QGIS tool. tests/test_geolibre.py compares the two; change both together. GeoLibre loads one file, no imports.
@@ -7,6 +7,7 @@
 
 const { exp, log } = Math;
 const CO2 = 44 / 12; // mass of CO2 per mass of carbon
+const VOLUME = "volume"; // the choice beside the equations: biomass from stem volume, as the QGIS tool volumebiomass
 const chave2005 = (a, b) => (d, h, rho) => rho * exp(a + b * log(d) + 0.207 * log(d) ** 2 - 0.0281 * log(d) ** 3);
 const equation = (title, needs, dbh, height, agb) => ({ title, needs, dbh, height, agb });
 
@@ -34,11 +35,18 @@ export function inRange(q, d, h) {
 }
 
 export const TEXTS = {
-  title: "Tree biomass and carbon from DBH",
+  title: "Tree biomass and carbon",
   trees: "Trees",
   equation: "Equation",
   dbh: "DBH (cm)",
   height: "Height (m)",
+  volumeMethod: "From stem volume: volume × wood density × expansion factor",
+  volume: "Volume (m³)",
+  bef: "Biomass expansion factor (BEF)",
+  noVolume: "Choose the volume field.",
+  badBef: "The biomass expansion factor must be from 1 to 20.",
+  resultVolume: "Trees: {count}. Without a result: {missing}. Above-ground biomass: {agb} t. Carbon: {carbon} t C = "
+    + "{co2e} t CO2e.",
   densityField: "Wood density field (g/cm³)",
   density: "Wood density where the field is empty (g/cm³)",
   stress: "Environmental stress E (Chave et al. 2014 without height)",
@@ -62,7 +70,15 @@ export const TEXTS = {
 };
 
 export const INDONESIAN = {
-  "Tree biomass and carbon from DBH": "Biomassa dan karbon pohon dari DBH",
+  "Tree biomass and carbon": "Biomassa dan karbon pohon",
+  "From stem volume: volume × wood density × expansion factor":
+    "Dari volume batang: volume × kerapatan kayu × faktor ekspansi",
+  "Volume (m³)": "Volume (m³)",
+  "Biomass expansion factor (BEF)": "Faktor ekspansi biomassa (BEF)",
+  "Choose the volume field.": "Pilih kolom volume.",
+  "The biomass expansion factor must be from 1 to 20.": "Faktor ekspansi biomassa harus 1 sampai 20.",
+  "Trees: {count}. Without a result: {missing}. Above-ground biomass: {agb} t. Carbon: {carbon} t C = {co2e} t CO2e.":
+    "Pohon: {count}. Tanpa hasil: {missing}. Biomassa atas tanah: {agb} t. Karbon: {carbon} t C = {co2e} t CO2e.",
   Trees: "Pohon",
   Equation: "Persamaan",
   "DBH (cm)": "DBH (cm)",
@@ -128,13 +144,19 @@ const round3 = (value) => Math.round(value * 1000) / 1000;
 
 /** Above- and below-ground biomass, carbon and CO2 of every feature, in kg; the totals in tonnes. */
 export function calculate(features, options) {
-  const q = EQUATIONS[options.equation];
-  const { dbh, height, densityField, density, stress, root, fraction } = options;
+  const byVolume = options.equation === VOLUME;
+  const q = byVolume ? null : EQUATIONS[options.equation];
+  const { dbh, height, volume, bef, densityField, density, stress, root, fraction } = options;
   const between = (value, low, high) => Number.isFinite(value) && value >= low && value <= high;
   if (!features?.length) throw new Refused(TEXTS.noLayer);
-  if (!dbh) throw new Refused(TEXTS.noDbh);
-  if (q.needs.includes("h") && !height) throw new Refused(TEXTS.noHeight);
-  if (q.needs.includes("e") && !Number.isFinite(stress)) throw new Refused(TEXTS.noStress);
+  if (byVolume) {
+    if (!volume) throw new Refused(TEXTS.noVolume);
+    if (!between(bef, 1, 20)) throw new Refused(TEXTS.badBef);
+  } else {
+    if (!dbh) throw new Refused(TEXTS.noDbh);
+    if (q.needs.includes("h") && !height) throw new Refused(TEXTS.noHeight);
+    if (q.needs.includes("e") && !Number.isFinite(stress)) throw new Refused(TEXTS.noStress);
+  }
   if (!between(density, 0.05, 2) || !between(root, 0, 5) || !between(fraction, 0.1, 1)) {
     throw new Refused(TEXTS.badNumber);
   }
@@ -142,31 +164,32 @@ export function calculate(features, options) {
   let count = 0, missing = 0, outside = 0;
   const rows = features.map((feature) => {
     const properties = feature.properties ?? {};
-    const d = positive(properties[dbh]);
-    const h = height ? positive(properties[height]) : null;
+    const d = byVolume ? positive(properties[volume]) : positive(properties[dbh]); // the value that must be there
+    const h = height && !byVolume ? positive(properties[height]) : null;
     let values = [null, null, null, null], method = null, origin = null, inside = null;
-    if (d === null || (q.needs.includes("h") && h === null)) {
+    if (d === null || (q?.needs.includes("h") && h === null)) {
       missing += 1;
     } else {
       const own = densityField ? positive(properties[densityField]) : null;
       if (own > 2) throw new Refused(TEXTS.badDensity, { value: own });
-      const agb = q.agb(d, h, own ?? density, stress);
+      const rho = own ?? density;
+      const agb = byVolume ? d * rho * 1000 * bef : q.agb(d, h, rho, stress);
       const below = agb * root;
       const carbon = (agb + below) * fraction;
       values = [agb, below, carbon, carbon * CO2];
       values.forEach((value, i) => { totals[i] += value; });
       values = values.map(round3);
-      method = q.title;
-      origin = q.needs.includes("r") ? (own === null ? "constant" : "field") : null;
-      inside = inRange(q, d, h);
-      outside += inside ? 0 : 1;
+      method = byVolume ? `volume x density x BEF ${Number(bef.toPrecision(6))}` : q.title;
+      origin = byVolume || q.needs.includes("r") ? (own === null ? "constant" : "field") : null;
+      inside = byVolume ? null : inRange(q, d, h);
+      outside += byVolume || inside ? 0 : 1;
       count += 1;
     }
     const [agb_kg, bgb_kg, carbon_kg, co2e_kg] = values;
     return {
       ...feature,
       properties: { ...properties, agb_kg, bgb_kg, carbon_kg, co2e_kg, bio_method: method, rho_source: origin,
-        in_range: inside },
+        ...(byVolume ? {} : { in_range: inside }) },
     };
   });
   const [agb_t, bgb_t, carbon_t, co2e_t] = totals.map((value) => value / 1000);
@@ -200,13 +223,22 @@ function panel(app, container) {
   const choice = add("select", TEXTS.equation);
   const dbh = add("select", TEXTS.dbh);
   const height = add("select", TEXTS.height);
+  const volume = add("select", TEXTS.volume);
   const densityField = add("select", TEXTS.densityField);
   const number = { type: "number", step: "any" };
   const density = add("input", TEXTS.density, { ...number, value: 0.6 });
   const stress = add("input", TEXTS.stress, number);
+  const bef = add("input", TEXTS.bef, { ...number, value: 1.74 });
   const root = add("input", TEXTS.root, { ...number, value: 0.21 });
   const fraction = add("input", TEXTS.fraction, { ...number, value: 0.47 });
-  fillSelect(choice, EQUATIONS.map((q, i) => [String(i), tr(q.title)]), "0");
+  fillSelect(choice, [...EQUATIONS.map((q, i) => [String(i), tr(q.title)]), [VOLUME, tr(TEXTS.volumeMethod)]], "0");
+  const show = () => { // only the fields the chosen method reads
+    const byVolume = choice.value === VOLUME;
+    for (const control of [dbh, height, stress]) control.parentElement.style.display = byVolume ? "none" : "flex";
+    for (const control of [volume, bef]) control.parentElement.style.display = byVolume ? "flex" : "none";
+  };
+  show();
+  choice.addEventListener("change", show);
 
   const button = (text, type) => {
     const control = Object.assign(document.createElement("button"), { type, textContent: tr(text) });
@@ -225,7 +257,7 @@ function panel(app, container) {
     const features = layer.value ? app.getLayerFeatures?.(layer.value) ?? [] : [];
     const names = [...new Set(features.slice(0, 200).flatMap((f) => Object.keys(f.properties ?? {})))];
     const pairs = [["", tr(TEXTS.none)], ...names.map((name) => [name, name])];
-    for (const [select, wanted] of [[dbh, "dbh_cm"], [height, "height_m"], [densityField, ""]]) {
+    for (const [select, wanted] of [[dbh, "dbh_cm"], [height, "height_m"], [volume, "vol_est_m3"], [densityField, ""]]) {
       fillSelect(select, pairs, wanted);
     }
   };
@@ -239,14 +271,16 @@ function panel(app, container) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     try {
+      const byVolume = choice.value === VOLUME;
       const out = calculate(layer.value ? app.getLayerFeatures?.(layer.value) : [], {
-        equation: Number(choice.value), dbh: dbh.value, height: height.value, densityField: densityField.value,
+        equation: byVolume ? VOLUME : Number(choice.value), dbh: dbh.value, height: height.value, volume: volume.value,
+        bef: bef.valueAsNumber, densityField: densityField.value,
         density: density.valueAsNumber, stress: stress.value === "" ? null : stress.valueAsNumber,
         root: root.valueAsNumber, fraction: fraction.valueAsNumber,
       });
       app.addGeoJsonLayer(tr(TEXTS.output), out.collection);
       const text = (value) => value.toFixed(3);
-      message.textContent = `${tr(TEXTS.result, {
+      message.textContent = `${tr(byVolume ? TEXTS.resultVolume : TEXTS.result, {
         count: out.count, missing: out.missing, outside: out.outside, agb: text(out.agb_t),
         carbon: text(out.carbon_t), co2e: text(out.co2e_t),
       })} ${tr(TEXTS.limits)}`;
@@ -263,7 +297,7 @@ let unregister = null;
 export default {
   id: ID,
   name: "Forestry Toolkit",
-  version: "0.1.0",
+  version: "0.2.0",
   pluginApiVersion: "^1.0.0",
   activate(app) {
     if (!app.registerRightPanel) return false;

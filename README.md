@@ -30,8 +30,8 @@ rely on a result.
 | --- | --- |
 | QGIS | Available in this repository (0.1.1, experimental) |
 | ArcGIS Pro | Available in its own repository: [Ahmedseko/forestry-toolkit](https://github.com/Ahmedseko/forestry-toolkit) |
-| GeoLibre | Experimental, one tool, not published (`hosts/geolibre/`) |
-| RustGIS | Experimental, one tool, not published (`hosts/rustgis/`) |
+| GeoLibre | Experimental, biomass and carbon of trees, not published (`hosts/geolibre/`) |
+| RustGIS | Experimental, narrow tracks and plantation rows, not published (`hosts/rustgis/`) |
 
 ## Features
 
@@ -232,7 +232,8 @@ All three are optional. The core tools need none of them.
 | Ollama, LM Studio | **Stand-in service only**; never run with a real local model |
 | Claude Code as MCP client | Real client, once, with the code of **0.1.1** (28 December 2026); not repeated on 0.1.2 |
 | MCP server and stdio bridge of 0.1.2 | Running QGIS 3.44.5 with **our own test client**, no third-party program |
-| Claude Desktop, Codex, MCP Inspector | **Not tested** |
+| MCP Inspector 2.21.0, command line | Real client, QGIS 3.44.5, over HTTP and the stdio bridge |
+| Claude Desktop, Codex | **Not tested** |
 | Public STAC services (satellite image search) | Real, two services (27 December 2026) |
 | NASA FIRMS (needs a key), macOS, GPU inference | **Not tested** |
 
@@ -280,7 +281,8 @@ Reproduce with the QGIS Python: `python-qgis scripts/gallery.py`.
 From a checkout of the [develop branch](https://github.com/Ahmedseko/forestry-toolkit-core/tree/develop), run
 `python scripts/package.py`. In QGIS choose **Plugins > Manage and Install Plugins > Install from ZIP** and select
 the ZIP it wrote in `dist/` (now `forestry_toolkit-0.1.2.zip`, a candidate). Version 0.1.1 is awaiting review at the
-QGIS Plugin Repository. See [installation](docs/INSTALLATION.md) and
+QGIS Plugin Repository; this page describes `develop`, and the reviewed source is
+[fixed at commit 3dda241](https://github.com/Ahmedseko/forestry-toolkit-core/tree/3dda24177a834799313c328ff9da6a1323c97154). See [installation](docs/INSTALLATION.md) and
 [required and optional dependencies](docs/SBOM.md). Report reproducible issues with synthetic inputs in the
 [issue tracker](https://github.com/Ahmedseko/forestry-toolkit-core/issues).
 

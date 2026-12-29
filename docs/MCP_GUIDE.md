@@ -5,8 +5,10 @@ open QGIS project: look at layers, run the forestry tools, draw features, make r
 it**, listens on `127.0.0.1` only and needs a token for every request.
 
 **Status:** automated tests (protocol, authentication, permissions) on QGIS 3.40, 3.44 and 4.4. Claude Code was tried
-once as a real client with the code of 0.1.1 (28 December 2026). Version 0.1.2 was run with our own test client through
-the stdio bridge only. **Claude Desktop, Codex and the MCP Inspector were not tried.** Please report what you find.
+once as a real client with the code of 0.1.1 (28 December 2026). Version 0.1.2 was tried with the command line of the
+MCP Inspector 2.21.0 over HTTP and through the stdio bridge, and with the official TypeScript client for cancelling
+(29 December 2026, [testing](TESTING.md)). **Claude Desktop, Codex and the window of the Inspector were not tried.**
+Please report what you find.
 
 ## Start
 

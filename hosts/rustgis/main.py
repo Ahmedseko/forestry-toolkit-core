@@ -119,12 +119,86 @@ def narrow_tracks(params):
             "messages": [f"{len(features)} line(s). A draft: check every line against the image."]}
 
 
+def _number(params, name, default, low, high):
+    value = params.get(name)
+    if value in (None, ""):
+        return default
+    value = float(value)
+    if not low <= value <= high:
+        raise ValueError(f"{name.replace('_', ' ').capitalize()} must be from {low} to {high}.")
+    return value
+
+
+def plantation_rows(params, layers):
+    """Planting rows and empty positions from tree points: the calculation of the QGIS tool treerows."""
+    import numpy as np
+    from rasterio.warp import transform
+
+    from forestry_toolkit.core import plantation
+    from forestry_toolkit.core.coords import utm_epsg
+
+    azimuth = _number(params, "azimuth", None, 0, 360)
+    max_gap = int(_number(params, "max_gap", 2, 1, 10))
+    min_trees = int(_number(params, "min_trees", 3, 2, 100))
+    shapes = [f.get("geometry") for f in layers.get(params.get("trees"), {}).get("features", [])]
+    shapes = [g for g in shapes if g]
+    if not shapes or any(g["type"] != "Point" for g in shapes):
+        raise ValueError("Choose a point layer with one point for every tree.")
+    lon, lat = zip(*[g["coordinates"][:2] for g in shapes])  # RustGIS sends longitude and latitude
+    zone = f"EPSG:{utm_epsg((min(lon) + max(lon)) / 2, (min(lat) + max(lat)) / 2)}"
+    points = np.column_stack(transform("EPSG:4326", zone, lon, lat))
+    found = plantation.rows_and_gaps(points, azimuth, max_gap, min_trees)
+
+    def degrees(xy):
+        x, y = transform(zone, "EPSG:4326", [float(v) for v in xy[:, 0]], [float(v) for v in xy[:, 1]])
+        return [[round(a, 7), round(b, 7)] for a, b in zip(x, y)]
+
+    def collection(features):
+        return {"type": "FeatureCollection",
+                "features": [{"type": "Feature", "geometry": g, "properties": p} for g, p in features]}
+
+    lost = np.bincount(found["missing_row"], minlength=len(found["rows"]))
+    rows = []
+    for n, chain in enumerate(found["rows"]):
+        line = points[chain]
+        dx, dy = line[-1] - line[0]
+        # shortcut: length in the UTM plane, within 0.1 % of the ellipsoidal length that QGIS reports
+        length = float(np.hypot(*np.diff(line, axis=0).T).sum())
+        rows.append(({"type": "LineString", "coordinates": degrees(line)},
+                     {"row_id": n + 1, "trees": len(chain), "missing": int(lost[n]), "length_m": round(length, 2),
+                      "azimuth": round(float(np.degrees(np.arctan2(dx, dy))) % 180, 1)}))
+    spots = degrees(found["missing"]) if len(found["missing"]) else []
+    gaps = [({"type": "Point", "coordinates": xy}, {"row_id": int(n) + 1, "status": "empty position candidate"})
+            for xy, n in zip(spots, found["missing_row"])]
+    count, empty = len(points), len(gaps)
+
+    def finite(value, digits):  # one row of trees has no distance between rows
+        return round(float(value), digits) if np.isfinite(value) else None
+
+    summary = {"pattern": found["shape"], "trees": count, "missing": empty,
+               "stand_pct": round(100 * count / (count + empty), 1), "rows": len(rows),
+               "in_row_m": round(found["spacing"], 2), "between_m": finite(found["across"], 2),
+               "plan_ha": finite(found["per_ha"], 1)}
+    messages = [f"{count} trees in {len(rows)} rows, {empty} empty positions. Candidates: check them in the field."]
+    if found["in_rows"] < 0.6:
+        messages.append(f"Only {found['in_rows']:.0%} of the trees stand in rows: do not rely on the missing trees.")
+    return {"layers": [{"name": "Planting rows", "geojson": collection(rows)},
+                       {"name": "Missing trees", "geojson": collection(gaps)}],
+            "tables": [{"name": "Planting summary", "geojson": collection([(None, summary)])}],
+            "messages": messages}
+
+
+TOOLS = {"narrow-tracks": lambda request: narrow_tracks(request["params"]),
+         "plantation-rows": lambda request: plantation_rows(request["params"], request.get("layers") or {})}
+
+
 def main():
     try:
         request = json.loads(sys.stdin.readline())
-        if request.get("id") != "narrow-tracks":
+        run = TOOLS.get(request.get("id"))
+        if not run:
             raise ValueError("Unknown tool.")
-        say({"ok": narrow_tracks(request["params"])})
+        say({"ok": run(request)})
     except Exception as error:  # the protocol wants every failure as an answer
         say({"error": str(error) or type(error).__name__})
 

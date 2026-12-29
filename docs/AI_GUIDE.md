@@ -75,6 +75,11 @@ choices are kept in your QGIS profile, never in the project file.
 
 For the assistant and MCP clients (not for the Processing toolbox that you use yourself):
 
+* **The method is yours to confirm.** Before the first run of a tool that has a scientific choice (volume, biomass, log
+  volume, carbon stock, stand table, sample plot design, slope classes, erosion risk, tree detection from images) you
+  see the method, its values and assumptions and are asked, in every mode, also when everything is at its default. A
+  later change of method or value is asked again.
+
 * A distance or area in metres is refused on a longitude/latitude layer, and so is slope on degrees. The model is told
   to reproject and which UTM zone holds the data.
 * Reprojecting to a zone that does not hold the data is refused, and so is relabelling a layer that already has a CRS.

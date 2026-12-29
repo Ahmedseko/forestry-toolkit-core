@@ -6,8 +6,8 @@
 * Live NASA FIRMS requires an owner-supplied map key. STAC returned items from two public services on 27 December 2026.
 * The assistant with Claude, OpenAI, another service in OpenAI format, Ollama or LM Studio. Only Gemini (free tier,
   one model) was tried for real; the others only against a stand-in service on this computer.
-* The MCP server with Claude Desktop, Codex or the MCP Inspector. Claude Code was tried once with the code of 0.1.1,
-  not with 0.1.2.
+* The MCP server with Claude Desktop, Codex or the window of the MCP Inspector. Claude Code was tried once with the code
+  of 0.1.1, not with 0.1.2; the command line of the Inspector was tried with 0.1.2.
 * The rate limit and timeout messages of the assistant against a real service (tried in the running program with a
   stand-in service on this computer, with the time limit shortened).
 * ONNX models on a GPU. The CPU path is tested with small test models.
@@ -35,8 +35,13 @@
   0.21 (IPCC 2019, tropical rainforest in Asia). The IPCC 2019 below-ground ratios and the oil palm equation of
   Migolet 2020 were confirmed only from secondary copies or summaries (see [TESTING.md](TESTING.md)); verify them
   against the originals before you use results for carbon accounting. No national rule is applied by default.
-* **Chave 2014 without height** follows equation 7 of the paper. The authors' later R package BIOMASS uses a refitted
-  equation; the two differ by about -5 % to +9 %.
+* **Chave 2014 without height** is kept as published (Chave et al. 2014, equation 7). The authors' R package BIOMASS
+  uses a refitted equation, so the two give different numbers (below: AGB in kg, D in cm, rho in g/cm3, E the stress):
+  * plugin (paper): `exp(-1.803 - 0.976 E + 0.976 ln rho + 2.673 ln D - 0.0299 ln2 D)`
+  * BIOMASS: `exp(-2.024 - 0.896 E + 0.920 ln rho + 2.795 ln D - 0.0461 ln2 D)`
+  * BIOMASS compared with the plugin, D 5-212 cm, E -0.1 to 0.5: -4.5 % to +8 % at rho 0.6, about -7 % to +12 % for
+    rho 0.3 to 0.9.
+  State which one you used when you compare with results from R.
 * The lower diameter limit of Manuri 2016 (13 cm) was not found in the main text of the paper.
 * **Plantation gaps** marked as possibly missed tree or empty position are candidates, not findings.
 * **Volume** with a form factor of 0.7 holds for bole height of dipterocarps; use local values or a volume equation.
@@ -67,10 +72,12 @@ On public tiles from a plantation that neither the model nor the defaults had se
 * A NASA FIRMS key typed into a parameter of a **Graphical Modeler** model is saved inside the model file. Leave the
   field empty to use the saved key.
 * Earlier chats of the assistant can be read, not continued, and there is no export.
-* The assistant chooses methods itself. In repeated runs of the same biomass question it sometimes used another method,
-  with a total more than twice as high. A value that differs from the default, and a change of method within one chat,
-  are now asked about, and the result card shows the method; check them. Method cards and questions cover tree volume,
-  tree biomass, volume to biomass, log volume, carbon stock and stand table only.
+* The assistant proposes methods itself. In repeated runs of the same biomass question it sometimes used another
+  method, with a total more than twice as high. You are asked to confirm a method before its first use in a chat (also
+  when it keeps the defaults), and again for a value that differs from the default or a changed method; read the
+  question before you allow it. This covers tree volume, tree biomass, volume to biomass, log volume, carbon stock,
+  stand table, sample plot design, slope classes, erosion risk and tree detection from images; other tools are not asked
+  about in this way. An MCP client is asked too, and is remembered until QGIS or the project closes.
 * The model can read a word wrongly (the Indonesian "hutan lembap", moist forest, was run as wet forest), leave out
   values of single blocks, or describe more than it has seen. The method card shows what was really used.
 * The checks of distances, coordinate systems and value ranges catch common mistakes, not every one: a wrong field

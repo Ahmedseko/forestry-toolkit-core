@@ -270,6 +270,34 @@ class Current(Bed):
         self.pump(work, answer=None)
         self.assertEqual((self.gateway.approvals, self.gateway.history[-1]["status"]), ([], "cancelled"))
 
+    def test_a_cancel_notification_withdraws_the_question(self):
+        """Clients over HTTP say "cancelled" in a message of its own and may keep the first connection open."""
+        def post(message):
+            connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+            connection.request("POST", "/mcp", json.dumps(message), {"Authorization": f"Bearer {self.token}",
+                                                                     "Content-Type": "application/json"})
+            answer = connection.getresponse()
+            out = answer.status, answer.read()
+            connection.close()
+            return out
+
+        def work():
+            box = {}
+            call = {"jsonrpc": "2.0", "id": "a-1", "method": "tools/call", "params": {
+                "name": "layer_features", "arguments": {"layer": "trees"}}}
+            first = threading.Thread(target=lambda: box.update(reply=post(call)))
+            first.start()
+            while not self.gateway.approvals:
+                time.sleep(0.01)
+            cancel = {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": "a-1"}}
+            self.assertEqual(post(cancel)[0], 202)
+            first.join(5)
+            return box.get("reply")
+
+        status, body = self.pump(work, answer=None)
+        self.assertEqual((status, json.loads(body)["result"]["isError"]), (200, True))
+        self.assertEqual((self.gateway.approvals, self.gateway.history[-1]["status"]), ([], "cancelled"))
+
 
 class Bridge(Bed):
     def talk(self, messages, answers, url=None, answer="once", during=None):

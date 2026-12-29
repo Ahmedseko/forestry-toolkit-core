@@ -187,10 +187,13 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 
 * Fixed from live Gemini runs: `providers._shortened` keeps options and values of earlier results; `methods.brief`;
   info says "not allowed" in read only; single-letter formulas; map export text; wording of the permissions list.
-* Tried for real: Gemini only. MCP on 0.1.2 with our own client. Status is in README, CHANGELOG and TESTING.md; keep
-  the three in step.
-* Maintainer's decisions open: whether to use the refitted Chave 2014 height-free equation of the BIOMASS package
-  (method not changed); trying MCP Inspector (needs a download); installing Ollama.
+* Tried for real: Gemini only. MCP on 0.1.2 with our own client, MCP Inspector (command line) and the official
+  TypeScript client. Status is in README, CHANGELOG, MCP_GUIDE and TESTING.md; keep them in step.
+* Decided: Chave 2014 stays as published (the difference to the BIOMASS package is in KNOWN_LIMITATIONS). A method is
+  confirmed by the user before its first use in a chat.
+* Open: IPCC 2019 root-to-shoot ratios and Migolet 2020 are not checked against the primary publications (the sites
+  refuse automated access); install Ollama only if the maintainer asks.
+* GeoLibre 0.2.0 adds biomass from volume (tests only, not tried in the app). RustGIS 0.2.0 adds plantation rows.
 * Not merged, not released, nothing uploaded.
 
 ## 8. Next work

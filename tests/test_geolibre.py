@@ -99,6 +99,59 @@ class Parity(unittest.TestCase):
                                     {"features": one, "options": options(**changes)})
                 self.assertIn(word, answer.get("error", ""))
 
+    def test_biomass_from_volume_is_the_one_of_the_core(self):
+        data = trees({"vol": "1,5", "wd": None}, {"vol": 2, "wd": 0.71}, {"vol": 0}, {})
+        chosen = options(equation="volume", volume="vol", bef=1.74, densityField="wd", dbh="", height="")
+        out = javascript("plugin.calculate(data.features, data.options)", {"features": data, "options": chosen})["ok"]
+        self.assertEqual((out["count"], out["missing"]), (2, 2))
+        first, second, *rest = [f["properties"] for f in out["collection"]["features"]]
+        for row, volume, rho, origin in ((first, 1.5, 0.6, "constant"), (second, 2, 0.71, "field")):
+            agb = biomass.from_volume(volume, rho, 1.74)
+            self.assertEqual([row[k] for k in ("agb_kg", "bgb_kg", "carbon_kg", "co2e_kg")],
+                             [round(v, 3) for v in (agb, *biomass.pools(agb, 0.21, 0.47))])
+            self.assertEqual((row["bio_method"], row["rho_source"]), ("volume x density x BEF 1.74", origin))
+            self.assertNotIn("in_range", row)  # as in QGIS: a volume has no diameter range
+        self.assertEqual([row["agb_kg"] for row in rest], [None, None])
+        for changes, word in (({"volume": ""}, "volume"), ({"bef": 0.5}, "1 to 20")):
+            with self.subTest(changes):
+                answer = javascript("plugin.calculate(data.features, data.options)",
+                                    {"features": data, "options": {**chosen, **changes}})
+                self.assertIn(word, answer.get("error", ""))
+
+    def test_the_panel_calculates_from_dbh_and_from_volume(self):
+        """A stand-in for the page: enough of the DOM to build the panel, choose fields and press Calculate."""
+        script = """(() => {
+          const node = () => ({style: {}, on: {}, value: "", children: [],
+            append(...all) { for (const c of all) if (typeof c === "object") { c.parentElement = this;
+              this.children.push(c); } },
+            replaceChildren(...all) { this.children = all; this.value = all[0]?.value ?? ""; },
+            addEventListener(type, run) { this.on[type] = run; }, setAttribute() {}, remove() {},
+            get valueAsNumber() { return this.value === "" ? NaN : Number(this.value); }});
+          globalThis.document = {createElement: node};
+          globalThis.Option = function (text, value) { return {text, value}; };
+          let panel, added = [];
+          plugin.default.activate({getLocale: () => "en", listLayers: () => [{id: "a", name: "Trees"}],
+            getLayerFeatures: () => data, addGeoJsonLayer: (name, collection) => added.push(collection),
+            registerRightPanel: (spec) => { panel = spec; return () => {}; }});
+          const page = node();
+          panel.render(page);
+          const form = page.children[0];
+          const controls = form.children.filter((c) => c.children?.length).map((label) => label.children[0]);
+          const [, equation, dbh, , volume] = controls;
+          const press = () => { form.on.submit({preventDefault() {}}); return form.children.at(-1).textContent; };
+          const fromDbh = press();
+          equation.value = "volume"; equation.on.change(); volume.value = "vol";
+          const fromVolume = press();
+          return {fromDbh, fromVolume, hidden: dbh.parentElement.style.display,
+            made: added.map((c) => c.features[0].properties.bio_method)};
+        })()"""
+        out = javascript(script, trees({"dbh_cm": 20, "height_m": 15, "vol": 0.3}))["ok"]
+        self.assertEqual(out["made"], [biomass.EQUATIONS[0].title, "volume x density x BEF 1.74"])
+        self.assertIn("Outside the sizes", out["fromDbh"])
+        self.assertIn("Above-ground", out["fromVolume"])
+        self.assertNotIn("Outside", out["fromVolume"])
+        self.assertEqual(out["hidden"], "none")
+
     def test_the_manifest_matches_the_module_which_imports_nothing(self):
         manifest = json.loads((HOST / "plugin.json").read_text(encoding="utf-8"))
         exported = javascript("Object.fromEntries(['id', 'name', 'version', 'pluginApiVersion']"

@@ -8,7 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HOST = ROOT / "hosts" / "rustgis"
 # Named one by one: a package is reviewed file by file, so nothing enters it by accident.
-CORE = ("__init__.py", "core/__init__.py", "core/common.py", "core/ridge.py", "core/skeleton.py")
+CORE = ("__init__.py", "core/__init__.py", "core/common.py", "core/coords.py", "core/plantation.py", "core/ridge.py",
+        "core/skeleton.py")
 
 
 def write_zip(files, package):

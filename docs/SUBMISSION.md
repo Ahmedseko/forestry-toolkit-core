@@ -7,6 +7,8 @@ The official security scan result is 100%. Both facts are as reported by the mai
 checked by the AI assistant.
 
 * Submitted source: commit `3dda241`, local tag `v0.1.1-submitted`. The package below matches it byte for byte.
+* Permanent link to that source, which does not move when `develop` moves:
+  <https://github.com/Ahmedseko/forestry-toolkit-core/tree/3dda24177a834799313c328ff9da6a1323c97154>
 * Keep the submitted package as it is. Do not rebuild or upload 0.1.1 again. A local read-only copy is in
   `dist/submitted/`; `scripts/package.py` overwrites `dist/forestry_toolkit-0.1.1.zip` while the version is unchanged.
 * Later work happens on `develop` and needs a new version number before it is packaged for release.

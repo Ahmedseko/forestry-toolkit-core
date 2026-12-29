@@ -36,7 +36,7 @@ saves pictures of the tabs to look at.
 
 ## Not tested
 
-Live NASA FIRMS, AI services other than Gemini, MCP clients other than one run with Claude Code, ONNX models on a GPU
+Live NASA FIRMS, AI services other than Gemini, Claude Desktop and Codex as MCP clients, ONNX models on a GPU
 and macOS. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Accuracy checks of 28 December 2026
@@ -218,6 +218,30 @@ refused, a write refused while read only, **Deny** held, the bridge ended with e
 
 **Ollama and LM Studio:** not installed on this computer; only the stand-in service. **Claude and OpenAI:** stand-in
 service only (every provider does one tool round trip with its own headers and message format).
+
+## MCP Inspector and official client on 0.1.2, 29 December 2026
+
+QGIS 3.44.5, a profile of its own, made-up data. MCP Inspector 2.21.0 from the npm package of the project, installed in
+a temporary folder, command line only (its window was not used). It read the two configurations the plugin writes: HTTP
+and the Claude Desktop block that starts the stdio bridge. Claude Desktop itself was not run.
+
+| Checked | Result |
+| --- | --- |
+| Discovery | 41 tools on both transports |
+| No token, wrong token | HTTP 401 |
+| Calls after approval | `list_layers`, tree volume (the method was asked first) |
+| Deny, read only, delete | the call was refused, nothing changed |
+| Bad arguments, unknown tool or algorithm, algorithm outside the list, buffer in degrees | refused with a message |
+| Cancelling a request, official client `@modelcontextprotocol/client` 2.6.0 | after the fix below: the question is withdrawn and the history says cancelled, on HTTP (2025-11-25 and 2026-07-28) and the bridge |
+
+* **Fixed:** the server ignored `notifications/cancelled` over HTTP (`test_mcp.py`).
+* The Inspector stopped with a crash of Node.js itself on exit after some refused HTTP calls. It asks for Node
+  `^24.22.1`; this computer has 24.17.0.
+* The Inspector warns that the `geometry` argument of `add_features` and `edit_geometry` has no type, which some
+  clients may not accept. Not changed.
+
+After these changes all 528 tests ran on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows without a failure (19 skipped in
+each); the 20 host tests ran in the Python of the RustGIS plugin; flake8 and bandit were clean.
 
 ### Sources of the biomass and carbon numbers
 

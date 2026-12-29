@@ -158,6 +158,7 @@ class Gateway(QObject):
         self.created = {}  # (client, id) -> live layer, never trust project custom properties for edit rights
         self._recent, self.grants, self.epoch = {}, Grants(), 0  # epoch counts the projects that were open
         self.methods = {}  # (client, quantity) -> method of its last run, so that a change is pointed out
+        self.requests = {}  # (client, request id) -> set when the client says it cancelled that request
         QgsProject.instance().cleared.connect(self._project_changed)
         self._lock, self._thread = threading.Lock(), threading.get_ident()
         self._post.connect(self._execute, Qt.ConnectionType.QueuedConnection)

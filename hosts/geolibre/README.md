@@ -1,7 +1,7 @@
 # Forestry Toolkit for GeoLibre
 
-Experimental. One tool: **Tree biomass and carbon from DBH**. It calculates in the app and sends nothing. English and
-Indonesian, following the language of GeoLibre.
+Experimental. One panel: **Tree biomass and carbon**, from the DBH or from the stem volume. It calculates in the app and
+sends nothing. English and Indonesian, following the language of GeoLibre.
 
 ## Install
 
@@ -16,12 +16,15 @@ External plugins are trusted code: they run with the rights of the app. This one
 
 ## Use
 
-Load a layer of trees (one feature per tree), choose it in the panel, choose the fields and the equation, then
-**Calculate**. **Read the layers again** lists layers added after the panel opened.
+Load a layer of trees (one feature per tree), choose it in the panel, choose the equation (or *From stem volume*) and
+the fields, then **Calculate**. **Read the layers again** lists layers added after the panel opened.
 
 The new layer *Trees with biomass* keeps the fields of the trees and adds `agb_kg`, `bgb_kg`, `carbon_kg`, `co2e_kg`,
 `bio_method`, `rho_source` and `in_range`, as the QGIS tool does. The equations and their sources are described in the
-[user guide](../../docs/USER_GUIDE.md) under *Tree biomass and carbon from DBH*.
+[user guide](../../docs/USER_GUIDE.md) under *Tree biomass and carbon from DBH* and *Biomass and carbon from volume*.
+
+From stem volume: above-ground biomass = volume (m³) x wood density x 1000 x BEF, as the QGIS tool. The layer has no
+`in_range` field then. Read the limits of the expansion factor in the user guide before using the default 1.74.
 
 A tree without a DBH (or without a height when the equation needs it) gets no result and is counted. A tree outside the
 sizes the equation was made from is calculated and marked `in_range: false`. The result is a screening estimate, not a
@@ -33,6 +36,8 @@ carbon certification.
 | --- | --- |
 | Choose a layer with features. | load a layer, then **Read the layers again** |
 | Choose the DBH field. | pick the field with the diameter in cm |
+| Choose the volume field. | pick the field with the stem volume in m³ |
+| The biomass expansion factor must be from 1 to 20. | enter the BEF of your stand |
 | This equation needs the tree height. | pick the height field or an equation without height |
 | This equation needs the environmental stress E | enter E for your site |
 | The wood density field has the value … | the field must be in g/cm³, not kg/m³ |

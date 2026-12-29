@@ -7,7 +7,8 @@ import unittest
 import numpy as np
 
 from tests import env
-from qgis.core import NULL, QgsCoordinateReferenceSystem, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorLayer
+from qgis.core import (NULL, QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRasterLayer,
+                       QgsRectangle, QgsVectorLayer)
 from qgis.gui import QgsGui, QgsMapCanvas
 from qgis.PyQt.QtCore import QSize
 
@@ -374,6 +375,17 @@ class Processing(Bed):
         self.use("processing_run", algorithm="forestry:treevolume",
                  parameters={"INPUT": "trees", "DBH": "dbh", "HEIGHT": "dbh", "FORM": 0.5})
         self.assertIn("differs from the one used before", self.seen[0])
+
+    def test_a_method_is_confirmed_before_it_is_first_used(self):
+        registry = QgsApplication.processingRegistry()
+        for name, (_, parameters, _) in methods.METHODS.items():
+            algorithm = registry.algorithmById(name)
+            self.assertEqual([p for p in parameters if not algorithm.parameterDefinition(p)], [], name)
+            found = methods.method(algorithm, {})  # defaults only: still not a choice of the user
+            self.assertIn("Confirm", "".join(methods.notes(found, None)), name)
+            self.assertEqual(methods.notes(found, found), [], name)
+        self.assertLessEqual({"forestry:sampleplots", "forestry:slopeclasses", "forestry:erosionrisk",
+                              "forestry:treedetection"}, set(methods.METHODS))
 
     def test_search_and_info(self):
         found = self.use("processing_search", None, query="buffer")

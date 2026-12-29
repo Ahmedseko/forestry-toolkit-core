@@ -1,8 +1,8 @@
 {
   "id": "forestry-toolkit",
   "name": "Forestry Toolkit",
-  "version": "0.1.0",
-  "description": "Forestry tools on this computer: draft narrow tracks from an orthophoto. Experimental.",
+  "version": "0.2.0",
+  "description": "Forestry tools on this computer: plantation rows and gaps, draft narrow tracks. Experimental.",
   "author": "Ahmed Seko",
   "homepage": "https://github.com/Ahmedseko/forestry-toolkit-core",
   "license": "GPL-3.0-or-later",
@@ -22,6 +22,18 @@
           "extensions": ["tif", "tiff"] },
         { "name": "contrast", "label": "Smallest contrast of a thin line", "kind": "number", "default": 10 }
       ]
+    },
+    {
+      "id": "plantation-rows",
+      "name": "Plantation Rows and Gaps",
+      "summary": "Planting rows and empty positions from one point per tree.",
+      "toolbox": "Forestry Toolkit",
+      "params": [
+        { "name": "trees", "label": "Tree positions", "kind": "pointLayer", "required": true },
+        { "name": "azimuth", "label": "Row direction (degrees from north, optional)", "kind": "number" },
+        { "name": "max_gap", "label": "Largest gap in a row (trees)", "kind": "number", "default": 2 },
+        { "name": "min_trees", "label": "Shortest row (trees)", "kind": "number", "default": 3 }
+      ]
     }
   ],
   "i18n": {
@@ -29,7 +41,13 @@
       "Extract Narrow Tracks": "Ekstrak Jalur Sempit",
       "Draft centre lines of narrow unpaved tracks in an RGB orthophoto.": "Draf garis tengah jalur tanah sempit pada ortofoto RGB.",
       "RGB orthophoto (GeoTIFF)": "Ortofoto RGB (GeoTIFF)",
-      "Smallest contrast of a thin line": "Kontras minimum garis tipis"
+      "Smallest contrast of a thin line": "Kontras minimum garis tipis",
+      "Plantation Rows and Gaps": "Baris Tanaman dan Titik Kosong",
+      "Planting rows and empty positions from one point per tree.": "Baris tanam dan posisi kosong dari satu titik per pohon.",
+      "Tree positions": "Posisi pohon",
+      "Row direction (degrees from north, optional)": "Arah baris (derajat dari utara, opsional)",
+      "Largest gap in a row (trees)": "Celah terbesar dalam baris (pohon)",
+      "Shortest row (trees)": "Baris terpendek (pohon)"
     }
   }
 }
