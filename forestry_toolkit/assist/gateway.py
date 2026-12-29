@@ -198,7 +198,8 @@ class Gateway(QObject):
                 tier = self.main(used.tier_of, arguments, cancelled=call.cancelled)
             mode = self.main(policy.mode, tier, cancelled=call.cancelled)
             if mode == "deny":
-                raise Refused(f"'{name}' is switched off by the user's settings (permission '{tier}').")
+                raise Refused(f"'{name}' is switched off by the user's settings (permission '{tier}'). Only the user can "
+                              "change that: MCP tab, Permissions.")
             shares = name not in CATALOG
             if shares and self.main(policy.mode, "data", cancelled=call.cancelled) == "deny":
                 raise Refused("Sharing project information is switched off in the user's settings.")

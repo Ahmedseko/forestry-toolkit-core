@@ -25,7 +25,8 @@ from .core.common import Cancelled
 _REASONS = {
     401: "refused access. Check your API key",
     403: "refused access. Check your API key and what it is allowed to do",
-    404: "has nothing at this address. Check the address, or look for a newer version of the plugin",
+    404: "has nothing at this address. Check the address and the name of what you ask for (for the assistant: the "
+         "model), or look for a newer version of the plugin",
     429: "received too many requests. Wait some minutes and try again",
 }
 
@@ -97,7 +98,13 @@ def _send(url, data, headers, feedback, timeout_s):
 
 def _quote(answer, url, headers):
     """The first words of the server's own explanation, as an extra sentence."""
-    text = re.sub(r"(?is)<(script|style|head)\b.*?</\1>|<[^>]+>", " ", answer.decode("utf-8", "replace"))
+    text = answer.decode("utf-8", "replace")
+    try:  # APIs explain in {"error": {"message": ...}}; Gemini puts that in a list
+        data = json.loads(text)
+        text = (data[0] if isinstance(data, list) else data)["error"]["message"] + ""
+    except (ValueError, KeyError, IndexError, TypeError):
+        pass
+    text = re.sub(r"(?is)<(script|style|head)\b.*?</\1>|<[^>]+>", " ", text)
     text = " ".join(_hide(text, url, headers).split())
     return f' The server says: "{text[:300]}"' if text else ""
 

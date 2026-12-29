@@ -272,7 +272,7 @@ def algorithm_parameters(algorithm, given, *, preview=False):
     for name, parameter in known.items():
         value = given.get(name)
         if parameter.type() in OUTPUTS:
-            if value in (None, "", "TEMPORARY_OUTPUT", "memory:"):
+            if value in (None, "", "TEMPORARY_OUTPUT") or str(value).startswith("memory:"):
                 if name in given or parameter.createByDefault():
                     out[name] = "TEMPORARY_OUTPUT"
             else:

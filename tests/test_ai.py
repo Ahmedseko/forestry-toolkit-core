@@ -187,6 +187,23 @@ class Compatible(Bed):
         self.assertEqual(self.said[-1], ("assistant", "Now it works."))
         self.assertEqual([m["role"] for m in self.fake.requests[1][2]["messages"]], ["system", "user"])
 
+    def test_the_reason_of_the_service_is_shown_without_its_json(self):
+        self.fake.replies = [(404, [{"error": {"code": 404, "message": "models/x is not found"}}])]
+        self.ask("Hi")
+        self.assertIn('The server says: "models/x is not found"', self.said[-1][1])
+
+    def test_a_refused_analysis_names_the_algorithm_and_where_to_allow_it(self):
+        policy.set_setting("read_only", True)
+        try:
+            self.fake.replies = [openai(calls=[call("c1", "processing_run", '{"algorithm": "native:buffer", "parameters": {}}')]),
+                                 openai("No.")]
+            self.ask("Buffer the trees")
+            line = next(text for kind, text in self.said if kind == "tool")
+            self.assertIn("(native:buffer)", line)
+            self.assertIn("MCP tab", line)
+        finally:
+            policy.set_setting("read_only", False)
+
     def test_strange_answers_do_not_break_the_session(self):
         for reply in ({"hello": 1}, {"choices": []}, {"choices": [{"message": None}]}, []):
             with self.subTest(str(reply)):

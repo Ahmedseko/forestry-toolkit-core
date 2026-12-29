@@ -155,6 +155,8 @@ class Algorithms(unittest.TestCase):
         self.assertEqual(good["INPUT"], self.layer)
         self.assertEqual(Path(good["OUTPUT"]).parent, policy.output_dir())
         self.assertEqual(policy.algorithm_parameters(buffer, {"INPUT": self.layer.id()})["OUTPUT"], "TEMPORARY_OUTPUT")
+        named = {"INPUT": self.layer.id(), "OUTPUT": "memory:trees_volume"}  # models like to name a memory layer
+        self.assertEqual(policy.algorithm_parameters(buffer, named)["OUTPUT"], "TEMPORARY_OUTPUT")
         for given in ({"INPUT": "C:/Windows/win.ini"}, {"INPUT": "postgres://host/db"}, {"INPUT": "plots", "NOPE": 1},
                       {"INPUT": "plots", "OUTPUT": "C:/x.gpkg"}, {"INPUT": "plots", "OUTPUT": "postgis:table"},
                       {"INPUT": "plots", "DISTANCE": {"type": "expression", "expression": "env('PATH')"}},
