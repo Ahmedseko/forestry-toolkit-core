@@ -1,7 +1,8 @@
 # Forestry Toolkit for RustGIS
 
-Experimental. Two tools that run on your computer and need no QGIS:
+Experimental. Three tools that run on your computer and need no QGIS:
 
+* **Count Trees and Palms** puts one point on every crown in an RGB orthophoto.
 * **Plantation Rows and Gaps** reads one point per tree and draws the planting rows and the empty positions in them.
 * **Extract Narrow Tracks** draws draft centre lines of narrow unpaved tracks (about 3 to 8 m) from an RGB
   orthophoto.
@@ -21,9 +22,26 @@ reads the point layer or the GeoTIFF you choose, returns layers, writes no file 
 From the command line:
 
 ```powershell
-rustgis-cli plugins install forestry-toolkit-0.2.0.rgplugin
+rustgis-cli plugins install forestry-toolkit-0.3.0.rgplugin
 rustgis-cli run --cmd 'gp.run={"tool":"plugin:forestry-toolkit/narrow-tracks","params":{"image":"C:/path/ortho.tif"}}'
 ```
+
+## Count Trees and Palms
+
+**Analyze > Tools > Forestry Toolkit > Count Trees and Palms**
+
+| Field | Meaning |
+| --- | --- |
+| RGB orthophoto (GeoTIFF) | a north-up GeoTIFF with a coordinate reference system; bands 1 to 3 are red, green, blue |
+| Type of stand | natural forest, or oil palm and other regular plantation |
+| Typical crown diameter | metres; empty uses 10 (forest) or 6.5 (palm). Measure a few crowns first: it matters most |
+| Smaller crowns | a second diameter, for young and old trees together |
+| Minimum greenness, peak strength | empty uses the values of the stand type |
+
+The layer *Trees* has `tree_id`, `crown_r_m`, `score` and `method`, as the QGIS tool; it can go straight into
+*Plantation Rows and Gaps*. It is a draft count: grass and shrubs can look like trees, and grey or yellow crowns are
+missed. Its accuracy depends on the image and has to be checked against your own reference trees. Not ported: areas to
+skip, skipping blurred parts, ONNX models and canopy height models.
 
 ## Plantation Rows and Gaps
 

@@ -18,7 +18,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from osgeo import gdal  # noqa: E402
 
-from forestry_toolkit.core import landscape, trees  # noqa: E402
+from forestry_toolkit.core import crowns as detector, landscape, trees  # noqa: E402
 
 gdal.UseExceptions()
 CURRENT = landscape.textured
@@ -70,7 +70,7 @@ def evaluate(folder, names):
         if d.RasterCount < 3 or not len(crowns):
             continue
         for version, textured in (("0.1.1", lambda r, g, b, px: np.ones(r.shape, bool)), ("candidate", CURRENT)):
-            trees.textured = landscape.textured = textured
+            detector.textured = landscape.textured = textured
             for diameter in (10.0, 5.0):
                 found = trees.detect_rgb(image, diameter, profile["exg"], profile["strength"], profile["density"])
                 cols, rows = (found["x"] - gt[0]) / gt[1], (found["y"] - gt[3]) / gt[5]
@@ -83,7 +83,7 @@ def evaluate(folder, names):
             truth &= cover != landscape.NO_DATA
             total.setdefault(("gaps (area)", version), np.zeros(3))
             total["gaps (area)", version] += ((found & truth).sum(), found.sum(), truth.sum())
-    trees.textured = landscape.textured = CURRENT
+    detector.textured = landscape.textured = CURRENT
     return total
 
 

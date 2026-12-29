@@ -30,11 +30,20 @@ rely on a result.
 | --- | --- |
 | QGIS | Available in this repository (0.1.1, experimental) |
 | ArcGIS Pro | Available in its own repository: [Ahmedseko/forestry-toolkit](https://github.com/Ahmedseko/forestry-toolkit) |
-| GeoLibre | Experimental, biomass and carbon of trees, not published (`hosts/geolibre/`) |
-| RustGIS | Experimental, narrow tracks and plantation rows, not published (`hosts/rustgis/`) |
+| GeoLibre | Experimental, tree biomass and carbon, tree and log volume, not published (`hosts/geolibre/`) |
+| RustGIS | Experimental, tree and palm counting, plantation rows, narrow tracks, not published (`hosts/rustgis/`) |
 
-The 71 algorithms and the AI tools described below are the QGIS plugin. The GeoLibre and RustGIS plugins have only the
-tools named in their rows.
+The 71 algorithms and the AI tools described below are the QGIS plugin. The other two plugins have only these:
+
+| Tool | QGIS | RustGIS | GeoLibre |
+| --- | --- | --- | --- |
+| Detect and count trees in an RGB orthophoto | yes | yes | no |
+| Plantation rows and gaps | yes | yes, without planting blocks and weaker detections | no |
+| Narrow track extraction | yes, part of road extraction | yes | no |
+| Tree biomass and carbon (DBH or volume) | yes | no | yes, without per-area carbon and your own equation |
+| Tree volume and basal area | yes | no | yes |
+| Log volume | yes | no | yes |
+| AI Assistant and MCP | yes | no | no |
 
 ## Features
 

@@ -1,4 +1,4 @@
-"""The GeoLibre plugin (hosts/geolibre) is a JavaScript copy of core/biomass.py: these tests keep the two equal."""
+"""The GeoLibre plugin (hosts/geolibre) is a JavaScript copy of core/biomass.py and volume.py: kept equal here."""
 import hashlib
 import json
 import shutil
@@ -9,7 +9,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from forestry_toolkit.core import biomass
+from forestry_toolkit.core import biomass, volume as volumes
 
 ROOT = Path(__file__).resolve().parent.parent
 HOST = ROOT / "hosts" / "geolibre"
@@ -137,20 +137,72 @@ class Parity(unittest.TestCase):
           panel.render(page);
           const form = page.children[0];
           const controls = form.children.filter((c) => c.children?.length).map((label) => label.children[0]);
-          const [, equation, dbh, , volume] = controls;
+          const [tool, , equation, dbh, , volume] = controls;
           const press = () => { form.on.submit({preventDefault() {}}); return form.children.at(-1).textContent; };
           const fromDbh = press();
           equation.value = "volume"; equation.on.change(); volume.value = "vol";
           const fromVolume = press();
-          return {fromDbh, fromVolume, hidden: dbh.parentElement.style.display,
+          const hidden = dbh.parentElement.style.display;
+          tool.value = "tree"; tool.on.change();
+          const fromTrees = press();
+          tool.value = "log"; tool.on.change();
+          const noLogs = press();
+          return {fromDbh, fromVolume, hidden, fromTrees, noLogs, shown: dbh.parentElement.style.display,
             made: added.map((c) => c.features[0].properties.bio_method)};
         })()"""
         out = javascript(script, trees({"dbh_cm": 20, "height_m": 15, "vol": 0.3}))["ok"]
-        self.assertEqual(out["made"], [biomass.EQUATIONS[0].title, "volume x density x BEF 1.74"])
+        self.assertEqual(out["made"], [biomass.EQUATIONS[0].title, "volume x density x BEF 1.74", None])
         self.assertIn("Outside the sizes", out["fromDbh"])
         self.assertIn("Above-ground", out["fromVolume"])
         self.assertNotIn("Outside", out["fromVolume"])
-        self.assertEqual(out["hidden"], "none")
+        self.assertEqual((out["hidden"], out["shown"]), ("none", "none"))
+        self.assertIn("Basal area", out["fromTrees"])
+        self.assertIn("length field", out["noLogs"])
+
+    def test_tree_volume_is_the_one_of_the_core(self):
+        data = trees({"dbh_cm": "30,5", "height_m": 21}, {"dbh_cm": 55, "height_m": 8}, {"dbh_cm": 20}, {})
+        for chosen, given, method in (
+                ({"local": False, "form": 0.7}, {"form": 0.7}, "form factor 0.7"),
+                ({"local": True, "a": 0.00012, "b": 2.3, "c": 0.8}, {"a": 0.00012, "b": 2.3, "c": 0.8},
+                 "0.00012 x D^2.3 x H^0.8")):
+            with self.subTest(method):
+                out = javascript("plugin.treeVolume(data.features, data.options)", {
+                    "features": data, "options": {"dbh": "dbh_cm", "height": "height_m", **chosen}})["ok"]
+                rows = [f["properties"] for f in out["collection"]["features"]]
+                for row, (d, h) in zip(rows, ((30.5, 21), (55, 8))):
+                    self.assertEqual((row["ba_m2"], row["vol_est_m3"], row["vol_method"]),
+                                     (round(volumes.basal_area(d), 6), round(volumes.tree_volume(d, h, **given), 6),
+                                      method))
+                self.assertEqual((out["count"], out["missing"]), (2, 2))
+                self.assertEqual((rows[2]["ba_m2"], rows[2]["vol_est_m3"]), (round(volumes.basal_area(20), 6), None))
+        without = javascript("plugin.treeVolume(data.features, data.options)", {
+            "features": trees({"dbh_cm": 20}), "options": {"dbh": "dbh_cm", "height": "", "local": True, "a": 0.0002,
+                                                           "b": 2.4, "c": 0}})["ok"]
+        self.assertEqual(without["collection"]["features"][0]["properties"]["vol_est_m3"],
+                         round(volumes.tree_volume(20, None, a=0.0002, b=2.4, c=0), 6))
+
+    def test_log_volume_is_the_one_of_the_core(self):
+        data = trees({"length_m": "4,2", "d1_cm": 60, "dm_cm": 52, "d2_cm": 45}, {"length_m": 4})
+        fields = {"length": "length_m", "d1": "d1_cm", "dm": "dm_cm", "d2": "d2_cm"}
+        for formula in ("smalian", "huber", "newton", "brereton"):
+            with self.subTest(formula):
+                out = javascript("plugin.logVolume(data.features, data.options)",
+                                 {"features": data, "options": {"formula": formula, **fields}})["ok"]
+                first, second = [f["properties"] for f in out["collection"]["features"]]
+                self.assertEqual((first["log_vol_m3"], first["log_method"]),
+                                 (round(volumes.log_volume(formula, 4.2, 60, 45, 52), 6), formula))
+                self.assertEqual((second["log_vol_m3"], out["count"], out["missing"]), (None, 1, 1))
+
+    def test_wrong_volume_input_is_refused(self):
+        one = trees({"dbh_cm": 20, "height_m": 10})
+        tree = {"dbh": "dbh_cm", "height": "height_m", "local": False, "form": 0.7, "a": None, "b": 2, "c": 1}
+        for call, chosen, word in (("treeVolume", {**tree, "dbh": ""}, "DBH"), ("treeVolume", {**tree, "form": 7}, "0.1"),
+                                   ("treeVolume", {**tree, "local": True}, "coefficient a"),
+                                   ("treeVolume", {**tree, "height": ""}, "height"),
+                                   ("logVolume", {"formula": "huber", "length": "height_m", "dm": ""}, "middle")):
+            with self.subTest(word):
+                answer = javascript(f"plugin.{call}(data.features, data.options)", {"features": one, "options": chosen})
+                self.assertIn(word, answer.get("error", ""))
 
     def test_the_manifest_matches_the_module_which_imports_nothing(self):
         manifest = json.loads((HOST / "plugin.json").read_text(encoding="utf-8"))
@@ -163,7 +215,10 @@ class Parity(unittest.TestCase):
     def test_every_text_has_the_indonesian_of_the_repository(self):
         texts = javascript("({english: plugin.TEXTS, equations: plugin.EQUATIONS.map(q => q.title),"
                            " indonesian: plugin.INDONESIAN})")["ok"]
-        known = json.loads((ROOT / "forestry_toolkit" / "i18n" / "id" / "biomass.json").read_text(encoding="utf-8"))
+        folder = ROOT / "forestry_toolkit" / "i18n" / "id"
+        known = {}
+        for name in ("inventory.json", "biomass.json"):  # biomass wins where both translate a text
+            known.update(json.loads((folder / name).read_text(encoding="utf-8")))
         for text in [*texts["english"].values(), *texts["equations"]]:
             self.assertIn(text, texts["indonesian"])
             if text in known:

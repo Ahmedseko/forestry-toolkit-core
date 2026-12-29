@@ -13,25 +13,25 @@ sys.path.insert(0, str(HERE if (HERE / "forestry_toolkit").is_dir() else HERE.pa
 SHORTEST_M = 30.0  # the default of the QGIS tool
 WORKING_M = 1.0  # the pixel size the ridge widths were chosen at; finer images are averaged to it
 BANDS = (1, 2, 3)
+STANDS = ("Natural forest", "Oil palm or other regular plantation")  # as the QGIS tool
 
 
 def say(message):
     print(json.dumps(message), flush=True)
 
 
-def track_mask(src, contrast):
+def rgb_reader(src, working_m):
     """
-    (mask, grid, metres): thin lines on a grid of about 1 m pixels.
+    (width, height, grid, metres, read) of an RGB image on pixels of about working_m metres; finer ones are averaged.
 
     grid is (west, north, pixel width, pixel height) in map units, the last negative for north up; metres the size of
-    a pixel on the ground, (width, height).
+    a pixel on the ground, (width, height). read(tile) gives (rgb, valid) of a padded window, rgb on a 0-255 scale.
     """
     import numpy as np
     from rasterio.enums import ColorInterp, MaskFlags, Resampling
     from rasterio.windows import Window
 
-    from forestry_toolkit.core import ridge
-    from forestry_toolkit.core.common import metres_per_degree, not_collar, value_scale, windows
+    from forestry_toolkit.core.common import metres_per_degree, not_collar, value_scale
 
     gt = src.transform
     if src.count < 3:
@@ -45,12 +45,11 @@ def track_mask(src, contrast):
     else:
         mx = my = src.crs.linear_units_factor[1]
     width, height, fx, fy = src.width, src.height, 1.0, 1.0
-    if WORKING_M > abs(gt.a) * mx * 1.01:
-        # Pixels of exactly 1 m from the top left corner, as GDAL makes them for the QGIS tool. GDAL rounds the size;
-        # rounding down keeps every pixel inside the image, at the cost of up to 1 m at two edges.
-        fx, fy = min(WORKING_M / (abs(gt.a) * mx), src.width), min(WORKING_M / (abs(gt.e) * my), src.height)
+    if working_m > abs(gt.a) * mx * 1.01:
+        # Pixels of exactly this size from the top left corner, as GDAL makes them for the QGIS tools. GDAL rounds the
+        # size; rounding down keeps every pixel inside the image, at the cost of up to one pixel at two edges.
+        fx, fy = min(working_m / (abs(gt.a) * mx), src.width), min(working_m / (abs(gt.e) * my), src.height)
         width, height = max(1, int(src.width / fx + 1e-6)), max(1, int(src.height / fy + 1e-6))
-    px_m, py_m = abs(gt.a) * fx * mx, abs(gt.e) * fy * my
 
     scale = 1.0
     if src.dtypes[0] != "uint8":
@@ -61,10 +60,7 @@ def track_mask(src, contrast):
     flags = [src.mask_flag_enums[b - 1] for b in BANDS]
     has_mask = bool(alpha) or any(f != [MaskFlags.all_valid] for f in flags)
 
-    out = np.zeros((height, width), bool)
-    tiles = windows(width, height, ridge.TILE, ridge.margin(px_m))
-    for n, tile in enumerate(tiles):
-        say({"progress": f"Looking for thin lines {100 * n // len(tiles)} %"})
+    def read(tile):
         window = Window(tile.rx * fx, tile.ry * fy, tile.rw * fx, tile.rh * fy)
         shape = (tile.rh, tile.rw)
         rgb = src.read(BANDS, window=window, out_shape=(3, *shape), resampling=Resampling.average).astype(np.float32)
@@ -76,28 +72,52 @@ def track_mask(src, contrast):
         rgb *= scale
         if not has_mask:
             valid &= not_collar(rgb)
+        return rgb, valid
+
+    grid = (gt.c, gt.f, gt.a * fx, gt.e * fy)
+    return width, height, grid, (abs(gt.a) * fx * mx, abs(gt.e) * fy * my), read
+
+
+def geotiff(params):
+    """The chosen image, opened. A local GeoTIFF only: GDAL would also follow web addresses and virtual rasters."""
+    import rasterio
+
+    image = Path(params["image"])
+    if not image.is_file():
+        raise ValueError(f"No such file: {image}")
+    return rasterio.open(image, driver="GTiff")
+
+
+def track_mask(src, contrast):
+    """(mask, grid, metres): thin lines on a grid of about 1 m pixels; grid and metres as rgb_reader gives them."""
+    import numpy as np
+
+    from forestry_toolkit.core import ridge
+    from forestry_toolkit.core.common import windows
+
+    width, height, grid, (px_m, py_m), read = rgb_reader(src, WORKING_M)
+    out = np.zeros((height, width), bool)
+    tiles = windows(width, height, ridge.TILE, ridge.margin(px_m))
+    for n, tile in enumerate(tiles):
+        say({"progress": f"Looking for thin lines {100 * n // len(tiles)} %"})
+        rgb, valid = read(tile)
         if not valid.any():
             continue
         line = ridge.lines(*rgb, valid, px_m, contrast)
         top, left = tile.y - tile.ry, tile.x - tile.rx
         out[tile.y:tile.y + tile.h, tile.x:tile.x + tile.w] = line[top:top + tile.h, left:left + tile.w]
-    return out, (gt.c, gt.f, gt.a * fx, gt.e * fy), (px_m, py_m)
+    return out, grid, (px_m, py_m)
 
 
 def narrow_tracks(params):
     """Thin lines less green than their surroundings, as longitude and latitude."""
     import numpy as np
-    import rasterio
     from rasterio.warp import transform
 
     from forestry_toolkit.core import ridge
     from forestry_toolkit.core.skeleton import centre_lines, smooth
 
-    image = Path(params["image"])
-    # A local GeoTIFF only: GDAL would also follow web addresses and virtual rasters, beyond the "files" permission.
-    if not image.is_file():
-        raise ValueError(f"No such file: {image}")
-    with rasterio.open(image, driver="GTiff") as src:
+    with geotiff(params) as src:
         mask, (west, north, step_x, step_y), (px_m, py_m) = track_mask(
             src, float(params.get("contrast") or ridge.RIDGE_CONTRAST))
         cell = abs(step_x)
@@ -127,6 +147,45 @@ def _number(params, name, default, low, high):
     if not low <= value <= high:
         raise ValueError(f"{name.replace('_', ' ').capitalize()} must be from {low} to {high}.")
     return value
+
+
+def count_trees(params):
+    """Tree and palm crowns in an RGB orthophoto: the calculation of the QGIS tool treedetection."""
+    from rasterio.warp import transform
+
+    from forestry_toolkit.core import crowns
+    from forestry_toolkit.core.common import windows
+
+    stand = params.get("stand") or STANDS[0]
+    if stand not in STANDS:
+        raise ValueError(f"Type of stand must be one of: {', '.join(STANDS)}.")
+    profile = crowns.PROFILES[("forest", "palm")[STANDS.index(stand)]]
+    diameter = _number(params, "diameter", profile["diameter"], 0.3, 60)
+    small = _number(params, "small", 0.0, 0, 60)
+    exg = _number(params, "exg", profile["exg"], 0, 255)
+    strength = _number(params, "strength", profile["strength"], 0, 255)
+    sizes, working_m = crowns.working_sizes(diameter, small)
+    with geotiff(params) as src:
+        width, height, (west, north, step_x, step_y), (px_m, _), read = rgb_reader(src, working_m)
+        tiles = windows(width, height, 1024, crowns.margin(sizes, px_m))
+        parts = []
+        for n, tile in enumerate(tiles):
+            say({"progress": f"Looking for crowns {100 * n // len(tiles)} %"})
+            rgb, valid = read(tile)
+            parts += crowns.tile_peaks(*rgb, valid, tile, width, height, px_m, sizes, diameter, exg, strength,
+                                       profile["density"])
+        col, row, score, size = crowns.merge(parts, px_m)
+        lon, lat = [], []
+        if len(col):
+            lon, lat = transform(src.crs, "EPSG:4326", (west + (col + 0.5) * step_x).tolist(),
+                                 (north + (row + 0.5) * step_y).tolist())
+    features = [{"type": "Feature",
+                 "properties": {"tree_id": n, "crown_r_m": round(float(d) / 2, 2), "score": round(float(v), 3),
+                                "method": "exg"},
+                 "geometry": {"type": "Point", "coordinates": [round(x, 7), round(y, 7)]}}
+                for n, (x, y, d, v) in enumerate(zip(lon, lat, size, score), 1)]
+    return {"layers": [{"name": "Trees", "geojson": {"type": "FeatureCollection", "features": features}}],
+            "messages": [f"Trees found: {len(features)}. A draft count: check it against the image before you use it."]}
 
 
 def plantation_rows(params, layers):
@@ -189,6 +248,7 @@ def plantation_rows(params, layers):
 
 
 TOOLS = {"narrow-tracks": lambda request: narrow_tracks(request["params"]),
+         "count-trees": lambda request: count_trees(request["params"]),
          "plantation-rows": lambda request: plantation_rows(request["params"], request.get("layers") or {})}
 
 

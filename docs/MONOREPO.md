@@ -147,7 +147,7 @@ panel filled the fields, and the new layer and the totals (43.292 t, 90.274 t CO
 version 0.1.0; the volume method of 0.2.0 was checked in the same app the same day ([testing](TESTING.md)).
 
 ```powershell
-python scripts/package_geolibre.py   # dist/forestry-toolkit-geolibre-0.2.0.zip
+python scripts/package_geolibre.py   # dist/forestry-toolkit-geolibre-0.3.0.zip
 ```
 
 Then install it from **Plugins > Manage plugins**, or copy it to
@@ -178,9 +178,10 @@ Suggested order, by little new code and no new dependency:
 
 1. Done (29 December 2026): plantation rows on RustGIS, from `core/plantation.py` unchanged. In RustGIS 0.13.0
    (`rustgis-cli`) a made-up stand of 93 trees gave the same rows, gaps and summary as the QGIS tool.
-2. Young tree and palm counting (`trees`): first split reading from detecting; keep the palm limits in
-   `KNOWN_LIMITATIONS.md` with it.
-3. Coordinate conversion and biomass for RustGIS, if users there ask for them.
+2. Done (29 December 2026): tree and palm counting on RustGIS. The detector moved to `core/crowns.py` (numpy and scipy),
+   read by GDAL in QGIS and by rasterio in RustGIS. `core/volume.py` (standard library) holds the volume formulas that
+   GeoLibre copies.
+3. Coordinate conversion, biomass and volume for RustGIS, or the stand table for GeoLibre, if users ask for them.
 
 ## Licences
 

@@ -202,6 +202,18 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Every test dependency goes into an isolated environment (maintainer's rule, 29 December 2026).
 * Not merged, not released, nothing uploaded.
 
+### Hosts stage, 29 December 2026 (after the push of `12e7900`)
+
+* `dbd76c2` and `12e7900` pushed with the maintainer's approval; CI and CodeQL green on develop. CodeQL now also runs on
+  develop and scans JavaScript.
+* RustGIS 0.3.0 counts trees and palms; GeoLibre 0.3.0 has tree and log volume. Feature matrix in README, checks in
+  TESTING.md. `core/crowns.py` and `core/volume.py` are new; `hosts/geolibre/index.mjs` copies `volume.py` too.
+* Open CodeQL alert `py/overly-large-range`, `core/missions.py`: the character class removes what XML forbids, on
+  purpose. Not dismissed (the maintainer decides).
+* Seen once on QGIS 4.4.0: `test_every_failure_is_readable_and_hides_the_key` (401) failed with "QNetworkReply has been
+  deleted" in `net._send`; passed on the next runs. Not reproduced, not fixed.
+* Waiting for the maintainer: the IPCC 2019 PDF; approval to push the commits of this stage.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

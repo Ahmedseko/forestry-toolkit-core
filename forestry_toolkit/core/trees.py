@@ -1,75 +1,17 @@
 """
 Tree detection and crown measurement.
 
-The RGB detector is the ExG matched filter of LandTree Analyzer (same author), with three changes: tiles are padded
-on every side (the original lost trees in a strip at each block seam), points sit on pixel centres, and the image is
-read at a tenth of the crown radius, which is all the detail a filter of that width can use.
+The RGB detector itself is in crowns.py. The image is read at a tenth of the crown radius, which is all the detail a
+filter of that width can use.
 """
 import numpy as np
 from scipy import ndimage
 
+from . import crowns
 from .common import Feedback, match_points, step
+from .crowns import PROFILES, suppress  # noqa: F401 - used by callers
 from .geoai import RgbModel, check_rgb
 from .raster import Raster, Tile, read_rgb, rgb_scale, textured
-
-# Heuristic filter width and minimum spacing as a share of the crown diameter.
-# Check the defaults on local ground truth before using the counts.
-SIGMA_SHARE = 0.13
-SPACING_SHARE = 0.55
-CENTRE_SHARE = 0.18  # width of the window that moves a point to the middle of its crown
-
-# Thresholds are on the 0-255 ExG scale (2G - R - B). diameter: typical crown diameter in metres.
-PROFILES = {
-    "forest": {"diameter": 10.0, "exg": 18.0, "strength": 10.0, "density": 0.6},
-    "palm": {"diameter": 6.5, "exg": 10.0, "strength": 30.0, "density": 0.0},
-}
-
-
-def suppress(x, y, radius, priority):
-    """Indices to keep: highest priority first, each kept point removes the others within its own radius."""
-    from scipy.spatial import cKDTree
-    order = np.argsort(-np.asarray(priority, float), kind="stable")
-    if not len(order):
-        return order
-    points = np.column_stack([x, y])
-    index, radii = cKDTree(points), np.broadcast_to(radius, len(points))
-    keep, gone = [], np.zeros(len(points), bool)
-    for i in order:
-        if not gone[i]:
-            keep.append(i)
-            gone[index.query_ball_point(points[i], radii[i])] = True
-    return np.sort(np.array(keep, int))
-
-
-def _inside(valid, tile, raster, distance):
-    """Cells farther than distance pixels from missing data and from the outer edge of the raster."""
-    pad = ((int(tile.ry == 0), int(tile.ry + tile.rh == raster.height)),
-           (int(tile.rx == 0), int(tile.rx + tile.rw == raster.width)))
-    padded = np.pad(valid, pad)
-    if padded.all():
-        return np.ones_like(valid)
-    far = ndimage.distance_transform_edt(padded) > distance
-    return far[pad[0][0]:padded.shape[0] - pad[0][1], pad[1][0]:padded.shape[1] - pad[1][1]]
-
-
-def _peaks(signal, ok, radius, tile, cx, cy):
-    """Local maxima of signal inside the tile core, moved to the local centre of mass (cx, cy)."""
-    size = 2 * max(1, int(round(radius))) + 1
-    rows, cols = np.nonzero((signal == ndimage.maximum_filter(signal, size=size)) & ok)
-    core = ((rows >= tile.y - tile.ry) & (rows < tile.y - tile.ry + tile.h)
-            & (cols >= tile.x - tile.rx) & (cols < tile.x - tile.rx + tile.w))
-    rows, cols = rows[core], cols[core]
-    return cx[rows, cols] + tile.rx, cy[rows, cols] + tile.ry, signal[rows, cols]
-
-
-def _centre_of_mass(weight, sigma):
-    """Column and row of the Gaussian-weighted centre of mass around every cell."""
-    total = ndimage.gaussian_filter(weight, sigma)
-    cols, rows = np.arange(weight.shape[1], dtype=np.float32), np.arange(weight.shape[0], dtype=np.float32)[:, None]
-    cx = ndimage.gaussian_filter(weight * cols, sigma)
-    cy = ndimage.gaussian_filter(weight * rows, sigma)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return (np.where(total > 1e-6, cx / total, cols), np.where(total > 1e-6, cy / total, rows))
 
 
 def detect_rgb(path, diameter, exg, strength, density, small=0.0, bands=(1, 2, 3), sharp_only=False,
@@ -81,38 +23,20 @@ def detect_rgb(path, diameter, exg, strength, density, small=0.0, bands=(1, 2, 3
     Returns a dict of equal-length arrays: x, y (map units), radius (metres, half the diameter that was searched for,
     not a measurement) and score (smoothed ExG at the peak).
     """
-    sizes = sorted({d for d in (diameter, small) if d > 0}, reverse=True)
-    if not sizes:
-        raise ValueError("The crown diameter must be larger than zero.")
-    raster = Raster(path, gsd=min(sizes) * SIGMA_SHARE / 8)
+    sizes, gsd = crowns.working_sizes(diameter, small)
+    raster = Raster(path, gsd=gsd)
     scale = rgb_scale(raster, bands)
-    sigmas = [max(1.0, d * SIGMA_SHARE / raster.px_m) for d in sizes]
-    edge = max(0.75, diameter * SIGMA_SHARE / 4) / raster.px_m
-    tiles = raster.tiles(1024, int(4 * max(sigmas[0], sizes[0] * CENTRE_SHARE / raster.px_m)) + 2)
+    tiles = raster.tiles(1024, crowns.margin(sizes, raster.px_m))
     parts = []
     for n, tile in enumerate(tiles):
         step(feedback, n, len(tiles))
         r, g, b, valid = read_rgb(raster, tile, bands, scale)
-        if not valid.any():
-            continue
-        index = 2 * g - r - b
-        green = np.where(valid & (index > exg) & textured(r, g, b, raster.px_m), index, 0).astype(np.float32)
-        inside = _inside(valid, tile, raster, edge)
-        cx, cy = _centre_of_mass(green, max(sizes[-1] * CENTRE_SHARE / raster.px_m, 0.5))
-        for size, sigma in zip(sizes, sigmas):
-            signal = ndimage.gaussian_filter(green, sigma)
-            ok = inside & (signal > strength)
-            if density > 0:
-                ok &= ndimage.uniform_filter((green > 0).astype(np.float32), size=max(1, int(3 * sigma))) > density
-            col, row, score = _peaks(signal, ok, sigma, tile, cx, cy)
-            parts.append((col, row, score, np.full(len(col), size)))
-    if not parts:
-        parts = [(np.zeros(0),) * 4]
-    col, row, score, size = (np.concatenate(v) for v in zip(*parts))
-    # Large crowns first, so a small-scale peak inside a large crown is not counted as a second tree.
-    keep = suppress(col, row, size * SPACING_SHARE / raster.px_m, size * 1e6 + score)
+        parts += crowns.tile_peaks(r, g, b, valid, tile, raster.width, raster.height, raster.px_m, sizes, diameter,
+                                   exg, strength, density)
+    col, row, score, size = crowns.merge(parts, raster.px_m)
+    keep = np.arange(len(col))
     if sharp_only and len(keep):
-        keep = keep[_is_sharp(path, *raster.xy(col[keep], row[keep]), bands)]
+        keep = keep[_is_sharp(path, *raster.xy(col, row), bands)]
     x, y = raster.xy(col[keep], row[keep])
     feedback.setProgress(100)
     return {"x": x, "y": y, "radius": size[keep] / 2, "score": score[keep]}

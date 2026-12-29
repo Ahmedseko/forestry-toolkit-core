@@ -31,7 +31,7 @@ class Manifest(unittest.TestCase):
     def test_it_asks_only_for_the_file_permission_and_pins_its_packages(self):
         manifest = read_manifest()
         self.assertEqual((manifest["runtime"], manifest["permissions"]), ("process", ["files"]))
-        self.assertEqual([t["id"] for t in manifest["tools"]], ["narrow-tracks", "plantation-rows"])
+        self.assertEqual([t["id"] for t in manifest["tools"]], ["count-trees", "narrow-tracks", "plantation-rows"])
         self.assertEqual(manifest["run"], ["python", "main.py"])
         requirements = (HOST / manifest["python"]["requirements"]).read_text(encoding="utf-8").split("\n")
         for line in filter(lambda v: v and not v.startswith("#"), requirements):
@@ -111,6 +111,42 @@ class RustGis(unittest.TestCase):
                            f'<SourceFilename>{source}</SourceFilename></SimpleSource></VRTRasterBand></VRTDataset>')
         self.assertIn("error", ask(image=str(virtual)))
 
+    def test_crowns_are_counted_where_they_are(self):
+        from rasterio.warp import transform
+
+        spots = [(20 + 18 * i, 20 + 18 * j) for j in range(5) for i in range(8)]  # metres from the top left
+        answer = ask(tool="count-trees", image=self.crowns(spots), stand="Oil palm or other regular plantation")
+        self.assertIn("ok", answer, answer)
+        found = answer["ok"]["layers"][0]["geojson"]["features"]
+        self.assertEqual(len(found), len(spots))
+        self.assertEqual(found[0]["properties"]["crown_r_m"], 3.25)
+        lon, lat = zip(*[f["geometry"]["coordinates"] for f in found])
+        x, y = transform("EPSG:4326", "EPSG:32750", lon, lat)
+        for east, north in spots:
+            off = min((500000 + east - a) ** 2 + (9900000 - north - b) ** 2 for a, b in zip(x, y)) ** 0.5
+            self.assertLess(off, 0.3)  # float32 columns would be a metre off at this northing
+        nothing = ask(tool="count-trees", image=self.image([]), diameter=6.5, exg=60)
+        self.assertEqual(nothing["ok"]["layers"][0]["geojson"]["features"], [])
+        for params, words in (({"stand": "moon"}, "one of"), ({"diameter": 99}, "0.3 to 60")):
+            self.assertIn(words, ask(tool="count-trees", image=self.image([]), **params).get("error", ""))
+
+    def crowns(self, spots, px=0.25, size=(170, 110)):
+        """Bare ground with round green crowns of 6 m at the given places."""
+        import numpy as np
+        import rasterio
+
+        yy, xx = np.mgrid[0:round(size[1] / px), 0:round(size[0] / px)] * px
+        green = np.zeros(xx.shape, bool)
+        for x, y in spots:
+            green |= (xx - x) ** 2 + (yy - y) ** 2 <= 9
+        image = np.where(green, np.reshape((60, 120, 50), (3, 1, 1)), np.reshape((150, 130, 110), (3, 1, 1)))
+        image = image + np.random.default_rng(3).normal(0, 6, xx.shape)  # texture: smooth green counts as water
+        path = self.folder / "crowns.tif"
+        with rasterio.open(path, "w", driver="GTiff", width=xx.shape[1], height=xx.shape[0], count=3, dtype="uint8",
+                           crs="EPSG:32750", transform=rasterio.transform.from_origin(500000, 9900000, px, px)) as out:
+            out.write(np.clip(image, 1, 239).astype(np.uint8))
+        return str(path)
+
     def test_the_package_runs_on_its_own_and_is_the_same_every_time(self):
         def build():
             done = subprocess.run([sys.executable, str(ROOT / "scripts" / "package_rustgis.py"), str(self.folder)],
@@ -129,6 +165,8 @@ class RustGis(unittest.TestCase):
         self.assertFalse([n for n in names if "qgis" in n or n.endswith((".pyc", "raster.py"))], names)
         # -I and a folder outside the repository: nothing but the package and the installed libraries can be imported.
         self.check_track(ask(self.folder / "installed", image=self.image([(0, 60, 300, 63, GRAVEL)])), 117.0, -0.905)
+        counted = ask(self.folder / "installed", "count-trees", image=self.crowns([(40, 40), (80, 60)]))
+        self.assertIn("ok", counted, counted)
         rows = ask(self.folder / "installed", "plantation-rows", {"palms": PlantationRows().trees()}, trees="palms")
         self.assertEqual(len(rows["ok"]["layers"][0]["geojson"]["features"]), 8, rows)
 

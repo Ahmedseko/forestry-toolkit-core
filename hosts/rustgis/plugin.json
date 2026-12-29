@@ -1,8 +1,8 @@
 {
   "id": "forestry-toolkit",
   "name": "Forestry Toolkit",
-  "version": "0.2.0",
-  "description": "Forestry tools on this computer: plantation rows and gaps, draft narrow tracks. Experimental.",
+  "version": "0.3.0",
+  "description": "Forestry tools on this computer: tree and palm counting, plantation rows and gaps, draft narrow tracks. Experimental.",
   "author": "Ahmed Seko",
   "homepage": "https://github.com/Ahmedseko/forestry-toolkit-core",
   "license": "GPL-3.0-or-later",
@@ -12,6 +12,22 @@
   "minRustgisVersion": "0.13.0",
   "permissions": ["files"],
   "tools": [
+    {
+      "id": "count-trees",
+      "name": "Count Trees and Palms",
+      "summary": "One point per crown in an RGB orthophoto. A draft count to check.",
+      "toolbox": "Forestry Toolkit",
+      "params": [
+        { "name": "image", "label": "RGB orthophoto (GeoTIFF)", "kind": "file", "mode": "path", "required": true,
+          "extensions": ["tif", "tiff"] },
+        { "name": "stand", "label": "Type of stand", "kind": "choice",
+          "choices": ["Natural forest", "Oil palm or other regular plantation"], "default": "Natural forest" },
+        { "name": "diameter", "label": "Typical crown diameter (m, empty: 10 forest, 6.5 palm)", "kind": "number" },
+        { "name": "small", "label": "Also look for smaller crowns of this diameter (m)", "kind": "number" },
+        { "name": "exg", "label": "Minimum greenness (ExG, 0-255, optional)", "kind": "number" },
+        { "name": "strength", "label": "Minimum peak strength (optional)", "kind": "number" }
+      ]
+    },
     {
       "id": "narrow-tracks",
       "name": "Extract Narrow Tracks",
@@ -38,6 +54,15 @@
   ],
   "i18n": {
     "id": {
+      "Count Trees and Palms": "Hitung Pohon dan Sawit",
+      "One point per crown in an RGB orthophoto. A draft count to check.": "Satu titik per tajuk pada ortofoto RGB. Hitungan draf untuk diperiksa.",
+      "Type of stand": "Jenis tegakan",
+      "Natural forest": "Hutan alam",
+      "Oil palm or other regular plantation": "Kelapa sawit atau tanaman teratur lain",
+      "Typical crown diameter (m, empty: 10 forest, 6.5 palm)": "Diameter tajuk umum (m, kosong: 10 hutan, 6,5 sawit)",
+      "Also look for smaller crowns of this diameter (m)": "Cari juga tajuk lebih kecil berdiameter (m)",
+      "Minimum greenness (ExG, 0-255, optional)": "Kehijauan minimum (ExG, 0-255, opsional)",
+      "Minimum peak strength (optional)": "Kekuatan puncak minimum (opsional)",
       "Extract Narrow Tracks": "Ekstrak Jalur Sempit",
       "Draft centre lines of narrow unpaved tracks in an RGB orthophoto.": "Draf garis tengah jalur tanah sempit pada ortofoto RGB.",
       "RGB orthophoto (GeoTIFF)": "Ortofoto RGB (GeoTIFF)",

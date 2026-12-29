@@ -279,6 +279,27 @@ real AI service.
 
 With this change 530 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows (19 skipped in each); flake8 was clean.
 
+## Tree counting in RustGIS and volume tools in GeoLibre, 29 December 2026
+
+The detector of `treedetection` now lives in `core/crowns.py`, used by QGIS and RustGIS.
+
+| Checked | Result |
+| --- | --- |
+| A public CC BY 4.0 oil palm crop (1000 x 1000 pixels of 0.075 m), palm settings | QGIS 89 trees, RustGIS 88; 87 positions equal within 2 cm |
+| RustGIS 0.13.0 desktop and command line, plugin 0.3.0 | 88 trees, layer *Trees*; *Plantation Rows and Gaps* on it: 10 rows, 1 empty position |
+| Crown diameter 99 in the desktop app | "Diameter must be from 0.3 to 60." |
+| GeoLibre Desktop 3.16.0, plugin 0.3.0, 30 made-up features | tree volume 29.029 m³ (form factor) and 111.248 m³ (local equation), log volume 39.868 m³ (Smalian) and 39.755 m³ (Newton), basal area 2.981 m²: all equal to `core/` |
+
+The one tree of difference stands at the edge: QGIS reads one more, partly empty, row and column of 0.1 m pixels. Found
+and fixed on the way: RustGIS points could be about a metre off in Web Mercator, because float32 columns were added to
+large coordinates (never released; a test now holds 0.3 m). The accuracy of the RGB counting against field data was
+**not** measured here. GeoLibre was installed by copying the ZIP to its plugin folder, the file chooser was driven
+through the web view; the Indonesian panel and the web app were not looked at. RustGIS was driven by Windows UI
+Automation and scripted clicks.
+
+Automated: 534 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows (23 skipped in each, among them the host
+tests that need rasterio); the 24 host tests passed in the Python of the RustGIS plugin; flake8 and bandit were clean.
+
 ### Sources of the biomass and carbon numbers
 
 Each equation has a numeric test in `tests/test_biomass.py`. Compared on 29 December 2026:

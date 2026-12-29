@@ -34,6 +34,8 @@
   Sample plot design, slope classes, erosion risk and tree detection are now among the tools that ask.
 * MCP: a client that cancels a request (`notifications/cancelled`) now withdraws the waiting question and stops the
   work. Before, only closing the connection did.
+* RustGIS plugin 0.3.0: tree and palm counting. GeoLibre plugin 0.3.0: tree volume with basal area, and log volume.
+  The detector and the volume formulas moved to `core/crowns.py` and `core/volume.py`; results in QGIS are unchanged.
 * MCP: the `geometry` argument of two tools declares its types (object or text), so that strict clients accept the
   tools. A value of another type is refused before you are asked.
 

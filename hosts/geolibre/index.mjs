@@ -1,8 +1,9 @@
 /*
- * Forestry Toolkit for GeoLibre, GPL-3.0-or-later. Tree biomass and carbon from DBH or stem volume, in the app.
+ * Forestry Toolkit for GeoLibre, GPL-3.0-or-later. Tree biomass and carbon, tree volume and log volume, in the app.
  *
- * A GeoLibre plugin cannot run Python, so this is a copy of forestry_toolkit/core/biomass.py and of the input rules of
- * the QGIS tool. tests/test_geolibre.py compares the two; change both together. GeoLibre loads one file, no imports.
+ * A GeoLibre plugin cannot run Python, so this is a copy of forestry_toolkit/core/biomass.py and core/volume.py and of
+ * the input rules of the QGIS tools. tests/test_geolibre.py compares them; change both together. GeoLibre loads one
+ * file, no imports.
  */
 
 const { exp, log } = Math;
@@ -34,9 +35,48 @@ export function inRange(q, d, h) {
   return [[d, q.dbh], [h, q.height]].every(([value, limits]) => !limits || (limits[0] <= value && value <= limits[1]));
 }
 
+const basalArea = (diameter) => Math.PI * (diameter / 200) ** 2; // m² from cm
+const FORMULAS = { // m³ from a length in m and diameters in cm: the diameters each formula reads, and the formula
+  smalian: [["d1", "d2"], (l, v) => ((basalArea(v.d1) + basalArea(v.d2)) / 2) * l],
+  huber: [["dm"], (l, v) => basalArea(v.dm) * l],
+  newton: [["d1", "dm", "d2"], (l, v) => ((basalArea(v.d1) + 4 * basalArea(v.dm) + basalArea(v.d2)) / 6) * l],
+  brereton: [["d1", "d2"], (l, v) => basalArea((v.d1 + v.d2) / 2) * l],
+};
+const FORMULA_TITLES = [["smalian", "Smalian (both ends)"], ["huber", "Huber (middle)"],
+  ["newton", "Newton (both ends and middle)"], ["brereton", "Brereton, metric (both ends)"]];
+
 export const TEXTS = {
+  tool: "Tool",
+  treeVolume: "Tree volume and basal area",
+  logVolume: "Log volume",
+  method: "Volume from",
+  byForm: "Basal area x height x form factor",
+  byEquation: "Local equation a x DBH^b x height^c",
+  form: "Form factor",
+  a: "Local equation: a",
+  b: "Local equation: b",
+  c: "Local equation: c",
+  formula: "Formula",
+  smalian: FORMULA_TITLES[0][1],
+  huber: FORMULA_TITLES[1][1],
+  newton: FORMULA_TITLES[2][1],
+  brereton: FORMULA_TITLES[3][1],
+  length: "Length (m)",
+  d1: "Diameter of the large end (cm)",
+  dm: "Diameter in the middle (cm)",
+  d2: "Diameter of the small end (cm)",
+  treeOutput: "Trees with volume",
+  logOutput: "Logs with volume",
+  badForm: "The form factor must be from 0.1 to 1.",
+  noA: "Enter the coefficient a of the local equation.",
+  badCoefficient: "Enter a number for the coefficients b and c.",
+  noTreeHeight: "Choose the height field. Only a local equation with c = 0 works without height.",
+  noLength: "Choose the length field.",
+  noDiameter: "This formula needs the field: {field}.",
+  treeResult: "Trees: {count}. Without a result: {missing}. Volume: {volume} m³. Basal area: {area} m².",
+  logResult: "Logs: {count}. Without a result: {missing}. Volume: {volume} m³.",
   title: "Tree biomass and carbon",
-  trees: "Trees",
+  trees: "Layer",
   equation: "Equation",
   dbh: "DBH (cm)",
   height: "Height (m)",
@@ -70,6 +110,35 @@ export const TEXTS = {
 };
 
 export const INDONESIAN = {
+  "Tool": "Alat",
+  "Tree volume and basal area": "Volume dan luas bidang dasar pohon",
+  "Log volume": "Volume kayu bulat",
+  "Volume from": "Volume dihitung dari",
+  "Basal area x height x form factor": "Luas bidang dasar x tinggi x angka bentuk",
+  "Local equation a x DBH^b x height^c": "Persamaan lokal a x DBH^b x tinggi^c",
+  "Form factor": "Angka bentuk",
+  "Local equation: a": "Persamaan lokal: a",
+  "Local equation: b": "Persamaan lokal: b",
+  "Local equation: c": "Persamaan lokal: c",
+  "Formula": "Rumus",
+  "Smalian (both ends)": "Smalian (kedua ujung)",
+  "Huber (middle)": "Huber (tengah)",
+  "Newton (both ends and middle)": "Newton (kedua ujung dan tengah)",
+  "Brereton, metric (both ends)": "Brereton metrik (kedua ujung)",
+  "Length (m)": "Panjang (m)",
+  "Diameter of the large end (cm)": "Diameter pangkal (cm)",
+  "Diameter in the middle (cm)": "Diameter tengah (cm)",
+  "Diameter of the small end (cm)": "Diameter ujung (cm)",
+  "Trees with volume": "Pohon dengan volume",
+  "Logs with volume": "Kayu bulat dengan volume",
+  "The form factor must be from 0.1 to 1.": "Angka bentuk harus 0,1 sampai 1.",
+  "Enter the coefficient a of the local equation.": "Isi koefisien a persamaan lokal.",
+  "Enter a number for the coefficients b and c.": "Isi angka untuk koefisien b dan c.",
+  "Choose the height field. Only a local equation with c = 0 works without height.": "Pilih kolom tinggi. Hanya persamaan lokal dengan c = 0 yang bisa tanpa tinggi.",
+  "Choose the length field.": "Pilih kolom panjang.",
+  "This formula needs the field: {field}.": "Rumus ini perlu kolom: {field}.",
+  "Trees: {count}. Without a result: {missing}. Volume: {volume} m³. Basal area: {area} m².": "Pohon: {count}. Tanpa hasil: {missing}. Volume: {volume} m³. Luas bidang dasar: {area} m².",
+  "Logs: {count}. Without a result: {missing}. Volume: {volume} m³.": "Batang: {count}. Tanpa hasil: {missing}. Volume: {volume} m³.",
   "Tree biomass and carbon": "Biomassa dan karbon pohon",
   "From stem volume: volume × wood density × expansion factor":
     "Dari volume batang: volume × kerapatan kayu × faktor ekspansi",
@@ -79,7 +148,7 @@ export const INDONESIAN = {
   "The biomass expansion factor must be from 1 to 20.": "Faktor ekspansi biomassa harus 1 sampai 20.",
   "Trees: {count}. Without a result: {missing}. Above-ground biomass: {agb} t. Carbon: {carbon} t C = {co2e} t CO2e.":
     "Pohon: {count}. Tanpa hasil: {missing}. Biomassa atas tanah: {agb} t. Karbon: {carbon} t C = {co2e} t CO2e.",
-  Trees: "Pohon",
+  Layer: "Layer",
   Equation: "Persamaan",
   "DBH (cm)": "DBH (cm)",
   "Height (m)": "Tinggi (m)",
@@ -141,6 +210,68 @@ function positive(value) {
 }
 
 const round3 = (value) => Math.round(value * 1000) / 1000;
+const round6 = (value) => Math.round(value * 1e6) / 1e6;
+const short = (value) => String(Number(value.toPrecision(6))); // as %g of Python
+
+/** A copy of the layer with the properties that add(properties) returns. */
+function extended(features, add) {
+  if (!features?.length) throw new Refused(TEXTS.noLayer);
+  return { type: "FeatureCollection", features: features.map((feature) => {
+    const properties = feature.properties ?? {};
+    return { ...feature, properties: { ...properties, ...add(properties) } };
+  }) };
+}
+
+/** Basal area and standing volume of every tree, as the QGIS tool treevolume. */
+export function treeVolume(features, { dbh, height, local, form, a, b, c }) {
+  if (!dbh) throw new Refused(TEXTS.noDbh);
+  if (local) {
+    if (!Number.isFinite(a)) throw new Refused(TEXTS.noA);
+    if (!Number.isFinite(b) || !Number.isFinite(c)) throw new Refused(TEXTS.badCoefficient);
+  } else if (!(form >= 0.1 && form <= 1)) {
+    throw new Refused(TEXTS.badForm);
+  }
+  const needsHeight = !local || c !== 0;
+  if (needsHeight && !height) throw new Refused(TEXTS.noTreeHeight);
+  const method = local ? `${short(a)} x D^${short(b)} x H^${short(c)}` : `form factor ${short(form)}`;
+  let count = 0, missing = 0, volume = 0, area = 0;
+  const collection = extended(features, (properties) => {
+    const d = positive(properties[dbh]), h = height ? positive(properties[height]) : null;
+    const ba = d === null ? null : basalArea(d);
+    area += ba ?? 0;
+    if (d === null || (needsHeight && h === null)) {
+      missing += 1;
+      return { ba_m2: ba === null ? null : round6(ba), vol_est_m3: null, vol_method: null };
+    }
+    const one = local ? a * d ** b * (c ? h ** c : 1) : ba * h * form;
+    volume += one;
+    count += 1;
+    return { ba_m2: round6(ba), vol_est_m3: round6(one), vol_method: method };
+  });
+  return { collection, count, missing, volume, area };
+}
+
+/** Volume of every log, as the QGIS tool logvolume. */
+export function logVolume(features, options) {
+  const [needs, calculate] = FORMULAS[options.formula];
+  if (!options.length) throw new Refused(TEXTS.noLength);
+  const without = needs.find((name) => !options[name]);
+  if (without) throw new Refused(TEXTS.noDiameter, { field: TEXTS[without] });
+  let count = 0, missing = 0, volume = 0;
+  const collection = extended(features, (properties) => {
+    const length = positive(properties[options.length]);
+    const sizes = Object.fromEntries(needs.map((name) => [name, positive(properties[options[name]])]));
+    if (length === null || Object.values(sizes).includes(null)) {
+      missing += 1;
+      return { log_vol_m3: null, log_method: null };
+    }
+    const one = calculate(length, sizes);
+    volume += one;
+    count += 1;
+    return { log_vol_m3: round6(one), log_method: options.formula };
+  });
+  return { collection, count, missing, volume };
+}
 
 /** Above- and below-ground biomass, carbon and CO2 of every feature, in kg; the totals in tonnes. */
 export function calculate(features, options) {
@@ -219,6 +350,7 @@ function panel(app, container) {
     if (pairs.some(([value]) => value === before)) select.value = before;
   };
 
+  const tool = add("select", TEXTS.tool);
   const layer = add("select", TEXTS.trees);
   const choice = add("select", TEXTS.equation);
   const dbh = add("select", TEXTS.dbh);
@@ -231,14 +363,34 @@ function panel(app, container) {
   const bef = add("input", TEXTS.bef, { ...number, value: 1.74 });
   const root = add("input", TEXTS.root, { ...number, value: 0.21 });
   const fraction = add("input", TEXTS.fraction, { ...number, value: 0.47 });
+  const method = add("select", TEXTS.method);
+  const formFactor = add("input", TEXTS.form, { ...number, value: 0.7 });
+  const a = add("input", TEXTS.a, number);
+  const b = add("input", TEXTS.b, { ...number, value: 2 });
+  const c = add("input", TEXTS.c, { ...number, value: 1 });
+  const formula = add("select", TEXTS.formula);
+  const length = add("select", TEXTS.length);
+  const d1 = add("select", TEXTS.d1);
+  const dm = add("select", TEXTS.dm);
+  const d2 = add("select", TEXTS.d2);
+  fillSelect(tool, [["biomass", tr(TEXTS.title)], ["tree", tr(TEXTS.treeVolume)], ["log", tr(TEXTS.logVolume)]],
+    "biomass");
+  fillSelect(method, [["form", tr(TEXTS.byForm)], ["local", tr(TEXTS.byEquation)]], "form");
+  fillSelect(formula, FORMULA_TITLES.map(([value, title]) => [value, tr(title)]), "smalian");
   fillSelect(choice, [...EQUATIONS.map((q, i) => [String(i), tr(q.title)]), [VOLUME, tr(TEXTS.volumeMethod)]], "0");
-  const show = () => { // only the fields the chosen method reads
-    const byVolume = choice.value === VOLUME;
-    for (const control of [dbh, height, stress]) control.parentElement.style.display = byVolume ? "none" : "flex";
-    for (const control of [volume, bef]) control.parentElement.style.display = byVolume ? "flex" : "none";
+  const show = () => { // only the fields the chosen tool and method read
+    const biomass = tool.value === "biomass", tree = tool.value === "tree", log = tool.value === "log";
+    const byVolume = biomass && choice.value === VOLUME;
+    const visible = [[choice, biomass], [dbh, tree || (biomass && !byVolume)], [height, tree || (biomass && !byVolume)],
+      [stress, biomass && !byVolume], [volume, byVolume], [bef, byVolume],
+      ...[densityField, density, root, fraction].map((control) => [control, biomass]),
+      [method, tree], [formFactor, tree && method.value === "form"],
+      ...[a, b, c].map((control) => [control, tree && method.value === "local"]),
+      ...[formula, length, d1, dm, d2].map((control) => [control, log])];
+    for (const [control, wanted] of visible) control.parentElement.style.display = wanted ? "flex" : "none";
   };
   show();
-  choice.addEventListener("change", show);
+  for (const control of [tool, choice, method]) control.addEventListener("change", show);
 
   const button = (text, type) => {
     const control = Object.assign(document.createElement("button"), { type, textContent: tr(text) });
@@ -257,7 +409,8 @@ function panel(app, container) {
     const features = layer.value ? app.getLayerFeatures?.(layer.value) ?? [] : [];
     const names = [...new Set(features.slice(0, 200).flatMap((f) => Object.keys(f.properties ?? {})))];
     const pairs = [["", tr(TEXTS.none)], ...names.map((name) => [name, name])];
-    for (const [select, wanted] of [[dbh, "dbh_cm"], [height, "height_m"], [volume, "vol_est_m3"], [densityField, ""]]) {
+    for (const [select, wanted] of [[dbh, "dbh_cm"], [height, "height_m"], [volume, "vol_est_m3"], [densityField, ""],
+      [length, "length_m"], [d1, "d1_cm"], [dm, "dm_cm"], [d2, "d2_cm"]]) {
       fillSelect(select, pairs, wanted);
     }
   };
@@ -268,24 +421,48 @@ function panel(app, container) {
   layers();
   layer.addEventListener("change", fields);
   again.addEventListener("click", layers);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    try {
+  const amount = (value) => value.toFixed(3);
+  const run = {
+    biomass(features) {
       const byVolume = choice.value === VOLUME;
-      const out = calculate(layer.value ? app.getLayerFeatures?.(layer.value) : [], {
+      const out = calculate(features, {
         equation: byVolume ? VOLUME : Number(choice.value), dbh: dbh.value, height: height.value, volume: volume.value,
         bef: bef.valueAsNumber, densityField: densityField.value,
         density: density.valueAsNumber, stress: stress.value === "" ? null : stress.valueAsNumber,
         root: root.valueAsNumber, fraction: fraction.valueAsNumber,
       });
-      app.addGeoJsonLayer(tr(TEXTS.output), out.collection);
-      const text = (value) => value.toFixed(3);
-      message.textContent = `${tr(byVolume ? TEXTS.resultVolume : TEXTS.result, {
-        count: out.count, missing: out.missing, outside: out.outside, agb: text(out.agb_t),
-        carbon: text(out.carbon_t), co2e: text(out.co2e_t),
-      })} ${tr(TEXTS.limits)}`;
+      return [TEXTS.output, out, `${tr(byVolume ? TEXTS.resultVolume : TEXTS.result, {
+        count: out.count, missing: out.missing, outside: out.outside, agb: amount(out.agb_t),
+        carbon: amount(out.carbon_t), co2e: amount(out.co2e_t),
+      })} ${tr(TEXTS.limits)}`];
+    },
+    tree(features) {
+      const out = treeVolume(features, {
+        dbh: dbh.value, height: height.value, local: method.value === "local", form: formFactor.valueAsNumber,
+        a: a.valueAsNumber, b: b.valueAsNumber, c: c.valueAsNumber,
+      });
+      return [TEXTS.treeOutput, out, tr(TEXTS.treeResult, {
+        count: out.count, missing: out.missing, volume: amount(out.volume), area: amount(out.area),
+      })];
+    },
+    log(features) {
+      const out = logVolume(features, {
+        formula: formula.value, length: length.value, d1: d1.value, dm: dm.value, d2: d2.value,
+      });
+      return [TEXTS.logOutput, out, tr(TEXTS.logResult, {
+        count: out.count, missing: out.missing, volume: amount(out.volume),
+      })];
+    },
+  };
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    try {
+      const [name, out, text] = run[tool.value](layer.value ? app.getLayerFeatures?.(layer.value) : []);
+      app.addGeoJsonLayer(tr(name), out.collection);
+      message.textContent = text;
     } catch (error) {
-      message.textContent = error.text ? tr(error.text, error.values) : error.message;
+      message.textContent = error.text
+        ? tr(error.text, error.values.field ? { field: tr(error.values.field) } : error.values) : error.message;
     }
   });
   return () => form.remove();
@@ -297,7 +474,7 @@ let unregister = null;
 export default {
   id: ID,
   name: "Forestry Toolkit",
-  version: "0.2.0",
+  version: "0.3.0",
   pluginApiVersion: "^1.0.0",
   activate(app) {
     if (!app.registerRightPanel) return false;

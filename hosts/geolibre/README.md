@@ -1,7 +1,7 @@
 # Forestry Toolkit for GeoLibre
 
-Experimental. One panel: **Tree biomass and carbon**, from the DBH or from the stem volume. It calculates in the app and
-sends nothing. English and Indonesian, following the language of GeoLibre.
+Experimental. One panel with three tools: **Tree biomass and carbon** (from the DBH or the stem volume), **Tree volume
+and basal area** and **Log volume**. It calculates in the app and sends nothing. English and Indonesian, following the language of GeoLibre.
 
 ## Install
 
@@ -16,8 +16,8 @@ External plugins are trusted code: they run with the rights of the app. This one
 
 ## Use
 
-Load a layer of trees (one feature per tree), choose it in the panel, choose the equation (or *From stem volume*) and
-the fields, then **Calculate**. **Read the layers again** lists layers added after the panel opened.
+Load a layer of trees or logs (one feature each), choose the tool and the layer in the panel, then the method and the
+fields, then **Calculate**. **Read the layers again** lists layers added after the panel opened.
 
 The new layer *Trees with biomass* keeps the fields of the trees and adds `agb_kg`, `bgb_kg`, `carbon_kg`, `co2e_kg`,
 `bio_method`, `rho_source` and `in_range`, as the QGIS tool does. The equations and their sources are described in the
@@ -29,6 +29,15 @@ From stem volume: above-ground biomass = volume (m³) x wood density x 1000 x BE
 A tree without a DBH (or without a height when the equation needs it) gets no result and is counted. A tree outside the
 sizes the equation was made from is calculated and marked `in_range: false`. The result is a screening estimate, not a
 carbon certification.
+
+## Tree volume and log volume
+
+As the QGIS tools *Tree volume and basal area* and *Log volume*; formulas and their limits are in the
+[user guide](../../docs/USER_GUIDE.md). Tree volume adds `ba_m2`, `vol_est_m3`, `vol_method` (basal area x height x form
+factor, or a x DBH^b x height^c) to a new layer *Trees with volume*; the form factor 0.7 belongs to the height up to the
+first main branch. Run *From stem volume* on that layer for biomass. Log volume (Smalian, Huber, Newton, Brereton
+metric) adds `log_vol_m3` and `log_method` to *Logs with volume*; diameters in cm, length in m. No official scaling
+rules and no defect deduction.
 
 ## Messages
 

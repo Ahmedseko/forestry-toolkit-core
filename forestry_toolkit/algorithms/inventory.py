@@ -290,7 +290,7 @@ class TreeVolume(ForestryAlgorithm):
             if dbh is None or (needs_height and height is None):
                 missing += 1
                 return [rounded(ba, 6), None, None]
-            volume = a * dbh ** b * (height ** c if c else 1) if local else ba * height * form
+            volume = forestry.tree_volume(dbh, height, form, a if local else None, b, c)
             total += volume
             return [rounded(ba, 6), round(volume, 6), method]
 
