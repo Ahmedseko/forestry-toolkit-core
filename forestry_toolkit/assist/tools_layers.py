@@ -11,6 +11,7 @@ from qgis.PyQt.QtCore import QByteArray, QDate, QDateTime, QMetaType, QTime
 from qgis.PyQt.QtGui import QColor
 
 from ..algorithms.styles import symbol
+from ..core.coords import utm_epsg
 from ..i18n import tr
 from . import policy
 from .gateway import tool
@@ -105,6 +106,13 @@ def list_layers(call, type=None, search=""):  # noqa: A002
 def layer_info(call, layer):
     found = find_layer(layer)
     info = {**_brief(found), "stored_as": found.providerType(), "metric": found.crs().mapUnits() == Qgis.DistanceUnit.Meters}
+    if found.crs().isGeographic() and not found.extent().isNull():
+        # A model guesses the UTM zone wrong; the position itself is not sent, a projected layer tells as much.
+        centre = found.extent().center()
+        try:
+            info["metric_crs"] = f"EPSG:{utm_epsg(centre.x(), centre.y())}"
+        except ValueError:
+            pass  # polar areas have no UTM zone
     if isinstance(found, QgsVectorLayer):
         info.update(layer_fields(call, layer), editing=found.isEditable(), read_only=found.readOnly(),
                     filter=found.subsetString(), selected=found.selectedFeatureCount())

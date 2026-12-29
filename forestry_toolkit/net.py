@@ -5,6 +5,7 @@ and SSL settings of the user apply. Every problem becomes a ValueError with a se
     get(url, headers=None, feedback=None, timeout_s=60) -> bytes
     get_json(url, headers=None, feedback=None, timeout_s=60) -> dict
     post_json(url, body, headers=None, feedback=None, timeout_s=120) -> dict
+    post_stream(url, body, on_event, headers=None, feedback=None, timeout_s=120) -> dict or None
 
 They wait for the answer, so call them from a background thread (Processing does that). Cancelling the QgsFeedback
 raises Cancelled. timeout_s is the longest silence of the server, not the length of a download.
@@ -47,6 +48,51 @@ def post_json(url, body, headers=None, feedback=None, timeout_s=120):
     return _parse(_send(url, json.dumps(body).encode(), headers, feedback, timeout_s), url, headers)
 
 
+def post_stream(url, body, on_event, headers=None, feedback=None, timeout_s=120):
+    """
+    post_json for a server that may answer with server-sent events: on_event gets each one, parsed, while they arrive,
+    and None is returned. A server that answers with one JSON object after all: that object is returned.
+    """
+    headers = {"Content-Type": "application/json", **(headers or {})}
+    events = _Events(on_event)
+    answer = _send(url, json.dumps(body).encode(), headers, feedback, timeout_s, events)
+    if events.error:
+        raise events.error
+    if not events.streamed:
+        return _parse(answer, url, headers)
+    events.feed(b"\n")
+    if events.error:
+        raise events.error
+    return None
+
+
+class _Events:
+    """Cuts a stream into the JSON of its "data:" lines. An exception is kept: a Qt signal must not raise."""
+
+    def __init__(self, on_event):
+        self.on_event, self.buffer, self.streamed, self.error = on_event, b"", False, None
+
+    def read(self, reply):
+        kind = str(reply.header(QNetworkRequest.KnownHeaders.ContentTypeHeader) or "")
+        status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+        if status == 200 and kind.startswith("text/event-stream"):  # anything else is left for the reader at the end
+            self.streamed = True
+            self.feed(bytes(reply.readAll()))
+
+    def feed(self, data):
+        *lines, self.buffer = (self.buffer + data).split(b"\n")
+        for line in lines:
+            text = line.strip()[5:].strip() if line.startswith(b"data:") else b""
+            if not text or text == b"[DONE]" or self.error:
+                continue
+            try:
+                self.on_event(json.loads(text))
+            except ValueError as e:
+                self.error = e
+            except Exception as e:  # noqa: BLE001 - raised again by post_stream
+                self.error = ValueError(f"The answer of the service was not understood ({type(e).__name__}).")
+
+
 def _parse(answer, url, headers):
     try:
         return json.loads(answer)
@@ -54,7 +100,7 @@ def _parse(answer, url, headers):
         raise ValueError(f"The answer of {QUrl(url).host()} is not valid JSON:{_quote(answer, url, headers)}") from e
 
 
-def _send(url, data, headers, feedback, timeout_s):
+def _send(url, data, headers, feedback, timeout_s, events=None):
     request = QNetworkRequest(QUrl(url))
     if request.url().scheme() not in ("https", "http"):  # Qt would also read local files
         raise ValueError("The address of a web service must start with https://")
@@ -73,11 +119,15 @@ def _send(url, data, headers, feedback, timeout_s):
         timer.deleteLater()  # QGIS's own timeout ignores timeout_s and writes the address to the log
     loop = QEventLoop()
     reply.finished.connect(loop.quit)
+    if events is not None:
+        reply.readyRead.connect(lambda: events.read(reply))
     if feedback is not None:
         feedback.canceled.connect(reply.abort)
     if feedback is None or not feedback.isCanceled():
         # No clicks: when this runs in the main thread, the user could start the same thing twice.
         loop.exec(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+    if events is not None:
+        events.read(reply)  # what came after the last signal
     error, reason, answer = reply.error(), reply.errorString(), bytes(reply.readAll())
     status = reply.attribute(kind.HttpStatusCodeAttribute)
     reply.deleteLater()

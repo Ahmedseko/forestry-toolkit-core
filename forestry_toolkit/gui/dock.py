@@ -148,7 +148,7 @@ class ToolkitDock(QgsDockWidget):
             self.gateway.close()
             self.server.stop()
         if self.chat:
-            self.chat.session.close()
+            self.chat.shutdown()
 
 
 class About(QDialog):

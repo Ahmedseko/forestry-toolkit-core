@@ -8,7 +8,7 @@ import os
 import re
 from pathlib import Path
 
-from qgis.core import Qgis, QgsCoordinateReferenceSystem, QgsExpression, QgsProject, QgsSettings
+from qgis.core import Qgis, QgsCoordinateReferenceSystem, QgsExpression, QgsMapLayer, QgsProject, QgsSettings
 
 from ..paths import user_dir
 
@@ -55,6 +55,10 @@ class Refused(ValueError):
     """The policy does not allow this. The message tells the AI client and the user why."""
 
 
+class Declined(Refused):
+    """The user, or what they allow, said no; as opposed to something that went wrong."""
+
+
 def setting(name, default):
     return QgsSettings().value(PREFIX + name, default, type=type(default))
 
@@ -66,9 +70,12 @@ def set_setting(name, value):
         QgsSettings().setValue(PREFIX + name, value)
 
 
-def mode(tier):
-    """'allow', 'ask' or 'deny' for a tier. A value that is not a valid choice falls back to the default."""
-    if tier in READ_ONLY_BLOCKS and setting("read_only", True):
+def mode(tier, read_only=None):
+    """
+    'allow', 'ask' or 'deny' for a tier. A value that is not a valid choice falls back to the default. read_only:
+    whether the client only reads; by default the setting of the MCP clients.
+    """
+    if tier in READ_ONLY_BLOCKS and (setting("read_only", True) if read_only is None else read_only):
         return "deny"
     choice = setting(f"tier_{tier}", TIERS[tier][0])
     return choice if choice in TIERS[tier] else TIERS[tier][0]
@@ -276,7 +283,33 @@ def algorithm_parameters(algorithm, given, *, preview=False):
                 if name in given or parameter.createByDefault():
                     out[name] = "TEMPORARY_OUTPUT"
             else:
-                out[name] = str(writable(value, preview=preview))
+                try:
+                    out[name] = str(writable(value, preview=preview))
+                except Refused as e:
+                    if Path(str(value)).suffix:
+                        raise
+                    raise Refused(f"{e} For a temporary layer, leave {name} out.") from e
         elif value is not None:
             out[name] = _value(parameter, value, provider)
+    _check_distances(algorithm, out)
     return out
+
+
+def _check_distances(algorithm, parameters):
+    """
+    QGIS and GDAL take a distance in the units of the layer. For a layer in longitude and latitude, "10" meant as
+    metres would be 10 degrees, about 1100 km, and the result would look valid. The forestry tools work in metres.
+    """
+    if algorithm.id().startswith("forestry:"):
+        return
+    for p in algorithm.parameterDefinitions():
+        if p.type() != "distance":
+            continue
+        layer = parameters.get(p.parentParameterName())
+        value = parameters.get(p.name(), p.defaultValue())
+        if (isinstance(layer, QgsMapLayer) and layer.crs().isGeographic()
+                and isinstance(value, (int, float)) and abs(value) > 0.1):
+            raise Refused(f"{p.name()}: '{layer.name()}' is in longitude and latitude, so {value} means degrees, not "
+                          "metres. First reproject it with native:reprojectlayer to the "
+                          "metric_crs that layer_info gives for this layer (do not guess a zone), then run this on the "
+                          "result. For degrees on purpose, give 0.1 or less.")

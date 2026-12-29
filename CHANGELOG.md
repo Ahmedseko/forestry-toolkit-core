@@ -2,6 +2,14 @@
 
 ## 0.1.2 (candidate, not released)
 
+* Assistant: conversation view with streamed Markdown answers, tool cards, result cards for new layers, New chat,
+  chat history on your computer, provider and model on the panel, and a token count.
+* Permissions: modes Read only (default), Ask before execution, Trusted project and Agent mode; "Allow for this
+  session", "Always allow in this project" and "Always allow this tool"; a list to revoke them. Shared by the assistant
+  and MCP clients, separate per client and project.
+* Fewer tokens: tool definitions on demand (not for Claude), shorter results and limits on steps and tokens.
+* AI clients can no longer pass a distance in metres to a QGIS algorithm on a longitude/latitude layer, where it would
+  mean degrees.
 * Tree detection, crown delineation and canopy cover no longer count smooth surfaces such as turbid water or green
   paint as vegetation (images with pixels of 1 m or finer).
 * Burn severity leaves out open water (satellite input with a green band; can be switched off), and can take off the

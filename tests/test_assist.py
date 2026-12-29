@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from tests import env
-from qgis.core import NULL, QgsCoordinateReferenceSystem, QgsProject, QgsRasterLayer, QgsRectangle
+from qgis.core import NULL, QgsCoordinateReferenceSystem, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorLayer
 from qgis.gui import QgsGui, QgsMapCanvas
 from qgis.PyQt.QtCore import QSize
 
@@ -91,10 +91,25 @@ class Asking(Bed):
         self.use("layer_features", layer="trees")
         self.assertEqual(len(self.seen), 4)
 
+    def test_structure_can_be_allowed_for_the_session_and_ends_with_the_project(self):
+        self.use("list_layers", "session")
+        self.use("list_layers", None)
+        with self.assertRaisesRegex(Refused, "declined"):
+            self.use("list_layers", "deny", client="someone else")
+        QgsProject.instance().clear()
+        self.use("list_layers")
+
+    def test_a_project_change_ends_a_waiting_question(self):
+        def change():
+            if self.gateway.approvals:
+                QgsProject.instance().clear()
+        with self.assertRaisesRegex(Refused, "declined|project was changed"):
+            self.use("layer_features", "wait", layer="trees", during=change)
+
     def test_edits_ask_every_time(self):
         for _ in range(2):
             self.use("update_attributes", "session", layer="trees", ids=[1], values={"dbh": 1})
-        self.assertEqual(len(self.seen), 4)  # approve each change, then review its result
+        self.assertEqual(len(self.seen), 3)  # each change is asked; the review of its result can be remembered
 
     def test_write_permission_changes_abort_pending_requests(self):
         def restrict():
@@ -337,6 +352,13 @@ class Layers(Bed):
 
 
 class Processing(Bed):
+    def test_a_layer_in_degrees_comes_with_the_metric_system_to_use(self):
+        layer = env.vector("Point", ["POINT(117 -0.9)"], "n:integer", [[1]], crs="EPSG:4326", name="geographic")
+        QgsProject.instance().addMapLayers([layer, QgsVectorLayer("Point?crs=EPSG:4326", "empty", "memory")])
+        self.assertEqual(self.use("layer_info", layer="geographic")["metric_crs"], "EPSG:32750")
+        self.assertNotIn("metric_crs", self.use("layer_info", layer="empty"))
+        self.assertNotIn("metric_crs", self.use("layer_info", layer="trees"))
+
     def test_search_and_info(self):
         found = self.use("processing_search", None, query="buffer")
         self.assertIn("native:buffer", [a["id"] for a in found["algorithms"]])
@@ -346,6 +368,8 @@ class Processing(Bed):
         kinds = {p["name"]: p for p in info["parameters"]}
         self.assertEqual(kinds["PROFILE"]["options"][0], "Natural forest")
         self.assertIn("trees", self.use("forestry_tools", None)["topics"])
+        with self.assertRaisesRegex(Refused, "The topics are: .*trees"):
+            self.use("forestry_tools", None, topic="nothing")
 
     def test_run_adds_a_layer(self):
         out = self.use("processing_run", algorithm="native:buffer",

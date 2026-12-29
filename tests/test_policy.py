@@ -128,6 +128,16 @@ class Algorithms(unittest.TestCase):
                 with self.subTest(name):
                     self.assertTrue(policy.algorithm_problem(found))
 
+    def test_a_distance_in_degrees_is_not_taken_for_metres(self):
+        buffer = algorithm("native:buffer")
+        degrees = env.vector("Point", ["POINT(117 -1)"], "n:integer", [[1]], crs="EPSG:4326", name="geographic")
+        QgsProject.instance().addMapLayer(degrees)
+        for given in ({"INPUT": "geographic", "DISTANCE": 10}, {"INPUT": "geographic"}):  # the default is 10 too
+            with self.subTest(str(given)), self.assertRaisesRegex(Refused, "degrees.*reproject.*metric_crs"):
+                policy.algorithm_parameters(buffer, given)
+        policy.algorithm_parameters(buffer, {"INPUT": "geographic", "DISTANCE": 0.0001})
+        policy.algorithm_parameters(buffer, {"INPUT": "plots", "DISTANCE": 10})
+
     def test_only_reviewed_algorithms_pass(self):
         names = ["native:buffer", "gdal:warpreproject", "native:zonalstatisticsfb"]
         for name in names + ["forestry:" + name for name in policy._ALGORITHMS["forestry"]]:
@@ -157,6 +167,8 @@ class Algorithms(unittest.TestCase):
         self.assertEqual(policy.algorithm_parameters(buffer, {"INPUT": self.layer.id()})["OUTPUT"], "TEMPORARY_OUTPUT")
         named = {"INPUT": self.layer.id(), "OUTPUT": "memory:trees_volume"}  # models like to name a memory layer
         self.assertEqual(policy.algorithm_parameters(buffer, named)["OUTPUT"], "TEMPORARY_OUTPUT")
+        with self.assertRaisesRegex(Refused, "leave OUTPUT out"):  # a name without a file type
+            policy.algorithm_parameters(buffer, {"INPUT": "plots", "OUTPUT": "trees_volume"})
         for given in ({"INPUT": "C:/Windows/win.ini"}, {"INPUT": "postgres://host/db"}, {"INPUT": "plots", "NOPE": 1},
                       {"INPUT": "plots", "OUTPUT": "C:/x.gpkg"}, {"INPUT": "plots", "OUTPUT": "postgis:table"},
                       {"INPUT": "plots", "DISTANCE": {"type": "expression", "expression": "env('PATH')"}},

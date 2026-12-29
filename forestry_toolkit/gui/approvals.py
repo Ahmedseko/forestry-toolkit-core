@@ -4,7 +4,8 @@ import html
 from qgis.core import QgsApplication
 from qgis.PyQt.QtCore import QSize, Qt
 from qgis.PyQt.QtGui import QPixmap
-from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QSizePolicy, QVBoxLayout
+from qgis.PyQt.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QPlainTextEdit, QPushButton, QSizePolicy,
+                                 QVBoxLayout)
 
 from ..i18n import tr
 
@@ -17,6 +18,14 @@ TIER_TEXTS = {
     "network": "Use a web service",
     "edit": "Change existing features, save the project",
     "delete": "Delete features",
+}
+
+
+# How long a yes may be remembered. Which of these a question offers, the permission engine decides.
+CHOICE_TEXTS = {
+    "session": "Allow for this session",
+    "project": "Always allow in this project",
+    "tool": "Always allow this tool",
 }
 
 
@@ -43,14 +52,20 @@ class ApprovalPanel(QFrame):
         self.detail.setMaximumHeight(170)
         self.detail.setAccessibleName(tr("What will happen"))
         self.once = QPushButton(tr("Allow once"))
-        self.session = QPushButton(tr("Allow until QGIS closes"))
-        self.deny = QPushButton(tr("Decline"))
+        self.more, self.menu = QPushButton(tr("Allow…")), QMenu(self)
+        self.more.setMenu(self.menu)
+        self.choices = {}
+        for choice, text in CHOICE_TEXTS.items():
+            self.choices[choice] = action = self.menu.addAction(tr(text))
+            action.triggered.connect(lambda _=False, c=choice: self.approval.decide(c))
+        self.deny = QPushButton(tr("Deny"))
         top, buttons = QHBoxLayout(), QHBoxLayout()
         top.addWidget(icon, 0, Qt.AlignmentFlag.AlignTop)
         top.addWidget(self.title, 1)
-        for button, choice in ((self.once, "once"), (self.session, "session"), (self.deny, "deny")):
+        for button, choice in ((self.once, "once"), (self.more, None), (self.deny, "deny")):
             button.setAutoDefault(False)
-            button.clicked.connect(lambda _=False, c=choice: self.approval.decide(c))
+            if choice:
+                button.clicked.connect(lambda _=False, c=choice: self.approval.decide(c))
             buttons.addWidget(button)
         layout = QVBoxLayout(self)
         layout.addLayout(top)
@@ -80,8 +95,9 @@ class ApprovalPanel(QFrame):
                              tr("Permission: {permission}.").format(permission=tr(TIER_TEXTS[approval.tier])) + " "
                              + tr("This is what would happen:"))
         self.detail.setPlainText(approval.detail)
-        self.session.setVisible(approval.tier == "info")
-        self.session.setToolTip(tr("This client may use this tool without asking again until QGIS closes or you press Stop"))
+        self.more.setVisible(len(approval.choices) > 1)
+        for choice, action in self.choices.items():
+            action.setVisible(choice in approval.choices)
         self.picture.setVisible(approval.picture is not None)
         if approval.picture:
             image = QPixmap()

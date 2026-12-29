@@ -31,7 +31,8 @@ The server speaks the MCP revision 2026-07-28 and, for older clients, 2025-11-25
 ## What a client may do
 
 A client always sees the list of tools and algorithms. Everything else depends on these permission levels, which you
-set in the MCP tab:
+set in the MCP tab. The assistant uses the same engine but has its own mode, on its own tab
+([AI_GUIDE.md](AI_GUIDE.md)); what one client is allowed never counts for another.
 
 | Level | Examples | Default |
 | --- | --- | --- |
@@ -46,9 +47,12 @@ set in the MCP tab:
 **Read-only is on** when you start using it: it blocks view changes, creation, web use, editing and deleting. Turn
 it off in the MCP tab when you want a client to work on the project.
 
-Each request shows exactly what would happen, or what would be sent, with **Allow once** and **Decline**. A tool
-that does something and returns project information asks twice: before it acts and before the result is sent. No
-answer in 5 minutes counts as a denial. **Pause** stops new calls, **Stop all work** cancels what is running.
+Each request shows exactly what would happen, or what would be sent, with **Allow once**, **Deny** and, where it is
+safe to remember, **Allow…**: for this session, always in this project, or always for this tool. Sending rows,
+coordinates or pictures, web services, editing, saving and deleting are asked every time. A tool that does something and
+returns project information asks twice: before it acts and before the result is sent. No answer in 5 minutes counts as
+a denial. **Pause** stops new calls, **Stop all work** cancels what is running and forgets the session choices.
+**Allowed choices…** lists what you have allowed and takes it back; removing a client takes back its choices too.
 
 ## Limits and safety
 

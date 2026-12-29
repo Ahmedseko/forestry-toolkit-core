@@ -204,11 +204,15 @@ class McpPanel(QWidget):
 
         permissions = group("Permissions", "permissions", collapsed=True)
         permissions_layout = QVBoxLayout(permissions)
-        note = QLabel(tr("They apply to MCP clients and to the assistant.") + f' <a href="#">{tr("Folders and limits")}</a>')
+        note = QLabel(tr("What each kind of action may do. Read only is for MCP clients; the assistant has its own mode "
+                         "on its tab.") + f' <a href="#">{tr("Folders and limits")}</a>')
         note.setWordWrap(True)
         note.linkActivated.connect(lambda _: open_settings(iface))
         permissions_layout.addWidget(note)
         permissions_layout.addWidget(Permissions())
+        self.allowed = QPushButton(tr("Allowed choices…"))
+        self.allowed.clicked.connect(self._allowed)
+        permissions_layout.addWidget(self.allowed)
         self.permissions = permissions
 
         self.activity = table([tr("Time"), tr("Action"), tr("Result")], 1)
@@ -346,7 +350,12 @@ class McpPanel(QWidget):
         if QMessageBox.question(self, "Forestry Toolkit", tr(
                 "Remove '{name}'? Its token stops working at once.").format(name=name)) == QMessageBox.StandardButton.Yes:
             clients.remove(name)
+            self.gateway.grants.revoke_client(f"mcp|{name}")  # a new client of the same name starts with nothing
             self._clients()
+
+    def _allowed(self):
+        from .permissions import PermissionDialog
+        PermissionDialog(self.gateway, self).exec()
 
     def _cancel(self):
         self.activity.currentItem().data(0, RUNNING).cancel()

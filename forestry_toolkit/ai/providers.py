@@ -28,6 +28,7 @@ PROVIDERS = {
 }
 CHANGEABLE = ("ollama", "lmstudio", "custom")  # services whose address the user may set
 SILENCE = 600    # seconds; a model can think for minutes before the first byte arrives
+OLD_RESULT, OLD_KEEP = 600, 400  # characters: a longer tool result of an earlier question is cut down to this
 
 Service = namedtuple("Service", "provider url key model")
 Reply = namedtuple("Reply", "text calls note tokens_in tokens_out")  # calls: [(id, tool, arguments or None)]
@@ -101,6 +102,7 @@ def conversation(service, system, tools):
 
 class _Claude:
     """Messages API. The history only grows: the service refuses a conversation whose earlier part was changed."""
+    fixed_tools = True
 
     def __init__(self, service, system, tools):
         self.service, self.messages = service, []
@@ -111,10 +113,13 @@ class _Claude:
     def say(self, text):
         self.messages.append({"role": "user", "content": text})
 
-    def ask(self, feedback):
-        answer = net.post_json(f"{self.service.url}/messages", {
-            "model": self.service.model, **self.fixed, "messages": self.messages}, _headers(self.service), feedback,
-            SILENCE)
+    def ask(self, feedback, on_text=None):
+        stream = _ClaudeStream(on_text)
+        answer = net.post_stream(f"{self.service.url}/messages", {
+            "model": self.service.model, **self.fixed, "messages": self.messages, "stream": True}, stream.add,
+            _headers(self.service), feedback, SILENCE)
+        if answer is None:
+            answer = stream.message()
         content, stop, usage = answer.get("content") or [], answer.get("stop_reason"), answer.get("usage") or {}
         if content:
             self.messages.append({"role": "assistant", "content": content})  # unchanged, with the thinking blocks
@@ -136,21 +141,133 @@ class _Claude:
             {"type": "tool_result", "tool_use_id": r.id, "content": content(r), "is_error": r.failed} for r in results]})
 
 
+class _ClaudeStream:
+    """The events of a streamed Messages answer, put together to what the answer without streaming would have been."""
+
+    def __init__(self, on_text):
+        self.on_text, self.answer, self.blocks, self.parts, self.done = on_text, {}, {}, {}, False
+
+    def add(self, event):
+        kind = event.get("type")
+        if kind == "message_start":
+            self.answer = event["message"]
+        elif kind == "content_block_start":
+            self.blocks[event["index"]] = dict(event["content_block"])
+            if event["content_block"]["type"] == "text" and len(self.blocks) > 1 and self.on_text:
+                self.on_text("\n\n")
+        elif kind == "content_block_delta":
+            delta, index = event["delta"], event["index"]
+            block = self.blocks[index]
+            if delta["type"] == "text_delta":
+                block["text"] = block.get("text", "") + delta["text"]
+                if self.on_text:
+                    self.on_text(delta["text"])
+            elif delta["type"] == "input_json_delta":
+                self.parts[index] = self.parts.get(index, "") + delta["partial_json"]
+            elif delta["type"] in ("thinking_delta", "signature_delta"):  # sent back to the service unchanged
+                key = delta["type"].split("_")[0]
+                block[key] = block.get(key, "") + delta[key]
+        elif kind == "content_block_stop":
+            text = self.parts.pop(event["index"], "")
+            if text:
+                try:
+                    self.blocks[event["index"]]["input"] = json.loads(text)
+                except ValueError:
+                    pass  # cut off; the stop reason tells that the calls cannot be used
+        elif kind == "message_delta":
+            self.answer.update(event.get("delta") or {})
+            self.answer["usage"] = {**(self.answer.get("usage") or {}), **(event.get("usage") or {})}
+        elif kind == "message_stop":
+            self.done = True
+        elif kind == "error":
+            raise ValueError(f'The service reports: "{str((event.get("error") or {}).get("message", ""))[:300]}"')
+
+    def message(self):
+        if not self.done:
+            raise ValueError("The answer of the service was interrupted. Try again.")
+        return {**self.answer, "content": [self.blocks[i] for i in sorted(self.blocks)]}
+
+
+class _CompatibleStream:
+    """The same for chat completions."""
+
+    def __init__(self, on_text):
+        self.on_text, self.fields, self.calls, self.stop, self.usage = on_text, {}, [], None, None
+        self.indexes = {}  # index of a delta -> position in calls
+
+    def add(self, event):
+        if event.get("error"):
+            error = event["error"]
+            text = error.get("message", error) if isinstance(error, dict) else error
+            raise ValueError(f'The service reports: "{str(text)[:300]}"')
+        self.usage = event.get("usage") or self.usage
+        for choice in event.get("choices") or ():
+            self.stop = choice.get("finish_reason") or self.stop
+            for key, value in (choice.get("delta") or {}).items():
+                if key == "tool_calls":
+                    for delta in value or ():
+                        self._call(delta)
+                elif value is not None and key != "role":
+                    old = self.fields.get(key)
+                    self.fields[key] = old + value if isinstance(value, str) and isinstance(old, str) else value
+                    if key == "content" and value and self.on_text:
+                        self.on_text(value)
+
+    def _call(self, delta):
+        """One part of a tool call. Not every service numbers them, and some repeat one number for two calls."""
+        number, identity = delta.get("index"), delta.get("id")
+        place = self.indexes.get(number) if number is not None else (len(self.calls) - 1 if self.calls else None)
+        if place is None or (identity and self.calls[place].get("id") not in (None, identity)):
+            place = len(self.calls)
+            self.calls.append({"type": "function", "function": {"name": "", "arguments": ""}})
+            if number is not None:
+                self.indexes[number] = place
+        call = self.calls[place]
+        for key, value in delta.items():
+            if key == "function":
+                call["function"]["name"] = value.get("name") or call["function"]["name"]
+                call["function"]["arguments"] += value.get("arguments") or ""
+            elif key != "index" and value is not None:
+                call[key] = value
+
+    def answer(self):
+        if self.stop is None:
+            raise ValueError("The answer of the service was interrupted. Try again.")
+        message = {"role": "assistant", **self.fields}
+        if self.calls:
+            message["tool_calls"] = self.calls
+        return {"choices": [{"message": message, "finish_reason": self.stop}], "usage": self.usage}
+
+
 class _Compatible:
     """Chat completions."""
+    fixed_tools = False
 
     def __init__(self, service, system, tools):
         self.service, self.messages = service, [{"role": "system", "content": system}]
+        self.use(tools)
+
+    def use(self, tools):
         self.tools = [{"type": "function", "function": {
             "name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}} for t in tools]
 
     def say(self, text):
+        for m in self.messages:  # what earlier questions read is not sent in full again and again
+            if m["role"] == "tool" and len(m["content"]) > OLD_RESULT:
+                m["content"] = m["content"][:OLD_KEEP] + " …[shortened to save tokens; call the tool again for all]"
+            elif m["role"] == "user" and isinstance(m["content"], list):
+                m["content"] = "(Pictures that were shown earlier; get new ones if you need them.)"
         self.messages.append({"role": "user", "content": text})
 
-    def ask(self, feedback):
-        answer = net.post_json(f"{self.service.url}/chat/completions", {
-            "model": self.service.model, "messages": self.messages, "tools": self.tools}, _headers(self.service),
-            feedback, SILENCE)
+    def ask(self, feedback, on_text=None):
+        stream = _CompatibleStream(on_text)
+        usage = ({"stream_options": {"include_usage": True}}  # the others count without being asked, or not at all
+                 if self.service.provider in ("openai", "gemini") else {})
+        answer = net.post_stream(f"{self.service.url}/chat/completions", {
+            "model": self.service.model, "messages": self.messages, "tools": self.tools, "stream": True, **usage},
+            stream.add, _headers(self.service), feedback, SILENCE)
+        if answer is None:
+            answer = stream.answer()
         try:
             choice, usage = answer["choices"][0], answer.get("usage") or {}
             # Kept with fields we do not know: Gemini wants the signature of its thoughts back with a tool call.

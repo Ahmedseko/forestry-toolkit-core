@@ -220,7 +220,8 @@ All three are optional. The core tools need none of them.
 * **MCP server:** off by default, listens on this computer only, one token per client. Reading data and changes ask you
   first; deleting is refused by default. See the [MCP guide](docs/MCP_GUIDE.md).
 * **GeoAI:** tree detection and road extraction with your own ONNX model (ONNX Runtime needed). No model is bundled.
-* **AI Assistant:** a panel in QGIS for your own API key or a local model. Not yet tested with a real service.
+* **AI Assistant:** a chat panel in QGIS for your own API key or a local model, with streamed answers, tool and result
+  cards, and permission modes. Read only by default. Tried live with Gemini only. See the [AI guide](docs/AI_GUIDE.md).
 
 ## Screenshots
 
@@ -231,10 +232,12 @@ One dock panel with three tabs.
 | <img src="docs/images/panel-tools.png" width="400" alt="Tools tab: searchable forestry categories with a description of the selected tool"> | <img src="docs/images/panel-mcp.png" width="400" alt="MCP tab: server off, no clients, read only switched on"> |
 | Search the tools by task, read what one does, then open it. | The server is off by default. You decide what clients and the assistant may do. |
 
-<p align="center">
-  <img src="docs/images/panel-assistant.png" width="600" alt="Assistant tab: a service and model selected, asking for an API key"><br>
-  The assistant works with your own API key or a local model.
-</p>
+| Assistant: every step is shown and asked | Assistant in a dark theme: results and method |
+| :---: | :---: |
+| <img src="docs/images/panel-assistant.png" width="400" alt="Assistant tab: a question, tool cards and an approval with Allow once, Allow and Deny"> | <img src="docs/images/panel-assistant-dark.png" width="400" alt="Assistant tab in a dark theme: a card for the new layer and the answer with method and totals"> |
+| Your own API key or a local model. Nothing runs or leaves without your permission. | A card for each new layer; the answer names the method and what was not checked. |
+
+The screenshots use made-up data and Gemini.
 
 ## Results on synthetic data
 

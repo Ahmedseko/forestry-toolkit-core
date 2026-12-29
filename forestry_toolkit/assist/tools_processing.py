@@ -27,25 +27,37 @@ def _text(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", html or "")).strip()
 
 
+def _short(text, limit):
+    """Cut at the last sentence that fits."""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    return cut[:cut.rfind(". ") + 1] or cut + " …"
+
+
 def _line(algorithm):
     return {"id": algorithm.id(), "name": algorithm.displayName(), "group": algorithm.group()}
 
 
 @tool("forestry_tools", "info", "list the forestry tools",
       "All analysis tools of Forestry Toolkit by topic: tree detection, plantation rows, inventory, land clearing and "
-      "change, fire hotspots, biomass and carbon, terrain and streams, drone missions, roads, data checks. Run one with "
-      "processing_run after reading its parameters with processing_algorithm_info.",
+      "change, fire hotspots, biomass and carbon, terrain and streams, drone missions, roads, data checks. Without a "
+      "topic: ids and names. With a topic: also what each does. Run one with processing_run after reading its "
+      "parameters with processing_algorithm_info.",
       {"topic": {"type": "string", "maxLength": 40, "description": "Topic id, for example trees or fire."}})
 def forestry_tools(call, topic=""):
     provider = QgsApplication.processingRegistry().providerById("forestry")
     groups = {}
     for a in provider.algorithms() if provider else ():
         if topic in ("", a.groupId()) and not policy.algorithm_problem(a):
-            about = _text(a.shortHelpString())
-            groups.setdefault(a.groupId(), []).append({
-                "id": a.id(), "name": a.displayName(), "about": re.split(r"(?<=[.!?]) ", about)[0][:300]})
+            if not topic:
+                groups.setdefault(a.groupId(), {})[a.id()] = a.displayName()
+            else:
+                about = re.split(r"(?<=[.!?]) ", _text(a.shortHelpString()))[0][:300]
+                groups.setdefault(a.groupId(), []).append({"id": a.id(), "name": a.displayName(), "about": about})
     if not groups:
-        raise Refused("There is no such topic. Leave topic out to see all.")
+        known = sorted({a.groupId() for a in provider.algorithms()}) if provider else []
+        raise Refused(f"There is no such topic. The topics are: {', '.join(known)}. Leave topic out to see all.")
     return {"topics": groups}
 
 
@@ -76,7 +88,7 @@ def processing_algorithm_info(call, algorithm):
         entry = {"name": p.name(), "about": p.description(), "type": p.type(),
                  "optional": bool(p.flags() & Qgis.ProcessingParameterFlag.Optional)}
         if p.help():
-            entry["help"] = p.help()
+            entry["help"] = _short(p.help(), 300)
         if p.defaultValue() is not None and p.type() not in policy.OUTPUTS:
             entry["default"] = plain(p.defaultValue())
         if p.type() == "enum":
@@ -88,8 +100,8 @@ def processing_algorithm_info(call, algorithm):
         if p.type() in policy.OUTPUTS:
             entry["note"] = "leave out for a temporary layer, or give a new file name in the output folder"
         parameters.append(entry)
-    return {**_line(a), "about": _text(a.shortHelpString()), "allowed": not problem, "reason": problem,
-            "parameters": parameters, "outputs": [{"name": o.name(), "about": o.description(), "type": o.type()}
+    return {**_line(a), "about": _short(_text(a.shortHelpString()), 800), "allowed": not problem, "reason": problem,
+            "parameters": parameters, "outputs": [{"name": o.name(), "about": o.description()}
                                                   for o in a.outputDefinitions()]}
 
 

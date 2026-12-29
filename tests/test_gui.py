@@ -6,15 +6,19 @@ from tests import env
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsPointXY, QgsProject,
                        QgsRasterLayer)
 from qgis.gui import QgsMapCanvas, QgsMessageBar
+from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtWidgets import QApplication, QMainWindow, QWidget
 
+from forestry_toolkit.ai import history
 from forestry_toolkit.assist import policy
 from forestry_toolkit.assist.gateway import Gateway
 from forestry_toolkit.gui.approvals import ApprovalPanel
 from forestry_toolkit.gui.chat import ChatPanel
 from forestry_toolkit.gui.dock import ToolkitDock
+from forestry_toolkit.gui.messages import readable_math
 from forestry_toolkit.gui.mcp_panel import AddClient, McpPanel
 from forestry_toolkit.gui.options import OptionsPage
+from forestry_toolkit.gui.permissions import PermissionDialog
 from forestry_toolkit.gui.sampler import Sampler
 from forestry_toolkit.gui.tools import ID, ToolsPanel
 from forestry_toolkit.mcp import clients
@@ -127,19 +131,25 @@ class Ai(unittest.TestCase):
 
     def tearDown(self):
         for name in ("provider", "url_custom", "model_custom", "read_only", "tier_data", "consent_url_custom",
-                     "model_ollama", "url_ollama"):
+                     "model_ollama", "url_ollama", "assistant_mode"):
             policy.set_setting(name, None)
 
-    def test_chat(self):
+    def chat(self):
         panel = ChatPanel(Iface(), self.gateway)
-        self.assertIn("Choose a service", panel.view.toPlainText())
         policy.set_setting("url_custom", "https://ai.example.org/v1")
         policy.set_setting("model_custom", "m")
         policy.set_setting("provider", "custom")
         panel.reload()
+        return panel
+
+    def test_chat(self):
+        panel = ChatPanel(Iface(), self.gateway)
+        self.assertIn("Choose a service", panel.text())
+        self.assertFalse(panel.mode.isEnabled())
+        panel = self.chat()
         self.assertEqual((panel.provider.currentData(), panel.model.currentText()), ("custom", "m"))
-        self.assertIn("ai.example.org", panel.view.toPlainText(), "the user must see where messages go")
-        from qgis.PyQt.QtCore import QUrl
+        self.assertIn("ai.example.org", panel.text(), "the user must see where messages go")
+        self.assertEqual(panel.mode.currentData(), "read_only")
         panel._link(QUrl("consent:"))
         self.assertIsNone(panel._problem())
         policy.set_setting("url_custom", "https://other.example.org/v1")
@@ -148,13 +158,92 @@ class Ai(unittest.TestCase):
         panel._add("tool", "✓ List the layers")
         panel._add("assistant", "**64** trees <img src='https://example.org/x.png'>\n\n| a | b |\n|---|---|\n| 1 | 2 |")
         panel._add("error", "No connection")
-        text, page = panel.view.toPlainText(), panel.view.toHtml()
-        for words in ("<i>How many?</i>", "Second line", "List the layers", "64 trees", "Try again"):
-            self.assertIn(words, text)
-        self.assertNotIn("**", text)
-        self.assertNotIn("<img", page)
+        self.assertEqual([item.kind for item in panel.items], ["user", "assistant", "error"])
+        self.assertEqual(panel.items[0].label.toPlainText(), "<i>How many?</i>\nSecond line")
+        view = panel.items[1].view
+        self.assertIn("64 trees", view.toPlainText())
+        self.assertNotIn("**", view.toPlainText())
+        self.assertNotIn("<img", view.toHtml())
+        self.assertIsNone(view.loadResource(2, QUrl("https://example.org/x.png")))
         panel.clear.click()
-        self.assertNotIn("64 trees", panel.view.toPlainText())
+        self.assertEqual(panel.items, [])
+        self.assertNotIn("64 trees", panel.text())
+
+    def test_formulas_become_plain_signs(self):
+        self.assertEqual(readable_math(r"$$V = \frac{\pi}{4} \cdot d^{2} \times h$$"), "V = (π) / (4) · d² × h")
+        self.assertEqual(readable_math(r"costs $5 and $7 in `$x_1$`"), r"costs $5 and $7 in `$x_1$`")
+
+    def test_an_answer_grows_and_keeps_its_place(self):
+        panel = self.chat()
+        panel._partial("**Hel")
+        panel._partial("lo**")
+        panel.redraw.stop()
+        panel._draw_stream()
+        self.assertEqual(panel.items[0].view.toPlainText(), "Hello")
+        self.assertTrue(panel.items[0].copy.isHidden(), "no Copy while it is being written")
+        panel._add("assistant", "**Hello** you")
+        self.assertEqual([item.text for item in panel.items], ["**Hello** you"])
+        self.assertFalse(panel.items[0].copy.isHidden())
+
+    def test_tool_and_result_cards(self):
+        layer = env.vector("Point", ["POINT(1 1)", "POINT(2 2)"], "name:string,volume:double",
+                           [["a", 1.5], ["b", 2.0]], name="trees_volume")
+        QgsProject.instance().addMapLayer(layer)
+        panel = self.chat()
+        state = {"key": 1, "name": "processing_run", "title": "Run an analysis tool", "algorithm": "forestry:x",
+                 "status": "running", "arguments": "{}", "result": "", "layers": []}
+        panel._tool(state)
+        card = panel.items[-1]
+        self.assertFalse(card.stop.isHidden())
+        self.assertTrue(card.detail.isHidden())
+        card.head.setChecked(True)
+        self.assertFalse(card.detail.isHidden())
+        panel._tool({**state, "status": "completed", "result": "{}",
+                     "layers": [{"id": layer.id(), "name": layer.name()}]})
+        self.assertTrue(card.stop.isHidden())
+        result = panel.items[-1]
+        self.assertEqual((result.kind, card.status), ("result", "completed"))
+        result.stats.click()
+        self.assertIn("volume: sum 3.5", result.numbers.toPlainText())
+        QgsProject.instance().removeMapLayer(layer.id())
+        result.zoom.click()
+        self.assertIn("no longer", result.numbers.toPlainText())
+
+    def test_earlier_chats(self):
+        history.delete_all()
+        self.addCleanup(history.delete_all)
+        panel = self.chat()
+        panel._add("user", "How many trees?")
+        panel._add("assistant", "64")
+        panel.session.chat = object()  # something was really sent
+        panel.clear.click()
+        (saved, title), = history.chats()
+        self.assertEqual(title, "How many trees?")
+        panel._open(saved)
+        self.assertEqual([item.kind for item in panel.items], ["user", "assistant", "note"])
+        self.assertIsNone(panel.session.chat, "an earlier chat is only shown")
+        panel._delete_shown()
+        self.assertEqual((history.chats(), panel.items), ([], []))
+        with self.assertRaises(ValueError):
+            history.delete("../../x")
+
+    def test_the_mode_of_the_assistant(self):
+        panel = self.chat()
+        self.addCleanup(policy.set_setting, "assistant_mode", None)
+        panel._choose_mode(panel.mode.findData("ask"))
+        self.assertEqual((panel.mode.currentData(), self.gateway.grants.mode(panel.session.destination())),
+                         ("ask", "ask"))
+        self.assertEqual(self.gateway.grants.mode("mcp|x"), "ask", "the mode itself is for the assistant")
+        self.assertEqual(self.gateway.grants.run_verdict("mcp|x", "write", "create_layer"), "deny")
+
+    def test_what_is_allowed(self):
+        self.addCleanup(self.gateway.grants.revoke_all)
+        self.gateway.grants.remember("mcp|Some client", "Some client", "session", "info", "list_layers")
+        dialog = PermissionDialog(self.gateway)
+        self.assertEqual([dialog.list.topLevelItem(0).text(i) for i in (0, 1)], ["Some client", "list the layers"])
+        dialog.list.topLevelItem(0).setSelected(True)
+        dialog.one.click()
+        self.assertEqual((dialog.list.topLevelItemCount(), self.gateway.grants.saved()), (0, []))
 
     def test_mcp_panel(self):
         server = Server(self.gateway, "0.1.0")

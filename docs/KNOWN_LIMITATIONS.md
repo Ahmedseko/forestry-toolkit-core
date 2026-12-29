@@ -4,7 +4,10 @@
 
 * macOS. Check the CI run for the exact Linux images and revision.
 * Live NASA FIRMS requires an owner-supplied map key. STAC returned items from two public services on 27 December 2026.
-* The assistant with real model services or local models, and the MCP server with real client programs.
+* The assistant with Claude, OpenAI or local models (only Gemini was tried live), and the MCP server with real client
+  programs.
+* Agent mode, rate limits and timeouts of the assistant in the running program (automated tests only; rate limit and
+  time-out in the shared network layer).
 * ONNX models on a GPU. The CPU path is tested with small test models.
 * Field accuracy on independently labelled crowns. See [BENCHMARKS.md](BENCHMARKS.md) for measured raster workloads.
 
@@ -57,4 +60,10 @@ On public tiles from a plantation that neither the model nor the defaults had se
   `treedetectiononnx`). They have their own tools for reports and styles.
 * A NASA FIRMS key typed into a parameter of a **Graphical Modeler** model is saved inside the model file. Leave the
   field empty to use the saved key.
-* The assistant keeps the conversation in memory only; there is no export.
+* Earlier chats of the assistant can be read, not continued, and there is no export.
+* The assistant chooses methods itself. In repeated runs of the same biomass question it sometimes used another method,
+  with a total more than twice as high; the answer names the method, so check it.
+* Distances of QGIS algorithms on a longitude/latitude layer are refused and the model is asked to reproject first.
+  `layer_info` gives it the UTM zone of the layer's centre; a layer that spans several zones needs your own choice.
+* In the mode "Ask before execution" one run means two questions: before it runs and before its result is sent.
+* Without the Trusted or Agent mode a long task stops at every step until you answer.

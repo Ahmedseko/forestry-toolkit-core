@@ -11,13 +11,14 @@ from concurrent.futures import Future, wait
 from itertools import count
 from pathlib import Path
 
-from qgis.core import Qgis, QgsMessageLog, QgsProcessingException
+from qgis.core import Qgis, QgsMessageLog, QgsProcessingException, QgsProject
 from qgis.PyQt.QtCore import QObject, Qt, pyqtSignal
 
 from ..i18n import tr
 from ..paths import user_dir
 from . import policy
-from .policy import Refused
+from .grants import Grants
+from .policy import Declined, Refused
 
 TOOLS = {}
 MAX_CALLS = 8            # at the same time
@@ -127,12 +128,13 @@ class Call:
 class Approval:
     """A question to the user. detail is what would happen, or for data the content that would be shared."""
 
-    def __init__(self, call, tier, detail, picture=None):
+    def __init__(self, call, tier, detail, picture=None, choices=("once",)):
         self.call, self.tier, self.detail, self.picture = call, tier, detail, picture
+        self.choices = choices  # how long a yes may be remembered
         self.answer = Future()
 
     def decide(self, choice):
-        """choice: 'once', 'session' or 'deny'."""
+        """choice: one of self.choices, or 'deny'."""
         if not self.answer.done():
             self.answer.set_result(choice)
 
@@ -150,7 +152,8 @@ class Gateway(QObject):
         self.history = deque(maxlen=200)     # dictionaries, newest last
         self.runs, self.screens = OrderedDict(), OrderedDict()
         self.created = {}  # (client, id) -> live layer, never trust project custom properties for edit rights
-        self._recent, self._remembered = {}, set()
+        self._recent, self.grants, self.epoch = {}, Grants(), 0  # epoch counts the projects that were open
+        QgsProject.instance().cleared.connect(self._project_changed)
         self._lock, self._thread = threading.Lock(), threading.get_ident()
         self._post.connect(self._execute, Qt.ConnectionType.QueuedConnection)
         from . import tools_layers, tools_processing, tools_project  # noqa: F401 - importing registers the tools
@@ -181,33 +184,36 @@ class Gateway(QObject):
         return self._canvas or self.iface.mapCanvas()
 
     # ---- calls
-    def call(self, name, arguments, client, progress=None, gone=None):
+    def call(self, name, arguments, client, progress=None, gone=None, who=None):
         """
         Run a tool for a client and return its result: a dict or a Picture. Blocks; never call it on the main thread.
 
-        progress(percent, message) is called from this thread. gone() tells that the client no longer waits.
+        progress(percent, message) is called from this thread. gone() tells that the client no longer waits. who
+        identifies the client for permissions; by default an MCP client of that name.
         Raises KeyError for an unknown tool and Refused, with a text for the client, for everything else.
         """
         used = TOOLS[name]
         call = Call(self, used, arguments, client, progress, gone)
+        call.who, call.epoch = who or f"mcp|{client}", self.epoch
         tier, status, note = used.tier, "refused", ""
         try:
             self._admit(call)
             check(used.schema, arguments)
             if used.tier_of:
                 tier = self.main(used.tier_of, arguments, cancelled=call.cancelled)
-            mode = self.main(policy.mode, tier, cancelled=call.cancelled)
-            if mode == "deny":
-                raise Refused(f"'{name}' is switched off by the user's settings (permission '{tier}'). Only the user can "
-                              "change that: MCP tab, Permissions.")
+            verdict = self._verdict(call, tier)
+            if verdict == "deny":
+                where = ("the mode on the Assistant tab, or MCP tab, Permissions"
+                         if call.who.startswith("assistant|") else "MCP tab, Permissions")
+                raise Declined(f"'{name}' is switched off by the user's settings (permission '{tier}'). Only the user can "
+                               f"change that: {where}.")
             shares = name not in CATALOG
-            if shares and self.main(policy.mode, "data", cancelled=call.cancelled) == "deny":
-                raise Refused("Sharing project information is switched off in the user's settings.")
-            key = (client, name, arguments.get("algorithm", ""))
-            asks = mode == "ask" and key not in self._remembered
-            if asks and (tier not in ("data", "info") or not shares):
-                self._ask(call, tier, key, self.main(_describe, call, cancelled=call.cancelled))
-            if call.cancelled() or self.main(policy.mode, tier, cancelled=call.cancelled) == "deny":
+            raw = used.tier == "data"  # rows, values and coordinates, as opposed to structure and totals
+            if shares and self._share_verdict(call, raw) == "deny":
+                raise Declined("Sharing project information is switched off in the user's settings.")
+            if verdict == "ask" and not (tier in ("data", "info") and shares):
+                self._ask(call, tier, self.main(_describe, call, cancelled=call.cancelled))
+            if call.cancelled() or self._verdict(call, tier) == "deny":
                 raise Refused("The call was cancelled.")
             status = "failed"
             func = used.func
@@ -216,10 +222,19 @@ class Gateway(QObject):
             result = result if isinstance(result, Picture) else scrub(result)
             if shares:
                 status = "refused"
-                shown = json.dumps(result.facts if isinstance(result, Picture) else result, ensure_ascii=False, indent=1)
-                self._ask(call, "data", key, shown, result if isinstance(result, Picture) else None)
+                picture = result if isinstance(result, Picture) else None
+                raw = raw or picture is not None
+                share = self._share_verdict(call, raw)
+                if share == "ask":
+                    shown = json.dumps(picture.facts if picture else result, ensure_ascii=False, indent=1)
+                    self._ask(call, "data", shown, picture, raw)
+                elif share == "deny":
+                    raise Refused("The call was cancelled.")
             status = "done"
             return result
+        except Refused as e:
+            note = scrub(str(e))
+            raise type(e)(note) from e
         except (ValueError, OSError, QgsProcessingException) as e:
             note = scrub(str(e))
             raise Refused(note) from e
@@ -250,10 +265,20 @@ class Gateway(QObject):
             self.calls[call.id] = call
         self.changed.emit()
 
-    def _ask(self, call, tier, key, detail, picture=None):
+    def _verdict(self, call, tier):
+        return self.main(self.grants.run_verdict, call.who, tier, call.tool.name,
+                         str(call.arguments.get("algorithm", "")), cancelled=call.cancelled)
+
+    def _share_verdict(self, call, raw):
+        return self.main(lambda: self.grants.share_verdict(call.who, call.tool.name,
+                                                           str(call.arguments.get("algorithm", "")), raw=raw),
+                         cancelled=call.cancelled)
+
+    def _ask(self, call, tier, detail, picture=None, raw=False):
         if call.cancelled():
             raise Refused("The call was cancelled.")
-        approval = Approval(call, tier, detail, picture)
+        approval = Approval(call, tier, detail, picture, self.main(self.grants.choices, tier, raw,
+                                                                   cancelled=call.cancelled))
         with self._lock:
             self.approvals.append(approval)
         self.asked.emit(approval)
@@ -271,12 +296,15 @@ class Gateway(QObject):
             with self._lock:
                 self.approvals.remove(approval)
             self.changed.emit()
-        if choice not in ("once", "session"):
-            raise Refused("The user declined this in QGIS. Do not try it again without asking them.")
-        if call.cancelled() or self.main(policy.mode, tier, cancelled=call.cancelled) == "deny":
+        if choice not in ("once", "session", "project", "tool"):
+            raise Declined("The user declined this in QGIS. Do not try it again without asking them.")
+        if call.epoch != self.epoch:
+            raise Refused("The project was changed while the user was asked. Look at the project again.")
+        if call.cancelled() or self._verdict(call, tier) == "deny":
             raise Refused("The call was cancelled.")
-        if choice == "session" and tier == "info":
-            self._remembered.add(key)
+        self.main(lambda: self.grants.remember(call.who, call.client, choice, tier, call.tool.name,
+                                               str(call.arguments.get("algorithm", "")), raw=raw),
+                  cancelled=call.cancelled)
 
     # ---- control
     def set_paused(self, paused):
@@ -285,12 +313,16 @@ class Gateway(QObject):
             self.stop()
         self.changed.emit()
 
-    def forget_approvals(self):
-        self._remembered.clear()
+    def _project_changed(self):
+        self.epoch += 1
+        self.grants.forget_session()
+        for approval in list(self.approvals):
+            approval.decide("deny")
+        self.changed.emit()
 
     def stop(self):
         """Emergency stop: refuse waiting questions, cancel running work, forget what was allowed for the session."""
-        self.forget_approvals()
+        self.grants.forget_session()
         for approval in list(self.approvals):
             approval.decide("deny")
         for call in list(self.calls.values()):
@@ -299,6 +331,8 @@ class Gateway(QObject):
             run.cancel()
 
     def close(self):
+        if not self.closed:
+            QgsProject.instance().cleared.disconnect(self._project_changed)
         self.closed = True
         self.stop()
         self.created.clear()

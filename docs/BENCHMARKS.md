@@ -186,6 +186,34 @@ Agreement between hosts, not accuracy: each is compared with the QGIS calculatio
 The pixel values of the 1 m working grid are identical; the mask differs only within 17 m of the right and bottom edge,
 where QGIS has one row and column more.
 
+## Tokens of the AI Assistant, 29 December 2026
+
+Gemini `models/gemini-3.5-flash-lite` (free tier), QGIS 3.44.5, made-up data (30 trees, 2 blocks), two questions in one
+chat: (1) which layers are open, how many features and which fields; (2) calculate volume, biomass and carbon per tree
+into new layers and give the totals. Both builds were allowed to create layers. Tokens as the service reports them.
+
+| | Build before | New build |
+| --- | --- | --- |
+| Question 1: sent / received | 16,122 / 321 | 6,297 / 290 |
+| Question 1: tool calls, seconds | 3, 24.5 | 3, 15.8 |
+| Both questions: sent / received | 106,851 / 1,286 | 33,204 / 835 |
+| Both questions: tool calls | 16 | 8 |
+| Question 2: seconds | 49.4 | about 22.7 (without the wait at one "high demand" error) |
+
+This is **one run of each**, so read it as an order of magnitude. Other runs of question 2 with the new code sent
+26,907 to 46,206 tokens (8 to 12 calls, 39 to 71 s), against 90,729 before: between half and 70 % less. The 174,000
+tokens reported earlier are not comparable: that conversation had more messages, with refusals and retries.
+
+Results were the same before and after: volume 33.850 m3, basal area 2.906 m2, above-ground biomass 19.688 t,
+below-ground 4.135 t, carbon 11.197 t, CO2e 41.055 t (`treevolume` and `treebiomass`, Chave 2014), equal to the sums of
+the layers. **One run chose another method** (`volumebiomass`, expansion factor 1.74): total biomass 42.760 t, carbon
+20.097 t. The arithmetic was right; the choice is the model's, and the answer must be checked for it.
+
+Where the tokens went and what changed: all 41 tool definitions were sent with every step (now about a third, more on
+demand, except for Claude), the list of forestry tools came with every description (now names by topic), long parameter
+help and old tool results are shortened, the model is told not to read layers again after a run, and steps and tokens
+have a limit. The whole conversation is still sent with every step; Claude reads it from its cache.
+
 ## Not measured
 
 Linux, macOS, a GPU, images larger than the table shows, continuity of extracted road networks, and field accuracy of biomass,

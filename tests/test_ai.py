@@ -6,7 +6,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from tests import env
-from qgis.core import QgsProject
+from qgis.core import QgsFeedback, QgsProject
 
 from forestry_toolkit import secrets_store
 from forestry_toolkit.ai import providers, session
@@ -37,9 +37,11 @@ class _Handler(BaseHTTPRequestHandler):
         self.server.requests.append((self.path, {k.lower(): v for k, v in self.headers.items()}, body))
         time.sleep(self.server.delay)
         status, reply = self.server.replies.pop(0)
-        data = json.dumps(reply).encode()
+        stream = isinstance(reply, tuple)  # a tuple of events is sent as they are, without [DONE]
+        data = b"".join(b"event: x\r\ndata: " + json.dumps(e).encode() + b"\r\n\r\n" for e in reply) if stream \
+            else json.dumps(reply).encode()
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "text/event-stream" if stream else "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -62,6 +64,11 @@ def openai(text=None, calls=None, stop="stop"):
         message["tool_calls"] = calls
     return 200, {"choices": [{"index": 0, "message": message, "finish_reason": stop}],
                  "usage": {"prompt_tokens": 15, "completion_tokens": 3}}
+
+
+def chunk(delta=None, stop=None, usage=None):
+    event = {"choices": [{"index": 0, "delta": delta or {}, "finish_reason": stop}]}
+    return {**event, "usage": usage} if usage else event
 
 
 def call(number, name, arguments, **extra):
@@ -111,6 +118,135 @@ class Bed(unittest.TestCase):
 
     def kinds(self):
         return [k for k, _ in self.said]
+
+
+class Streaming(Bed):
+    def setUp(self):
+        super().setUp()
+        self.parts = []
+        self.session.partial.connect(self.parts.append)
+
+    def test_text_and_calls_arrive_in_pieces(self):
+        signature = {"google": {"thought_signature": "abc"}}
+        first = (chunk({"role": "assistant", "content": "Let me "}), chunk({"content": "look."}),
+                 chunk({"tool_calls": [{"index": 0, "id": "c1", "extra_content": signature,
+                                        "function": {"name": "list_layers", "arguments": ""}}]}),
+                 chunk({"tool_calls": [{"index": 0, "function": {"arguments": "{}"}}]}),
+                 chunk({"tool_calls": [{"index": 0, "id": "c2",
+                                        "function": {"name": "project_crs", "arguments": "{}"}}]}),
+                 chunk(stop="tool_calls", usage={"prompt_tokens": 20, "completion_tokens": 4}))
+        self.fake.replies = [(200, first), (200, (chunk({"content": "Done."}), chunk(stop="stop")))]
+        self.ask("Look")
+        self.assertEqual([t for k, t in self.said if k == "assistant"], ["Let me look.", "Done."])
+        self.assertEqual("".join(self.parts), "Let me look.Done.")
+        sent = self.fake.requests[1][2]["messages"]
+        calls = sent[-3]["tool_calls"]
+        self.assertEqual([(c["id"], c["function"]["name"], c["function"]["arguments"]) for c in calls],
+                         [("c1", "list_layers", "{}"), ("c2", "project_crs", "{}")])
+        self.assertEqual(calls[0]["extra_content"], signature, "Gemini wants its signature back")
+        self.assertEqual([m["role"] for m in sent[-2:]], ["tool", "tool"])
+        self.assertEqual(self.session.tokens, (20, 4))
+
+    def test_a_cut_off_stream_and_an_error_in_it(self):
+        self.fake.replies = [(200, (chunk({"content": "Half"}),)), (200, ({"error": {"message": "busy"}},))]
+        self.ask("One")
+        self.assertIn("interrupted", self.said[-1][1])
+        self.ask("")
+        self.assertIn("busy", self.said[-1][1])
+        self.assertEqual(self.said[-1][0], "error")
+
+    def test_the_stream_of_the_messages_api(self):
+        secrets_store.set_secret("ai_anthropic", KEY)
+        self.addCleanup(secrets_store.delete_secret, "ai_anthropic")
+        service = providers.Service("anthropic", self.url, KEY, "model-1")
+        chat = providers.conversation(service, "s", [])
+        chat.say("Hi")
+
+        def delta(index, kind, **data):
+            return {"type": "content_block_delta", "index": index, "delta": {"type": kind, **data}}
+
+        def block(index, **content):
+            return {"type": "content_block_start", "index": index, "content_block": content}
+        start = {"role": "assistant", "content": [], "usage": {"input_tokens": 9, "output_tokens": 1}}
+        events = ({"type": "message_start", "message": start},
+                  block(0, type="thinking", thinking="", signature=""), delta(0, "signature_delta", signature="sig"),
+                  {"type": "content_block_stop", "index": 0},
+                  block(1, type="text", text=""), delta(1, "text_delta", text="Hello"),
+                  {"type": "content_block_stop", "index": 1},
+                  block(2, type="tool_use", id="t1", name="list_layers", input={}),
+                  delta(2, "input_json_delta", partial_json='{"type": "vec'),
+                  delta(2, "input_json_delta", partial_json='tor"}'), {"type": "content_block_stop", "index": 2},
+                  {"type": "message_delta", "delta": {"stop_reason": "tool_use"}, "usage": {"output_tokens": 7}},
+                  {"type": "message_stop"})
+        self.fake.replies = [(200, events)]
+        box, said = {}, []
+        thread = threading.Thread(target=lambda: box.update(reply=chat.ask(QgsFeedback(), said.append)))
+        thread.start()
+        until = time.time() + 20
+        while thread.is_alive():
+            self.assertLess(time.time(), until, "hangs")
+            env.APP.processEvents()
+            time.sleep(0.002)
+        reply = box["reply"]
+        self.assertEqual((reply.text, reply.calls, reply.tokens_in, reply.tokens_out),
+                         ("Hello", [("t1", "list_layers", {"type": "vector"})], 9, 7))
+        self.assertEqual(chat.messages[-1]["content"][0], {"type": "thinking", "thinking": "", "signature": "sig"})
+        self.assertEqual("".join(said).strip(), "Hello")
+
+
+class Economy(Bed):
+    def offered(self, request):
+        return [t["function"]["name"] for t in self.fake.requests[request][2]["tools"]]
+
+    def test_few_tools_until_the_model_asks_for_more(self):
+        policy.set_setting("read_only", False)
+        self.addCleanup(policy.set_setting, "read_only", None)
+        self.fake.replies = [openai(calls=[call("c1", "more_tools", '{"group": "map"}')]), openai("ok")]
+        self.ask("Style it")
+        self.assertIn("processing_run", self.offered(0))
+        self.assertNotIn("layer_style", self.offered(0))
+        self.assertNotIn("delete_features", self.offered(0))
+        self.assertIn("layer_style", self.offered(1))
+        self.assertLess(len(json.dumps(self.fake.requests[0][2]["tools"])), 9000)
+
+    def test_read_only_offers_nothing_that_writes(self):
+        self.fake.replies = [openai(calls=[call("c1", "more_tools", '{"group": "edit"}')]), openai("ok")]
+        self.ask("Change it")
+        self.assertNotIn("processing_run", self.offered(0))
+        self.assertNotIn("update_attributes", self.offered(1))
+
+    def test_earlier_results_are_shortened_and_long_ones_cut(self):
+        QgsProject.instance().addMapLayer(env.vector(
+            "Point", [f"POINT({i} 0)" for i in range(400)], "note:string",
+            [["a long remark about one tree " * 3] for _ in range(400)], name="notes"))
+        self.fake.replies = [openai(calls=[call("c1", "layer_features", '{"layer": "notes", "limit": 400}')]),
+                             openai("ok"), openai("ok")]
+        self.ask("Read")
+        first = self.fake.requests[1][2]["messages"][-1]["content"]
+        self.assertTrue(session.RESULT_LIMIT < len(first) < session.RESULT_LIMIT + 200)
+        self.ask("And now?")
+        later = self.fake.requests[2][2]["messages"][3]
+        self.assertEqual(later["role"], "tool")
+        self.assertLess(len(later["content"]), 600)
+
+    def test_the_token_limit_of_a_conversation(self):
+        policy.set_setting("token_budget", 10)
+        self.addCleanup(policy.set_setting, "token_budget", None)
+        self.fake.replies = [openai("one")]
+        self.ask("Hi")
+        self.ask("Again")
+        self.assertEqual((len(self.fake.requests), self.said[-1][0]), (1, "note"))
+        self.assertIn("limit", self.said[-1][1])
+
+    def test_a_tool_reports_its_state_and_layers(self):
+        cards = []
+        self.session.tool.connect(cards.append)
+        self.fake.replies = [openai(calls=[call("c1", "list_layers", "{}")]), openai("ok")]
+        self.ask("List", answer="deny")
+        self.assertEqual([(c["name"], c["status"]) for c in cards],
+                         [("list_layers", "running"), ("list_layers", "denied")])
+        self.assertEqual(session.layers_of("processing_run", {"results": {"OUTPUT": {"layer": "l1", "name": "n"},
+                                                                          "COUNT": 3}}), [{"id": "l1", "name": "n"}])
 
 
 class Compatible(Bed):
@@ -356,13 +492,13 @@ class Settings(Bed):
 
     def test_the_panel_sees_a_key_saved_in_the_settings_window(self):
         panel = ChatPanel(None, self.gateway)
-        self.assertIn("needs an API key", panel.view.toPlainText())
+        self.assertIn("needs an API key", panel.text())
         page = OptionsPage(None)
         page.provider.setCurrentIndex(page.provider.findData("openai"))
         page.model.setEditText("fixture-model")
         page.key.edit.setText(KEY)
         page.apply()  # OK in the settings, opened from anywhere
-        self.assertNotIn("needs an API key", panel.view.toPlainText())
+        self.assertNotIn("needs an API key", panel.text())
 
     def test_a_tested_key_is_not_saved_and_the_page_says_so(self):
         page = OptionsPage(None)

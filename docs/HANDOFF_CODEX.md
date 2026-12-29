@@ -158,6 +158,18 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Ideas, not done: tools and conversation are resent each step (many tokens); the assistant does not know which
   permissions are off before it is refused.
 
+### Assistant upgrade, 29 December 2026 (Claude Code, Claude Sonnet 5.6)
+
+* New chat panel (`gui/chat.py`, `gui/messages.py`), streaming (`net.post_stream`, `ai/providers.py`), history
+  (`ai/history.py`), permission engine shared by assistant and MCP (`assist/grants.py`, `gui/permissions.py`).
+* Deliberate: rows, coordinates, pictures, web, edit and delete are asked every time in every mode; MCP keeps the
+  "Read only" ceiling; history keeps shown text only and reopens read only; Claude keeps all tools and no compaction,
+  because its conversation must not be changed; other services get tools on demand.
+* Tokens: BENCHMARKS.md. Tests and GUI results: TESTING.md. Limits: KNOWN_LIMITATIONS.md.
+* Screenshots `docs/images/panel-assistant*.png` are real, with made-up data.
+* The candidate before this work is kept as `dist/forestry_toolkit-0.1.2-before-assistant-upgrade.zip`.
+* Not pushed, not merged, not released. Commits after `1133dd1` need the maintainer's approval to push.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
@@ -305,7 +317,7 @@ Defaults per tier are in `assist/policy.py`: info allow; view, data, write, netw
   and `roadextraction`; ONNX Runtime optional, no model bundled. `treedetectiononnx` ran on the CPU with a local model;
   accuracy, GPU and the road model path are not tested.
 * **AI Assistant** (`ai/`, `gui/chat.py`): adapters in `ai/providers.py`, bring your own key or a local model; off by
-  default. Tested only against a fake service in `tests/test_ai.py`.
+  default. Gemini was tried live, the other services only against a fake one in `tests/test_ai.py`.
 * **MCP** (`mcp/`): off by default, a token per client, approvals and an audit log. Guide: [MCP_GUIDE.md](MCP_GUIDE.md).
 
 ## Final note, 27 December 2026 (Claude Code, Claude Sonnet 5.6): stopped, usage limit

@@ -15,7 +15,7 @@ category=Analysis
 tags=forestry,inventory,tree detection,plantation,timber,biomass,carbon,deforestation,change detection,fire,hotspot,FIRMS,drone,orthophoto,terrain,hydrology,roads,MCP
 homepage=https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/README.md
 license=https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/LICENSE
-changelog=0.1.2 - Smooth surfaces no longer count as vegetation; open water and unburned-area offset for burn severity; unchanged area for vegetation change; possible missed trees in plantation rows; thin-line method for narrow roads.
+changelog=0.1.2 - New assistant chat with tool and result cards, streaming and history; permission modes and remembered choices; fewer tokens; degrees are no longer mistaken for metres. Smooth surfaces no longer count as vegetation; open water and unburned-area offset for burn severity; unchanged area for vegetation change; possible missed trees in plantation rows; thin-line method for narrow roads.
   0.1.1 - Annotated security scanner false positives; no behaviour change.
 	0.1.0 - First experimental build. Includes 71 Processing algorithms, English and Indonesian panels, optional local MCP and assistant tools, and safer cancellation of tiled raster writes.
 tracker=https://github.com/Ahmedseko/forestry-toolkit-core/issues

@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout,
                                  QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QVBoxLayout, QWidget)
 
 from ..ai import providers
+from ..ai.session import MAX_STEPS, TOKEN_BUDGET
 from ..assist import policy
 from ..deps import PACKAGES, install_command, installed
 from ..i18n import SETTING as LANGUAGE
@@ -147,6 +148,15 @@ class OptionsPage(QgsOptionsPageWidget):
         form.addRow(self.hint)
         form.addRow(tr("Model"), self.model)
         form.addRow(self.test, self.answer)
+        self.steps = _spin(1, 50, int(policy.setting("max_steps", MAX_STEPS)))
+        self.budget = _spin(0, 10_000, int(policy.setting("token_budget", TOKEN_BUDGET)) // 1000)
+        self.budget.setSuffix(tr(" thousand"))
+        self.budget.setSpecialValueText(tr("No limit"))
+        self.history = QCheckBox(tr("Keep earlier chats on this computer"))
+        self.history.setChecked(policy.setting("keep_history", True))
+        form.addRow(tr("Steps per question, at most"), self.steps)
+        form.addRow(tr("Tokens per chat, at most"), self.budget)
+        form.addRow(self.history)
         self.provider.currentIndexChanged.connect(self._show_provider)
         self.test.clicked.connect(self._test)
         self.tested.connect(self._tested)
@@ -280,6 +290,9 @@ class OptionsPage(QgsOptionsPageWidget):
         policy.set_setting("folders", "|".join(x.strip() for x in self.folders.toPlainText().split("\n") if x.strip()))
         policy.set_setting("calls_per_minute", self.per_minute.value())
         policy.set_setting("approval_seconds", self.waiting.value() * 60)
+        policy.set_setting("max_steps", self.steps.value())
+        policy.set_setting("token_budget", self.budget.value() * 1000)
+        policy.set_setting("keep_history", self.history.isChecked())
         if name in providers.CHANGEABLE:
             policy.set_setting(f"url_{name}", url)
         if name:

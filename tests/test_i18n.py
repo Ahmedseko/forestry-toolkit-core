@@ -12,7 +12,7 @@ from forestry_toolkit import deps, i18n
 from forestry_toolkit.ai import providers
 from forestry_toolkit.algorithms import base
 from forestry_toolkit.assist import gateway, tools_layers, tools_processing, tools_project  # noqa: F401 - register
-from forestry_toolkit.gui import approvals, catalog, chat, mcp_panel
+from forestry_toolkit.gui import approvals, catalog, chat, mcp_panel, messages
 from forestry_toolkit.mcp import clients
 
 PACKAGE = env.ROOT / "forestry_toolkit"
@@ -40,6 +40,9 @@ def interface_texts():
     yield from (status for _, status in mcp_panel.STATUS.values())
     yield from clients.KINDS.values()
     yield from chat.SUGGESTIONS
+    yield from (text for _, label, about in chat.MODES for text in (label, about))
+    yield from approvals.CHOICE_TEXTS.values()
+    yield from (word for *_, word in messages.STATUS.values())
     yield from (p.title for p in providers.PROVIDERS.values())
     yield from deps.PACKAGES.values()
     yield from (deps.install_command("x", platform)[0] for platform in ("win32", "darwin", "linux"))

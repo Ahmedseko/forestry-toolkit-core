@@ -144,6 +144,31 @@ To try it again (the key stays in that profile):
 & "$env:LOCALAPPDATA\Programs\OSGeo4W\bin\python-qgis.bat" scripts/assistant_trial.py
 ```
 
+## Assistant upgrade, 29 December 2026
+
+Automated, on Windows with QGIS 3.40.13, 3.44.5 and 4.4.0: 508 tests (15 skipped) passed on each, all 12 lifecycle
+cases passed, flake8 clean, bandit without findings of medium or high severity.
+
+QGIS 3.44.5 trial profile, made-up data, Gemini `models/gemini-3.5-flash-lite`, panel driven by a script inside QGIS.
+
+| Checked in the running program | Result |
+| --- | --- |
+| Several messages, algorithms one after another, streamed answer, tool and result cards, statistics of a new layer | as expected |
+| Ask before execution | a question before each run and before each result |
+| Trusted project | confirmation first; a buffer task without questions; rows still asked, and **Deny** held |
+| Session choice, list of allowed choices, revoking | a second chat was not asked; asked again after revoking |
+| Project closed or reopened | a waiting question is denied and trust is dropped; the saved trusted project is trusted again |
+| Ask to delete data | nothing deleted |
+| **Stop** while streaming, "high demand" error with **Try again**, leaving QGIS while streaming | partial text kept; recovered; clean exit |
+| Earlier chats, New chat, light and dark theme, dock 260 px wide | as expected, after fixes of white bubbles and a stray scroll bar |
+| Buffer of 10 m on a longitude/latitude layer | refused, reprojected to the UTM zone from `layer_info` (EPSG:32750), buffered |
+
+Found and fixed: QGIS `native:buffer` took 10 as **10 degrees** and the answer reported 10 m; then the model reprojected
+to the wrong UTM zone because it could not see the position.
+
+Not exercised in the running program: agent mode and two clients side by side (automated tests only), rate limit and
+time-out (tests of the shared network layer only), and streaming from Claude (only against the fake service).
+
 ## Crash on leaving QGIS, 29 December 2026
 
 A crash report of QGIS 3.44.5 (`QgsProject::removeAllMapLayers` > `QgisApp::updateNewLayerInsertionPoint`, after

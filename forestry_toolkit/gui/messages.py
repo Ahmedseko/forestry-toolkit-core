@@ -1,0 +1,357 @@
+"""
+The parts of the conversation: messages, tool cards and the cards of new layers. Colours come from the palette, so
+they follow the light and the dark theme of QGIS.
+"""
+import html
+import re
+
+from qgis.core import NULL, QgsFeatureRequest, QgsProject, QgsRasterBandStats, QgsRasterLayer, QgsVectorLayer
+from qgis.PyQt.QtCore import QSize, Qt, QUrl, pyqtSignal
+from qgis.PyQt.QtGui import QFontDatabase, QTextDocument, QTextOption
+from qgis.PyQt.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QSizePolicy, QTextBrowser, QToolButton,
+                                 QVBoxLayout, QWidget)
+
+from ..i18n import tr
+from .tools import theme
+
+CARD = "#{name} {{ border: 1px solid palette(mid); border-radius: 6px; }}"
+STATUS = {  # symbol, colour, word; the word is there for those who do not see the colour
+    "running": ("●", "#3f8ae0", "running"),
+    "completed": ("✓", "#3a9d4f", "completed"),
+    "failed": ("✗", "#d0453c", "failed"),
+    "denied": ("⊘", "#d9822b", "denied"),
+    "cancelled": ("■", "#8a8a8a", "cancelled"),
+}
+_SYMBOLS = {r"\times": "×", r"\cdot": "·", r"\pi": "π", r"\approx": "≈", r"\leq": "≤", r"\geq": "≥", r"\pm": "±",
+            r"\sum": "Σ", r"\rho": "ρ", r"\alpha": "α", r"\beta": "β", r"\Delta": "Δ", r"\mu": "μ", r"\div": "÷",
+            r"\ln": "ln", r"\log": "log", r"\exp": "exp", r"\left": "", r"\right": "", r"\,": " ", r"\;": " ",
+            r"\quad": " "}
+_POWERS = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
+
+
+def readable_math(text):
+    """Formulas written for LaTeX, as plain signs: models use it although they are asked not to. Code stays as it is."""
+    def plain(formula):
+        for _ in range(3):  # a fraction inside a fraction
+            formula = re.sub(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"(\1) / (\2)", formula)
+            formula = re.sub(r"\\(?:text|mathrm|mathbf|operatorname)\s*\{([^{}]*)\}", r"\1", formula)
+        formula = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"√(\1)", formula)
+        for name, sign in _SYMBOLS.items():
+            formula = formula.replace(name, sign)
+        formula = re.sub(r"\^\{?([0-9+-]+)\}?", lambda m: m[1].translate(_POWERS), formula)
+        formula = re.sub(r"_\{([^{}]*)\}", r"_\1", formula)
+        return formula.replace("{", "").replace("}", "").strip()
+
+    parts = re.split(r"(```.*?```|`[^`\n]*`)", text, flags=re.DOTALL)
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"\$\$(.+?)\$\$|\\\[(.+?)\\\]", lambda m: plain(m[1] or m[2]), parts[i], flags=re.DOTALL)
+        parts[i] = re.sub(r"\\\((.+?)\\\)|(?<![\w$])\$([^$\n]*[\\^_=][^$\n]*)\$(?![\w$])",
+                          lambda m: plain(m[1] or m[2]), parts[i])
+    return "".join(parts)
+
+
+class Text(QTextBrowser):
+    """
+    Text that is as high as it needs to be. It never loads pictures or opens addresses by itself: it can come from a
+    model that read foreign data.
+    """
+
+    def __init__(self, mono=False):
+        super().__init__()
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setOpenLinks(False)
+        self.setStyleSheet("QTextBrowser { background: transparent; }")
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.setMinimumWidth(40)
+        self.document().setDocumentMargin(2)
+        self.setWordWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        if mono:
+            self.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        self.document().documentLayout().documentSizeChanged.connect(lambda _: self._fit())
+        self._fit()
+
+    def loadResource(self, kind, url):  # noqa: N802
+        return None
+
+    def markdown(self, text):
+        feature = QTextDocument.MarkdownFeature
+        flags = getattr(QTextDocument, "MarkdownFeatures", feature)  # Qt 5 has an own type for combined flags
+        self.document().setMarkdown(readable_math(text), flags(feature.MarkdownNoHTML | feature.MarkdownDialectGitHub))
+
+    def resizeEvent(self, event):  # noqa: N802
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit(self):
+        height = int(self.document().size().height()) + 2
+        bar = self.horizontalScrollBar()
+        if bar.maximum() > 0:  # a table or a line of code that is wider than the dock
+            height += bar.sizeHint().height()
+        if height != self.height():
+            self.setFixedHeight(height)
+
+
+def _button(text, icon=None, parent=None):
+    button = QToolButton(parent)
+    button.setAutoRaise(True)
+    button.setToolTip(text)
+    button.setAccessibleName(text)
+    if icon:
+        button.setIcon(theme(icon))
+        button.setIconSize(QSize(16, 16))
+    else:
+        button.setText(text)
+    return button
+
+
+class UserMessage(QWidget):
+    """On the right, as wide as its words, at most most of the dock."""
+
+    def __init__(self, text):
+        super().__init__()
+        self.kind, self.text = "user", text
+        self.bubble = QFrame()
+        self.bubble.setObjectName("ForestryBubble")
+        # A tint that darkens a light theme and lightens a dark one; the palette of Night Mapping has light bases.
+        self.bubble.setStyleSheet("#ForestryBubble { background: rgba(128, 128, 128, 45); "
+                                  "border: 1px solid palette(mid); border-radius: 10px; }")
+        self.label = Text()
+        self.label.setPlainText(text)
+        inside = QVBoxLayout(self.bubble)
+        inside.setContentsMargins(8, 5, 8, 5)
+        inside.addWidget(self.label)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addStretch(1)
+        row.addWidget(self.bubble)
+
+    def resizeEvent(self, event):  # noqa: N802
+        super().resizeEvent(event)
+        metrics = self.label.fontMetrics()
+        words = max((metrics.horizontalAdvance(line) for line in self.text.split("\n")), default=0) + 30
+        self.bubble.setFixedWidth(max(60, min(words, int(self.width() * 0.88))))
+
+
+class AssistantMessage(QWidget):
+    """On the left, over the whole width, with Copy and Retry under a finished answer."""
+    link = pyqtSignal(QUrl)
+    retry = pyqtSignal()
+
+    def __init__(self, text="", finished=True):
+        super().__init__()
+        self.kind, self.text = "assistant", text
+        self.view = Text()
+        self.view.anchorClicked.connect(self.link)
+        self.copy = _button(tr("Copy"), "/mActionEditCopy.svg")
+        self.again = _button(tr("Ask again"), "/mActionRefresh.svg")
+        self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.text))
+        self.again.clicked.connect(self.retry)
+        row = QHBoxLayout()
+        row.setSpacing(0)
+        row.addWidget(self.copy)
+        row.addWidget(self.again)
+        row.addStretch(1)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self.view)
+        layout.addLayout(row)
+        self.show_text(text, finished)
+
+    def show_text(self, text, finished):
+        self.text = text
+        self.view.markdown(text)
+        self.copy.setVisible(finished)
+        self.again.setVisible(finished)
+
+
+class Note(QWidget):
+    """A remark of the panel: a note, or an error with a button to try again."""
+    retry = pyqtSignal()
+
+    def __init__(self, kind, text):
+        super().__init__()
+        self.kind, self.text = kind, text
+        label = QLabel()
+        label.setWordWrap(True)
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        if kind == "error":
+            frame = QFrame()
+            frame.setObjectName("ForestryError")
+            frame.setStyleSheet("#ForestryError { border: 1px solid #d0453c; border-radius: 6px; }")
+            inside = QVBoxLayout(frame)
+            label.setText(f"{tr('That did not work.')} {text}")
+            inside.addWidget(label)
+            self.button = QToolButton()
+            self.button.setText(tr("Try again"))
+            self.button.clicked.connect(self.retry)
+            inside.addWidget(self.button, 0, Qt.AlignmentFlag.AlignLeft)
+            layout.addWidget(frame)
+        else:
+            label.setEnabled(False)  # the muted colour of the theme
+            label.setText(text)
+            layout.addWidget(label)
+
+
+class ToolCard(QFrame):
+    """One tool call: what, how it stands, and on request what was sent and what came back."""
+    cancel = pyqtSignal(int)
+
+    def __init__(self, state):
+        super().__init__()
+        self.kind, self.key = "tool", state["key"]
+        self.setObjectName("ForestryTool")
+        self.setStyleSheet(CARD.format(name="ForestryTool"))
+        self.symbol = QLabel()
+        self.head = QToolButton()
+        self.head.setAutoRaise(True)
+        self.head.setCheckable(True)
+        self.head.setArrowType(Qt.ArrowType.RightArrow)
+        self.head.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.head.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.stop = _button(tr("Cancel this step"), "/mActionStop.svg")
+        self.stop.clicked.connect(lambda: self.cancel.emit(self.key))
+        self.sub = QLabel()
+        self.sub.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.sub.setTextFormat(Qt.TextFormat.RichText)
+        self.detail = Text(mono=True)
+        self.detail.hide()
+        self.head.toggled.connect(self._toggle)
+        top = QHBoxLayout()
+        top.addWidget(self.symbol)
+        top.addWidget(self.head, 1)
+        top.addWidget(self.stop)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 3, 6, 3)
+        layout.setSpacing(1)
+        layout.addLayout(top)
+        layout.addWidget(self.sub)
+        layout.addWidget(self.detail)
+        self.update_state(state)
+
+    def update_state(self, state):
+        symbol, colour, word = STATUS[state["status"]]
+        self.status, self.title = state["status"], state["title"]
+        self.symbol.setText(f'<span style="color:{colour}">{symbol}</span>')
+        self.head.setText(state["title"])
+        self.head.setToolTip(state["title"])
+        about = " · ".join(x for x in (tr(word), state["algorithm"]) if x)
+        self.sub.setText(f"<small>{html.escape(about)}</small>")
+        self.stop.setVisible(state["status"] == "running")
+        parts = [tr("Sent to the tool:"), state["arguments"]]
+        if state["result"]:
+            parts += ["", tr("Came back:"), state["result"]]
+        self.detail.setPlainText("\n".join(parts))
+        self.setAccessibleName(f"{state['title']}: {tr(word)}")
+        self.text = f"{state['title']} {about}"
+
+    def _toggle(self, open_):
+        self.head.setArrowType(Qt.ArrowType.DownArrow if open_ else Qt.ArrowType.RightArrow)
+        self.detail.setVisible(open_)
+
+
+def statistics(layer, limit=100_000):
+    """A few lines about the numbers of a layer, computed here; nothing of it is sent anywhere."""
+    if isinstance(layer, QgsRasterLayer):
+        found = layer.dataProvider().bandStatistics(1, QgsRasterBandStats.Stats.All, layer.extent(), 250_000)
+        return tr("Band 1: minimum {min}, maximum {max}, mean {mean}").format(
+            min=f"{found.minimumValue:g}", max=f"{found.maximumValue:g}", mean=f"{found.mean:g}")
+    numbers = [f for f in layer.fields() if f.isNumeric()][:12]
+    totals = {f.name(): [0, 0.0, None, None] for f in numbers}  # count, sum, minimum, maximum
+    request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setLimit(limit)
+    for feature in layer.getFeatures(request):
+        for name, total in totals.items():
+            value = feature[name]
+            if value is None or value == NULL:
+                continue
+            total[0] += 1
+            total[1] += value
+            total[2] = value if total[2] is None else min(total[2], value)
+            total[3] = value if total[3] is None else max(total[3], value)
+    lines = [tr("{count} features").format(count=f"{layer.featureCount():,}")]
+    for name, (count, total, low, high) in totals.items():
+        if count:
+            lines.append(tr("{field}: sum {sum}, mean {mean}, minimum {min}, maximum {max}").format(
+                field=name, sum=f"{total:,.6g}", mean=f"{total / count:,.6g}", min=f"{low:,.6g}", max=f"{high:,.6g}"))
+    if layer.featureCount() > limit:
+        lines.append(tr("Only the first {count} features were counted.").format(count=f"{limit:,}"))
+    return "\n".join(lines)
+
+
+class ResultCard(QFrame):
+    """A layer that the assistant made, with what the user can do with it. Every button is the user's own action."""
+
+    def __init__(self, iface, layer_id, name):
+        super().__init__()
+        self.kind, self.iface, self.layer_id, self.text = "result", iface, layer_id, name
+        self.setObjectName("ForestryResult")
+        self.setStyleSheet(CARD.format(name="ForestryResult"))
+        title = QLabel(f"<b>{html.escape(name)}</b>")
+        title.setTextFormat(Qt.TextFormat.RichText)
+        title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        title.setToolTip(html.escape(name))
+        self.zoom = _button(tr("Zoom to the layer"), "/mActionZoomToLayer.svg")
+        self.table = _button(tr("Open the attribute table"), "/mActionOpenTable.svg")
+        self.visible = _button(tr("Show or hide the layer"), "/mActionShowAllLayers.svg")
+        self.stats = _button(tr("Show statistics"), "/mActionSum.svg")
+        self.export = _button(tr("Export…"), "/mActionFileSaveAs.svg")
+        self.numbers = Text()
+        self.numbers.hide()
+        row = QHBoxLayout()
+        row.setSpacing(2)
+        for button, action in ((self.zoom, self._zoom), (self.table, self._table), (self.visible, self._visible),
+                               (self.stats, self._stats), (self.export, self._export)):
+            button.clicked.connect(lambda _=False, do=action: self._with_layer(do))
+            row.addWidget(button)
+        row.addStretch(1)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 4, 6, 4)
+        layout.setSpacing(2)
+        layout.addWidget(title)
+        layout.addLayout(row)
+        layout.addWidget(self.numbers)
+        vector = isinstance(self.layer(), QgsVectorLayer)
+        self.table.setVisible(vector)
+
+    def layer(self):
+        return QgsProject.instance().mapLayer(self.layer_id)
+
+    def _with_layer(self, action):
+        layer = self.layer()
+        if layer is None:
+            self.numbers.setPlainText(tr("The layer is no longer in the project."))
+            self.numbers.show()
+        elif self.iface is not None:
+            action(layer)
+
+    def _zoom(self, layer):
+        canvas = self.iface.mapCanvas()
+        box = canvas.mapSettings().layerExtentToOutputCoordinates(layer, layer.extent())
+        if not box.isNull():
+            box.scale(1.05)
+            canvas.setExtent(box)
+            canvas.refresh()
+
+    def _table(self, layer):
+        self.iface.showAttributeTable(layer)
+
+    def _visible(self, layer):
+        node = QgsProject.instance().layerTreeRoot().findLayer(layer.id())
+        if node:
+            node.setItemVisibilityChecked(not node.itemVisibilityChecked())
+
+    def _stats(self, layer):
+        if not self.numbers.isHidden():
+            self.numbers.hide()
+            return
+        self.numbers.setPlainText(statistics(layer))
+        self.numbers.show()
+
+    def _export(self, layer):
+        self.iface.setActiveLayer(layer)
+        self.iface.actionLayerSaveAs().trigger()  # QGIS's own dialog: the user chooses file and format
