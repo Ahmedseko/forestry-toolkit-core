@@ -236,6 +236,11 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   into `main` with the unreleased 0.1.2 / 0.3.0 source. No GitHub release, no marketplace upload. The ONNX model stays
   private. Copernicus terms read from the official licences; FIRMS terms only from a search excerpt of the NASA page
   (the page refuses automated reading). Development stops after this. QGIS 0.1.2 rebuilt with the new README: `5cbcb42432bd`.
+* **Pre-release published 29 December 2026** (approved):
+  <https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental>, tag at `e0a9136`, three packages
+  and `SHA256SUMS.txt`; the downloads match the local checksums. Install, run, error and uninstall passed by GUI
+  automation on Windows (QGIS 3.40.13 and 4.4.0, RustGIS 0.13.0, GeoLibre 3.16.0), not on a clean computer. Narrow
+  tracks drew no line on the palm crop. Nothing was uploaded to a marketplace. Development is stopped.
 * **Waiting for the maintainer:** manual tests of the three packages; gallery approval; the IPCC 2019 chapter; dismiss or
   keep the CodeQL alert; push of later commits; human code review; merge, release, gallery and marketplace decisions;
   asking funders whether an AI-written code base is acceptable (NLnet: see AI_PROVENANCE.md); QGIS review of 0.1.1.
