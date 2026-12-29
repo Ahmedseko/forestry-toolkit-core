@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -20,14 +21,23 @@ def read_manifest():
     return json.loads((HOST / "plugin.json").read_text(encoding="utf-8"))
 
 
-def ask(folder=HOST, tool="narrow-tracks", layers=None, **params):
-    request = {"abi": 1, "kind": "tool", "id": tool, "params": params, "layers": layers or {}}
+def ask(folder=HOST, tool="narrow-tracks", layers=None, lang="en", **params):
+    request = {"abi": 1, "kind": "tool", "id": tool, "lang": lang, "params": params, "layers": layers or {}}
     done = subprocess.run([sys.executable, "main.py"], cwd=folder, input=json.dumps(request) + "\n",
                           capture_output=True, text=True, timeout=120)
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
 class Manifest(unittest.TestCase):
+    def test_every_text_shown_while_running_has_its_indonesian(self):
+        code = (HOST / "main.py").read_text(encoding="utf-8")
+        texts = re.findall(r'\btr\(\s*"((?:[^"\\]|\\.)*)"', code)
+        self.assertGreater(len(texts), 10)
+        known = read_manifest()["i18n"]["id"]
+        self.assertEqual([t for t in texts if t not in known], [])
+        for english, indonesian in known.items():
+            self.assertEqual(sorted(re.findall(r"{\w+}", english)), sorted(re.findall(r"{\w+}", indonesian)), english)
+
     def test_it_asks_only_for_the_file_permission_and_pins_its_packages(self):
         manifest = read_manifest()
         self.assertEqual((manifest["runtime"], manifest["permissions"]), ("process", ["files"]))
@@ -110,6 +120,13 @@ class RustGis(unittest.TestCase):
         virtual.write_text(f'<VRTDataset rasterXSize="300" rasterYSize="200"><VRTRasterBand band="1"><SimpleSource>'
                            f'<SourceFilename>{source}</SourceFilename></SimpleSource></VRTRasterBand></VRTDataset>')
         self.assertIn("error", ask(image=str(virtual)))
+
+    def test_messages_and_layer_names_follow_the_language_of_the_app(self):
+        answer = ask(tool="count-trees", lang="id", image=self.image([]), diameter=6.5, exg=60)
+        self.assertEqual(answer["ok"]["layers"][0]["name"], "Pohon")
+        self.assertIn("Pohon ditemukan: 0", answer["ok"]["messages"][0])
+        refused = ask(tool="count-trees", lang="id", image=self.image([]), diameter=99)["error"]
+        self.assertIn("harus dari 0.3 sampai 60", refused)
 
     def test_crowns_are_counted_where_they_are(self):
         from rasterio.warp import transform

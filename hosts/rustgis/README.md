@@ -43,6 +43,8 @@ The layer *Trees* has `tree_id`, `crown_r_m`, `score` and `method`, as the QGIS 
 missed. Its accuracy depends on the image and has to be checked against your own reference trees. Not ported: areas to
 skip, skipping blurred parts, ONNX models and canopy height models.
 
+Labels, messages and layer names follow the language of RustGIS (English and Indonesian).
+
 ## Plantation Rows and Gaps
 
 **Analyze > Tools > Forestry Toolkit > Plantation Rows and Gaps**

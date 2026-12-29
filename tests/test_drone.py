@@ -321,6 +321,15 @@ class FlightPlan(unittest.TestCase):
 
 
 class MissionFiles(unittest.TestCase):
+    def test_only_characters_that_xml_forbids_are_removed(self):
+        """XML 1.0, production Char; surrogates are left out, a Python str from QGIS does not hold them."""
+        def allowed(c):
+            return c in (9, 10, 13) or 0x20 <= c <= 0xD7FF or 0xE000 <= c <= 0xFFFD or c >= 0x10000
+
+        points = [c for c in range(0x110000) if not 0xD800 <= c <= 0xDFFF]
+        kept = set(missions._FORBIDDEN.sub("", "".join(map(chr, points))))
+        self.assertEqual([hex(c) for c in points if (chr(c) in kept) != allowed(c)], [])
+
     @classmethod
     def setUpClass(cls):
         cls.out, cls.log = plan(BATTERY=3, SPEED=5, DRONE=3, **{

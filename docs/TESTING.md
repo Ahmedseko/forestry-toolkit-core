@@ -290,12 +290,35 @@ The detector of `treedetection` now lives in `core/crowns.py`, used by QGIS and 
 | Crown diameter 99 in the desktop app | "Diameter must be from 0.3 to 60." |
 | GeoLibre Desktop 3.16.0, plugin 0.3.0, 30 made-up features | tree volume 29.029 m³ (form factor) and 111.248 m³ (local equation), log volume 39.868 m³ (Smalian) and 39.755 m³ (Newton), basal area 2.981 m²: all equal to `core/` |
 
-The one tree of difference stands at the edge: QGIS reads one more, partly empty, row and column of 0.1 m pixels. Found
+**Why 88 and 89.** Both programs average the image to the working pixel (here 0.105625 m) before they look for crowns.
+1000 pixels of 0.07498 m are 709.88 working pixels: GDAL (QGIS) rounds up to 710 columns and rows, RustGIS rounds down
+to 709 so that every pixel lies inside the image. On the same 709 x 709 pixels both find 88. When the image already has
+the working pixel size, so that nothing is resampled, count and positions were equal in all 8 combinations tried (palm
+and forest settings; Web Mercator, UTM, 16 bit, NoData holes). With resampling, 12 combinations (also EPSG:4326) differed
+by at most 1 tree; up to 5 of 78 positions differed. So CRS, parameters, data type and NoData are not the cause; the
+resampled grid is. Not changed: matching GDAL exactly would need its handling of the partial edge pixel.
+
+Found
 and fixed on the way: RustGIS points could be about a metre off in Web Mercator, because float32 columns were added to
 large coordinates (never released; a test now holds 0.3 m). The accuracy of the RGB counting against field data was
 **not** measured here. GeoLibre was installed by copying the ZIP to its plugin folder, the file chooser was driven
 through the web view; the Indonesian panel and the web app were not looked at. RustGIS was driven by Windows UI
 Automation and scripted clicks.
+
+### Interface languages and themes, 29 December 2026
+
+Screenshots in English and Indonesian, light and dark: GeoLibre 3.16.0 (panel, tree volume run), RustGIS 0.13.0 (dialog,
+result, map). QGIS 4.4.0: the panels of `desktop_smoke.py` (English light and dark; Indonesian dark only). Found and
+fixed: the GeoLibre panel was still titled *Tree biomass and carbon* with three tools in it; RustGIS answered in English
+in an Indonesian app (messages, errors and layer names now follow it; two messages that contain a number stay English:
+too few trees).
+
+### CodeQL alert `py/overly-large-range`, `core/missions.py`
+
+A false positive. The class `[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]` removes what XML 1.0 forbids in a mission file:
+the C0 controls except tab, line feed and carriage return, and two non-characters. The ranges are meant.
+`test_only_characters_that_xml_forbids_are_removed` checks every code point (surrogates left out) against the XML
+definition. The check stays on; the alert stays open until the maintainer dismisses it.
 
 Automated: 534 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows (23 skipped in each, among them the host
 tests that need rasterio); the 24 host tests passed in the Python of the RustGIS plugin; flake8 and bandit were clean.

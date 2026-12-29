@@ -214,6 +214,15 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   deleted" in `net._send`; passed on the next runs. Not reproduced, not fixed.
 * Waiting for the maintainer: the IPCC 2019 PDF; approval to push the commits of this stage.
 
+### Review preparation, 29 December 2026 (after the push of `29e6ee3`)
+
+* `29e6ee3` pushed with the maintainer's approval; CI and CodeQL green.
+* Feature freeze (maintainer): next are manual testing, documentation and publication preparation. No new features.
+* 88 versus 89 trees explained (resampled grid, TESTING.md). CodeQL alert explained and tested; not dismissed.
+  The QNetworkReply error did not come back in 60 runs of the network tests on QGIS 4.4.0; `net.py` is unchanged.
+* Review folder on the maintainer's Desktop, `Forestry_Toolkit_Review_2026-12-29`: screenshots, gallery, packages.
+  Nothing in it is published. Commits after `29e6ee3` need approval to push.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

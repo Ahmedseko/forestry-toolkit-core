@@ -44,6 +44,7 @@ The 71 algorithms and the AI tools described below are the QGIS plugin. The othe
 | Tree volume and basal area | yes | no | yes |
 | Log volume | yes | no | yes |
 | AI Assistant and MCP | yes | no | no |
+| English and Indonesian interface | yes | yes | yes |
 
 ## Features
 

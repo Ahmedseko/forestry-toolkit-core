@@ -480,7 +480,7 @@ export default {
     if (!app.registerRightPanel) return false;
     unregister = app.registerRightPanel({
       id: ID,
-      title: () => ((app.getLocale?.() ?? "en").startsWith("id") ? INDONESIAN[TEXTS.title] : TEXTS.title),
+      title: () => "Forestry Toolkit", // three tools: each one is named in the list below it
       defaultWidth: 340,
       render: (container) => panel(app, container),
     });

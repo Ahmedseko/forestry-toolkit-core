@@ -32,6 +32,8 @@ DRONES = (
 )
 
 
+# The C0 controls that XML 1.0 forbids (all but tab, line feed, carriage return) and two non-characters. CodeQL's
+# py/overly-large-range flags the range \x0e-\x1f as suspicious; it is meant, and test_drone checks every code point.
 _FORBIDDEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")  # one of these makes a whole XML file unreadable
 
 
