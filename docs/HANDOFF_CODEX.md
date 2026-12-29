@@ -227,6 +227,8 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 
 * `4d816a5` pushed with approval. Docs brought up to date; `docs/EVIDENCE.md` is new. Review ZIP on the Desktop:
   `Forestry_Toolkit_Final_Review.zip` (no packages or source data). The maintainer shares it, not the agent.
+* Seven panel and settings titles were not translated (the test skipped `group()`); fixed, ID capture redone, QGIS
+  package rebuilt. Later commits are local: the full suite and CI have not run on them.
 * **Waiting for the maintainer:** manual tests of the three packages; gallery approval; the IPCC 2019 chapter; dismiss or
   keep the CodeQL alert; push of later commits; human code review; merge, release, gallery and marketplace decisions;
   asking funders whether an AI-written code base is acceptable (NLnet: see AI_PROVENANCE.md); QGIS review of 0.1.1.
