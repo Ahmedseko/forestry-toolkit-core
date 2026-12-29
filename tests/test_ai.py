@@ -6,9 +6,12 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from tests import env
-from qgis.core import QgsFeedback, QgsProject
+from qgis.core import QgsFeedback, QgsNetworkAccessManager, QgsProject
+from qgis.PyQt import sip
+from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtNetwork import QNetworkRequest
 
-from forestry_toolkit import secrets_store
+from forestry_toolkit import net, secrets_store
 from forestry_toolkit.ai import providers, session
 from forestry_toolkit.assist import policy
 from forestry_toolkit.assist.gateway import Gateway
@@ -192,6 +195,13 @@ class Streaming(Bed):
                          ("Hello", [("t1", "list_layers", {"type": "vector"})], 9, 7))
         self.assertEqual(chat.messages[-1]["content"][0], {"type": "thinking", "thinking": "", "signature": "sig"})
         self.assertEqual("".join(said).strip(), "Hello")
+
+    def test_a_late_signal_of_a_finished_reply_is_ignored(self):
+        """It arrives while the next request runs its event loop; raising there ends QGIS with Qt 6."""
+        reply = QgsNetworkAccessManager.instance().get(QNetworkRequest(QUrl("http://127.0.0.1:9/")))
+        reply.abort()
+        sip.delete(reply)
+        net._Events(lambda event: None).read(reply)
 
 
 class Economy(Bed):

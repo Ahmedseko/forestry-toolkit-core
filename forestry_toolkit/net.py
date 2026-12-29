@@ -18,6 +18,7 @@ import json
 import re
 
 from qgis.core import QgsNetworkAccessManager
+from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QEventLoop, QTimer, QUrl
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 
@@ -73,6 +74,8 @@ class _Events:
         self.on_event, self.buffer, self.streamed, self.error = on_event, b"", False, None
 
     def read(self, reply):
+        if sip.isdeleted(reply):  # a queued signal of a finished request; an exception in a slot ends QGIS with Qt 6
+            return
         kind = str(reply.header(QNetworkRequest.KnownHeaders.ContentTypeHeader) or "")
         status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
         if status == 200 and kind.startswith("text/event-stream"):  # anything else is left for the reader at the end
@@ -120,13 +123,16 @@ def _send(url, data, headers, feedback, timeout_s, events=None):
     loop = QEventLoop()
     reply.finished.connect(loop.quit)
     if events is not None:
-        reply.readyRead.connect(lambda: events.read(reply))
+        def more():
+            events.read(reply)
+        reply.readyRead.connect(more)
     if feedback is not None:
         feedback.canceled.connect(reply.abort)
     if feedback is None or not feedback.isCanceled():
         # No clicks: when this runs in the main thread, the user could start the same thing twice.
         loop.exec(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
     if events is not None:
+        reply.readyRead.disconnect(more)
         events.read(reply)  # what came after the last signal
     error, reason, answer = reply.error(), reply.errorString(), bytes(reply.readAll())
     status = reply.attribute(kind.HttpStatusCodeAttribute)
