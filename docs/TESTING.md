@@ -135,6 +135,27 @@ Uses made-up data in its own profile, so nothing of yours reaches the service. I
 
 Checked so far: the profile loads the 0.1.2 candidate, Gemini is offered and the two made-up layers open.
 
+## Crash on leaving QGIS, 29 December 2026
+
+A crash report of QGIS 3.44.5 (`QgsProject::removeAllMapLayers` > `QgisApp::updateNewLayerInsertionPoint`, after
+`~QgisApp`) came from a test run of ours: a probe script ended QGIS with `QApplication.quit()` while layers were loaded.
+Reproduced in an isolated profile on 3.40.13 and 3.44.5 **without any plugin** as well as with this one; leaving through
+**Project > Exit** or by closing the window does not crash. It is QGIS itself, not the plugin. In scripts, clear the
+project before `quit()` (as `scripts/desktop_probe.py` does) or trigger `iface.actionExit()`.
+
+`scripts/desktop_lifecycle.py` is the regression test: a real QGIS without a window, a new profile for each case, the
+plugin loaded by QGIS itself. Cases: with and without the plugin; after using tools, dock and MCP server; reload three
+times; unload; a second start of the same profile; leaving while an approval is waiting or a request to a service that
+never answers is running. It fails on a crash, a hang (and names the dialog that blocks the exit) or an error.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\OSGeo4W\bin\python-qgis.bat" scripts/desktop_lifecycle.py
+```
+
+All 12 cases passed on 3.40.13, 3.44.5 and 4.4.0. **Not explained:** the first run on 4.4.0 had hangs and probes that
+never started, one of them without the plugin (an "Active Tasks" window at exit). Neither the next full run nor 12 more
+runs of those cases showed it. If CI fails here, read the case and the dialog text before blaming the plugin.
+
 ## Evidence from the 0.1.0 candidate
 
 * Reproduce with `python-qgis -m unittest discover -s tests -t .` in a checkout. The previous 59-test sequence

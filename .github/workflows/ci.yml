@@ -49,6 +49,11 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python3 -X faulthandler -m unittest discover -s tests -t .
+      # Load, reload, unload, restart and leave a real QGIS; fails on a crash or a hang.
+      - name: Desktop lifecycle
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python3 scripts/desktop_lifecycle.py
 
   hosts:
     # The RustGIS host runs without QGIS, on the packages RustGIS installs for it.

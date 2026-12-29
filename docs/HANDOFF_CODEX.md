@@ -112,7 +112,7 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 ### GeoLibre stage, 29 December 2026
 
 * `hosts/geolibre/` (biomass and carbon from DBH) checked in GeoLibre Desktop 3.16.0 with synthetic trees; see
-  MONOREPO.md. A copy of the ZIP is installed in `%APPDATA%/org.geolibre.desktop/plugins/`.
+  MONOREPO.md.
 * `core/biomass.py` and `hosts/geolibre/index.mjs` must change together (`tests/test_geolibre.py`).
 * To drive the app for a check: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and the
   DevTools protocol. Close the app afterwards.
@@ -122,6 +122,23 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Oil palm: KNOWN_LIMITATIONS.md now says what the F1 of 0.89 measures (own model, inner area; 0.77 for all palms).
 * Gemini: `scripts/assistant_trial.py` and the steps in TESTING.md are ready. **Not run:** the maintainer enters the key.
   Ollama is not to be installed for now.
+
+### Crash, hosts and packaging stage, 29 December 2026 (after the push of `595a725`)
+
+* The four commits up to `595a725` were pushed to `develop` with the maintainer's approval; CI green (lint, hosts, QGIS
+  3.40, 3.44, 4.4). Nothing merged or released. Newer commits need a new approval.
+* **The reported QGIS 3.44.5 crash** came from a trial script of the assistant that called `QApplication.quit()` with
+  layers loaded, not from the plugin; QGIS crashes the same way without any plugin. No plugin code changed. See
+  TESTING.md. The assistant had first reported that window as a "save the project" question: that was wrong.
+* New `scripts/desktop_lifecycle.py` (with `lifecycle_probe.py`): 12 cases, passed on 3.40.13, 3.44.5 and 4.4.0. Added to
+  the CI job `test`; **that step has not run on Linux yet**. One unexplained round of hangs on 4.4.0 (TESTING.md).
+* Checked in the desktop windows with synthetic data: RustGIS (install, run, error messages, disable, enable,
+  uninstall) and GeoLibre (install, broken ZIP, run, error messages, reload, disable, uninstall). The GeoLibre test
+  plugin is uninstalled again. User guides and registry requirements are in `hosts/*/README.md`.
+* Order for reusing `core/` on other hosts: MONOREPO.md. No tool added.
+* The 0.1.2 candidate was rebuilt and includes `core/ridge.py`: 114 files, audit flags none, SHA-256 starts
+  `b2e3df5b909b`. The 0.1.1 ZIP under review is unchanged (`081e63f84abd`). Nothing uploaded to QGIS.
+* Still not run: the Gemini trial (the maintainer enters the key).
 
 ## 8. Next work
 

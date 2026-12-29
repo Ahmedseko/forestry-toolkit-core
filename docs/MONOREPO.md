@@ -159,6 +159,25 @@ Then install it from **Plugins > Manage plugins**, or copy it to
 * Not ported: biomass from volume, per-area carbon, your own equation. The desktop app on Windows was checked, not the
   web app.
 
+## Reusing core modules on other hosts, step by step
+
+Looked at on 29 December 2026 by the imports of `core/`; only narrow tracks (RustGIS) and biomass from DBH (GeoLibre)
+have run on another host. One tool per step, with a parity test against the QGIS result, and only when somebody wants it.
+
+| What `core/` module needs | Modules | RustGIS (Python process) | GeoLibre (JavaScript) |
+| --- | --- | --- | --- |
+| standard library only | `biomass`, `coords`, `report`, `firms`, `missions` | as it is (`firms` must first take `metres_per_degree` from `common`, not `raster`) | copy small arithmetic, with a parity test |
+| numpy and scipy | `ridge`, `common`, `geoai`, `hydro`, `flight`, `plantation`, `quality`, `skeleton` | as it is, on arrays read with `rasterio` | no |
+| reading a raster through GDAL | `trees`, `clearing`, `roads`, `landscape` | move the array part out first, as done for `ridge` | no |
+| writing rasters or vectors through GDAL/OGR | `change`, `classify`, `indices`, `terrain`, `raster`, `forestry`, `photos`, `stac`, `scan/` | needs a decision per tool (see Dependencies above) | no |
+
+Suggested order, by little new code and no new dependency:
+
+1. Plantation rows (`plantation`): arrays and points only.
+2. Young tree and palm counting (`trees`): first split reading from detecting; keep the palm limits in
+   `KNOWN_LIMITATIONS.md` with it.
+3. Coordinate conversion and biomass for RustGIS, if users there ask for them.
+
 ## Licences
 
 This repository is GPL-3.0. Checked in the local copies on 27 December 2026 (top-level licence files only, not every

@@ -174,6 +174,18 @@ of the window as the area known to be unchanged.
 * An offset from an area that is **not** comparable makes things worse (June to October: 6 % to 14 %). The square was
   chosen blindly. The default takes no offset; the tool warns when a burn offset exceeds 0.1.
 
+## Other hosts against the QGIS result, 29 December 2026
+
+Agreement between hosts, not accuracy: each is compared with the QGIS calculation on the same input.
+
+| Host | Input | Result |
+| --- | --- | --- |
+| RustGIS 0.13.0, Extract Narrow Tracks | public orthophoto, 1800 x 1800 pixels of 0.10 m | 3 lines in both; distance between them median 0.000 m, mean 0.05 m, largest 1.0 m; 4 s |
+| GeoLibre 3.16.0, biomass from DBH | 30 synthetic trees | totals equal to the third decimal (tonnes) |
+
+The pixel values of the 1 m working grid are identical; the mask differs only within 17 m of the right and bottom edge,
+where QGIS has one row and column more.
+
 ## Not measured
 
 Linux, macOS, a GPU, images larger than the table shows, continuity of extracted road networks, and field accuracy of biomass,
