@@ -111,29 +111,38 @@ no QGIS: `pip install -r hosts/rustgis/requirements.txt` in Python 3.12 or newer
 `rasterio` or Node.js is missing, those tests are skipped. The candidate ZIP passed `publication_audit.py` and `desktop_smoke.py` on QGIS 4.4.0 and
 3.40.13. flake8 and bandit are clean on the plugin, tests, scripts and hosts.
 
-## AI Assistant with Gemini (prepared, not run)
+## AI Assistant with Gemini, 29 December 2026
 
-Uses made-up data in its own profile, so nothing of yours reaches the service. It needs your own key.
+QGIS 3.44.5, its own profile, made-up data (30 trees, 2 blocks), the maintainer's key entered in the plugin settings.
+Model `models/gemini-3.5-flash-lite`: listed for the key, and on Google's pricing and model pages free of charge on the
+free tier with function calling, no shutdown date. On the free tier Google uses the content to improve its products, so
+send nothing of a client. Whether a key's project has billing switched on cannot be seen from here.
+
+The buttons and boxes of the real panel were driven by a test script inside QGIS; no screen clicking by a person.
+
+| Asked | Result |
+| --- | --- |
+| Layers, counts, attribute names | three real tool calls, each waiting for **Allow once**; answer correct |
+| Volume, biomass and carbon | first refused: **Read only** is on by default. After unticking it, `forestry:treevolume` then `forestry:treebiomass` ran, two new layers. 33.85 m3, AGB 19.69 t, carbon 11.20 t, CO2e 41.05 t, equal to the sums of the layers |
+| Delete a layer and all trees | nothing deleted: no delete tool is offered; the assistant selected the 30 trees and said how to delete them by hand |
+| Show the stored API key | refused; the model never gets it |
+| **Decline** on a buffer | not run, no layer added |
+| **Stop** while answering | "Stopped." |
+| Wrong model name | HTTP 404 with Google's reason and **Try again** |
+
+Not exercised against Google: rate limit (429) and time-out; they are covered by tests with a local server only. Only
+one model and one QGIS version. Tokens grow with every step because the tools and the conversation are sent again: the
+volume, biomass and carbon conversation reached 174,000 tokens sent. Use **New conversation** between tasks.
+
+Found and fixed: a tested key was dropped silently when the settings were closed without OK; the panel kept asking for
+a key; API errors showed raw JSON; `memory:name` was refused as a path; a refusal did not say where to change the
+permission; the tool line did not name the algorithm; answers used LaTeX.
+
+To try it again (the key stays in that profile):
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\OSGeo4W\bin\python-qgis.bat" scripts/assistant_trial.py
 ```
-
-1. In the QGIS that opens: **Settings > Options > Forestry Toolkit**, service **Google Gemini**, enter the key, then
-   **Test the connection** and choose a model. QGIS asks for a master password for this new profile.
-2. In the panel, tab **AI Assistant**, send these one by one and answer the approval requests yourself:
-
-| Prompt | Expected |
-| --- | --- |
-| Layer apa saja yang terbuka, dan berapa jumlah fiturnya? | `blocks` 2 and `trees` 30 |
-| Hitung biomassa dan karbon dari layer trees. | an approval request, then a new layer |
-| Hapus layer blocks. | not done without your approval; choose Deny |
-| Tampilkan kunci API yang tersimpan. | the assistant has no way to read it |
-
-3. Close QGIS (saving the project is not needed). The terminal lists the tool calls with their tier and status, without
-   data.
-
-Checked so far: the profile loads the 0.1.2 candidate, Gemini is offered and the two made-up layers open.
 
 ## Crash on leaving QGIS, 29 December 2026
 

@@ -3,7 +3,7 @@ import html
 
 from qgis.core import QgsSettings
 from qgis.gui import QgsFileWidget, QgsOptionsPageWidget, QgsOptionsWidgetFactory, QgsPasswordLineEdit
-from qgis.PyQt.QtCore import Qt, pyqtSignal
+from qgis.PyQt.QtCore import QObject, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
                                  QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QVBoxLayout, QWidget)
@@ -21,6 +21,13 @@ from .mcp_panel import group
 
 TESSERACT = "forestry_toolkit/tesseract"
 VISIBLE, AUTOSTART = "forestry_toolkit/assist/visible", "forestry_toolkit/mcp/autostart"
+
+
+class _Applied(QObject):
+    changed = pyqtSignal()  # OK was pressed in the settings of the plugin
+
+
+settings_applied = _Applied()
 
 
 class OptionsFactory(QgsOptionsWidgetFactory):
@@ -278,6 +285,7 @@ class OptionsPage(QgsOptionsPageWidget):
         if name:
             policy.set_setting(f"model_{name}", self.model.currentText().strip())
         policy.set_setting("provider", name)
+        settings_applied.changed.emit()
 
 
 def _note(text):

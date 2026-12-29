@@ -10,6 +10,7 @@ from ..ai import providers
 from ..ai.session import Session
 from ..assist import policy
 from ..i18n import tr
+from .options import settings_applied
 from .tools import open_settings, theme
 
 SUGGESTIONS = (
@@ -84,6 +85,7 @@ class ChatPanel(QWidget):
         self.view.anchorClicked.connect(self._link)
         self.session.added.connect(self._add)
         self.session.changed.connect(self._update)
+        settings_applied.changed.connect(self.reload)  # the settings can be opened from the menu too
 
     # ---- service and model
     def reload(self):
@@ -108,11 +110,6 @@ class ChatPanel(QWidget):
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)
         self.reload()
-
-    def event(self, event):
-        if event.type() == QEvent.Type.WindowActivate:  # the settings window, opened from anywhere, was just closed
-            self.reload()
-        return super().event(event)
 
     def _choose_provider(self):
         policy.set_setting("provider", self.provider.currentData())

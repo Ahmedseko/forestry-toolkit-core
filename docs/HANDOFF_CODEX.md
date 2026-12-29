@@ -148,6 +148,16 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * The 0.1.2 candidate was rebuilt and includes `core/ridge.py`: 114 files, audit flags none, SHA-256 starts
   `b2e3df5b909b`. The 0.1.1 ZIP under review is unchanged (`081e63f84abd`). Nothing uploaded to QGIS.
 
+### Assistant trial with Gemini, 29 December 2026
+
+* Run in the QGIS window with made-up data; results and limits in TESTING.md. Model `models/gemini-3.5-flash-lite`.
+* Fixed on `develop` with tests: saving the key, panel refresh after **OK**, readable API errors, `memory:name` output,
+  wording of a refused permission, algorithm name in the tool line, no LaTeX. Commits after `4e20f55` are **not pushed**.
+* The 0.1.2 candidate was rebuilt with these fixes; the earlier one is kept as `dist/forestry_toolkit-0.1.2-b2e3df5b.zip`.
+  0.1.1 (under review) unchanged.
+* Ideas, not done: tools and conversation are resent each step (many tokens); the assistant does not know which
+  permissions are off before it is refused.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
