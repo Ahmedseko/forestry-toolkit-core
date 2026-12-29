@@ -1,6 +1,6 @@
 # Forestry Toolkit Core
 
-![Forestry Toolkit Core for QGIS](docs/images/banner.png)
+![Forestry Toolkit Core: open-source geospatial toolkit for forestry and land analysis](docs/images/banner.png)
 
 [![GitHub](https://img.shields.io/badge/GitHub-forestry--toolkit--core-181717?logo=github)](https://github.com/Ahmedseko/forestry-toolkit-core)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
