@@ -359,5 +359,12 @@
  "table": "tabel",
  "this computer": "komputer ini",
  "volume": "volume",
- "Trusted project: runs tools; each result is still asked": "Proyek tepercaya: menjalankan alat; tiap hasil tetap ditanya"
+ "Trusted project: runs tools; each result is still asked": "Proyek tepercaya: menjalankan alat; tiap hasil tetap ditanya",
+ "Clients": "Klien",
+ "Permissions": "Izin",
+ "Activity": "Aktivitas",
+ "Data services and programs": "Layanan data dan program",
+ "General": "Umum",
+ "Optional packages": "Paket opsional",
+ "Access for AI programs": "Akses untuk program AI"
 }

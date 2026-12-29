@@ -31,6 +31,9 @@ def interface_texts():
     for path in PACKAGE.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         yield from calls(tree, ("tr",))
+        # group() translates its title; match the bare name, not re.Match.group()
+        yield from (n.args[0].value for n in ast.walk(tree)
+                    if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "group")
         if path.relative_to(PACKAGE).as_posix() in ERRORS:
             yield from calls(tree, ("ValueError",))
     yield from (tool.title for tool in gateway.TOOLS.values())
