@@ -13,7 +13,7 @@ cover and prepare maps and reports in the same project. The [platform assessment
 The 71 Processing algorithms work in the toolbox, batch mode, Model Designer and `qgis_process`.
 See the [feature matrix](docs/FEATURE_MATRIX.md) for native QGIS shortcuts and experimental methods.
 
-**Status: experimental.** 0.1.1 awaits review at the QGIS Plugin Repository; `develop` holds the 0.1.2 candidate, not
+**Status: experimental.** 0.1.1 awaits review at the QGIS Plugin Repository; `main` holds the 0.1.2 candidate source, not
 released. Tests run on Windows and Linux with synthetic data on QGIS 3.40, 3.44 and 4.4. Field accuracy, live FIRMS,
 AI services other than Gemini and macOS remain unverified. See [known limitations](docs/KNOWN_LIMITATIONS.md) before you
 rely on a result.
@@ -268,23 +268,45 @@ One dock panel with three tabs.
 | <img src="docs/images/panel-assistant.png" width="400" alt="Assistant tab: tool cards and a question before a run, pointing out a value that the model chose instead of the default"> | <img src="docs/images/panel-assistant-dark.png" width="400" alt="Assistant tab in a dark theme: a card for the new layer with method and assumptions, and the answer with totals"> |
 | Your own API key or a local model. Nothing runs or leaves without your permission. | A card for each new layer; the answer names the method and what was not checked. |
 
-The screenshots use made-up data and Gemini.
+The QGIS screenshots use made-up data and Gemini.
 
-## Results on synthetic data
+### RustGIS and GeoLibre
 
-These pictures are real output of the plugin's algorithms in QGIS 4.4, drawn by [scripts/gallery.py](scripts/gallery.py).
-The canopy height model and terrain are generated, so they show that the tools run, **not** how accurate they are in a
-real forest.
+| RustGIS: palm counting on a public orthophoto | GeoLibre: tree volume on synthetic inventory plots |
+| :---: | :---: |
+| <img src="docs/images/rustgis.png" width="400" alt="RustGIS with 88 detected points on an oil palm orthophoto"> | <img src="docs/images/geolibre.png" width="400" alt="GeoLibre with six plots of synthetic trees and the volume result"> |
+| A draft count to check. Imagery: TOT via OpenAerialMap, CC BY 4.0. | 150 made-up trees. Map: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors. |
 
-| Tree detection | Canopy gaps | Stream network |
+## Gallery
+
+Output of the QGIS plugin on public imagery (OpenAerialMap, CC BY 4.0), Copernicus data and synthetic data.
+It shows what the tools produce, **not** how accurate they are. Sources, licences and limits of these and of
+all 24 pictures: [gallery](docs/GALLERY.md).
+
+| <a href="docs/GALLERY.md"><img src="docs/gallery/oil-palm-block.png" width="270" alt="oil palm block"></a> | <a href="docs/GALLERY.md"><img src="docs/gallery/plantation-rows.png" width="270" alt="plantation rows"></a> | <a href="docs/GALLERY.md"><img src="docs/gallery/ndvi.png" width="270" alt="ndvi"></a> |
 | :---: | :---: | :---: |
-| <img src="docs/images/result-trees.png" width="280" alt="Canopy height model with a point on every crown"> | <img src="docs/images/result-gaps.png" width="280" alt="Canopy height model with the openings outlined"> | <img src="docs/images/result-streams.png" width="280" alt="Terrain model with the derived streams"> |
-| `treedetectionchm` | `canopygaps` | `watershed` |
-| 412 of 412 generated trees found | 2 openings: the clearing and the bare edge | 10 stream segments |
+| <a href="docs/GALLERY.md"><img src="docs/gallery/land-clearing.png" width="270" alt="land clearing"></a> | <a href="docs/GALLERY.md"><img src="docs/gallery/cloud-mask.png" width="270" alt="cloud mask"></a> | <a href="docs/GALLERY.md"><img src="docs/gallery/slope-classes.png" width="270" alt="slope classes"></a> |
+| <a href="docs/GALLERY.md"><img src="docs/gallery/watershed.png" width="270" alt="watershed"></a> | <a href="docs/GALLERY.md"><img src="docs/gallery/drone-mission.png" width="270" alt="drone mission"></a> | <a href="docs/GALLERY.md"><img src="docs/gallery/forestry-inventory.png" width="270" alt="forestry inventory"></a> |
 
-Reproduce with the QGIS Python: `python-qgis scripts/gallery.py`.
+Imagery: TOT via OpenAerialMap, CC BY 4.0. NDVI and cloud mask contain modified Copernicus Sentinel data (2025).
+Slope classes and streams: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 
-### Checks
+## Oil palm counting, measured
+
+With the developer's own ONNX model, which is **not included** in the plugin (you supply one), on independent UAV
+data from Indonesia (118 tiles, 640 crowns, [doi:10.17632/s23jvbpnr3.2](https://doi.org/10.17632/s23jvbpnr3.2)):
+
+| Window | Area | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- |
+| 55 m | inner (3 m edge left out) | 0.94 | 0.84 | 0.89 |
+| 55 m | all | 0.74 | 0.81 | 0.77 |
+| 40 m | inner | 0.86 | 0.47 | 0.61 |
+
+One plantation, season and camera, small tiles; this is not field validation. The window size changes the result
+a lot, and the colour method without a model reports more than two positions per true palm on this data. See
+[benchmarks](docs/BENCHMARKS.md).
+
+## Checks
 
 * [CI](https://github.com/Ahmedseko/forestry-toolkit-core/actions) runs the tests, Flake8 and Bandit on every push.
 * The QGIS Plugin Repository security scan of 0.1.1 passed all 5 checks and the Qt6 check (27 December 2026).
@@ -292,10 +314,10 @@ Reproduce with the QGIS Python: `python-qgis scripts/gallery.py`.
 
 ## Install
 
-From a checkout of the [develop branch](https://github.com/Ahmedseko/forestry-toolkit-core/tree/develop), run
+From a checkout of this repository, run
 `python scripts/package.py`. In QGIS choose **Plugins > Manage and Install Plugins > Install from ZIP** and select
 the ZIP it wrote in `dist/` (now `forestry_toolkit-0.1.2.zip`, a candidate). Version 0.1.1 is awaiting review at the
-QGIS Plugin Repository; this page describes `develop`, and the reviewed source is
+QGIS Plugin Repository; this page describes `main`, and the reviewed source is
 [fixed at commit 3dda241](https://github.com/Ahmedseko/forestry-toolkit-core/tree/3dda24177a834799313c328ff9da6a1323c97154). See [installation](docs/INSTALLATION.md) and
 [required and optional dependencies](docs/SBOM.md). Report reproducible issues with synthetic inputs in the
 [issue tracker](https://github.com/Ahmedseko/forestry-toolkit-core/issues).

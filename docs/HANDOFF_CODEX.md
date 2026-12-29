@@ -232,6 +232,10 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Latest state: `b2d91b0` pushed with approval; CI (lint, hosts, QGIS 3.40/3.44/4.4) and CodeQL passed. Alert #1 open.
   The three 0.1.2 / 0.3.0 packages in `dist/` match the tracked source (QGIS `e0edc849209e`, RustGIS `e261ebc28c1d`,
   GeoLibre `a23bdc897336`); 0.1.1 is unchanged (`081e63f84abd`). Feature development is stopped.
+* Publication approved 29 December: gallery (`docs/GALLERY.md`, 24 pictures), new screenshots, merge of `develop`
+  into `main` with the unreleased 0.1.2 / 0.3.0 source. No GitHub release, no marketplace upload. The ONNX model stays
+  private. Copernicus terms read from the official licences; FIRMS terms only from a search excerpt of the NASA page
+  (the page refuses automated reading). Development stops after this. QGIS 0.1.2 rebuilt with the new README: `5cbcb42432bd`.
 * **Waiting for the maintainer:** manual tests of the three packages; gallery approval; the IPCC 2019 chapter; dismiss or
   keep the CodeQL alert; push of later commits; human code review; merge, release, gallery and marketplace decisions;
   asking funders whether an AI-written code base is acceptable (NLnet: see AI_PROVENANCE.md); QGIS review of 0.1.1.
