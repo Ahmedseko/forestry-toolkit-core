@@ -169,6 +169,23 @@ to the wrong UTM zone because it could not see the position.
 Not exercised in the running program: agent mode and two clients side by side (automated tests only), rate limit and
 time-out (tests of the shared network layer only), and streaming from Claude (only against the fake service).
 
+## Permissions, methods and checks, 29 December 2026
+
+Automated, on Windows with QGIS 3.40.13, 3.44.5 and 4.4.0: 519 tests (15 skipped) passed on each, all 12 lifecycle
+cases passed, flake8 clean, bandit without findings of medium or high severity.
+
+QGIS 3.44.5 trial profile, made-up data, Gemini `models/gemini-3.5-flash-lite`, panel driven by a script inside QGIS.
+This closes what the section above had not exercised, except streaming from Claude.
+
+| Checked in the running program | Result |
+| --- | --- |
+| Agent mode, volume and biomass into new layers | confirmation first; one question only, because the model chose a height field other than the default; method card and answer state equation, values and assumptions |
+| Trusted project with a service elsewhere | runs without questions; every result still asked, "once" or "session" only |
+| List of allowed choices: change one to **Never** | the next question was refused |
+| Rate limit (HTTP 429 from a stand-in service on this computer) and **Try again** | readable message; recovered |
+| Time limit (a service that never answers, limit shortened from 600 to 5 s) and **Stop** | readable message; stopped in 0.5 s |
+| Assistant and an MCP client over HTTP at the same time | two separate questions; "for this session" for the client left the assistant's waiting; the client's write was refused while MCP was read-only |
+
 ## Crash on leaving QGIS, 29 December 2026
 
 A crash report of QGIS 3.44.5 (`QgsProject::removeAllMapLayers` > `QgisApp::updateNewLayerInsertionPoint`, after

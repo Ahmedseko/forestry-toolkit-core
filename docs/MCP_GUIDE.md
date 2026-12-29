@@ -34,6 +34,11 @@ A client always sees the list of tools and algorithms. Everything else depends o
 set in the MCP tab. The assistant uses the same engine but has its own mode, on its own tab
 ([AI_GUIDE.md](AI_GUIDE.md)); what one client is allowed never counts for another.
 
+Every MCP client counts as **remote**, wherever it runs: a remembered yes to send a result lasts only until QGIS
+closes, and nothing can be allowed for all projects. A client is known by its name and token; removed and added again,
+it starts with nothing. Runs are also checked for CRS, units and value ranges, and a method value that the model chose
+is asked about ([AI_GUIDE.md](AI_GUIDE.md)).
+
 | Level | Examples | Default |
 | --- | --- | --- |
 | Names and structure | list layers and fields | allowed, but each result must still be approved before it is sent |
@@ -48,11 +53,12 @@ set in the MCP tab. The assistant uses the same engine but has its own mode, on 
 it off in the MCP tab when you want a client to work on the project.
 
 Each request shows exactly what would happen, or what would be sent, with **Allow once**, **Deny** and, where it is
-safe to remember, **Allow…**: for this session, always in this project, or always for this tool. Sending rows,
-coordinates or pictures, web services, editing, saving and deleting are asked every time. A tool that does something and
+safe to remember, **Allow…**: for this session or always in this project (a result that is sent: for this session
+only). Sending rows, coordinates or pictures, web services, editing, saving and deleting are asked every time. A tool that does something and
 returns project information asks twice: before it acts and before the result is sent. No answer in 5 minutes counts as
 a denial. **Pause** stops new calls, **Stop all work** cancels what is running and forgets the session choices.
-**Allowed choices…** lists what you have allowed and takes it back; removing a client takes back its choices too.
+**Allowed choices…** lists what you have allowed, to change or take back; removing a client takes back its choices
+too.
 
 ## Limits and safety
 

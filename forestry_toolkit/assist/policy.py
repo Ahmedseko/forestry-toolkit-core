@@ -8,7 +8,8 @@ import os
 import re
 from pathlib import Path
 
-from qgis.core import Qgis, QgsCoordinateReferenceSystem, QgsExpression, QgsMapLayer, QgsProject, QgsSettings
+from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsExpression,
+                       QgsFeatureRequest, QgsMapLayer, QgsProject, QgsSettings, QgsVectorLayer)
 
 from ..paths import user_dir
 
@@ -292,7 +293,25 @@ def algorithm_parameters(algorithm, given, *, preview=False):
         elif value is not None:
             out[name] = _value(parameter, value, provider)
     _check_distances(algorithm, out)
+    _check_crs(algorithm, out)
+    _check_values(algorithm, out, given)
     return out
+
+
+# GDAL gives some distances as plain numbers; they are in the units of the layer too.
+_NUMBER_DISTANCES = {("gdal:buffervectors", "DISTANCE"), ("gdal:onesidebuffer", "BUFFER_SIZE"),
+                     ("gdal:offsetcurve", "DISTANCE"), ("gdal:pointsalonglines", "DISTANCE"),
+                     ("gdal:viewshed", "MAX_DISTANCE")}
+# Horizontal distances and heights must be in the same unit; GDAL can be told with SCALE that they are not.
+_NEEDS_METRES = {"native:slope", "native:hillshade", "native:totalcurvature", "gdal:slope", "gdal:hillshade"}
+# What an AI client may give for the values that decide volume, biomass and carbon. A person is not limited so.
+_VALUES = {"FORM": (0.3, 0.9), "DENSITY": (0.1, 1.3), "BEF": (1.0, 9.0), "ROOT": (0.0, 1.0), "FRACTION": (0.4, 0.6)}
+_MEASURED = ("forestry:treevolume", "forestry:treebiomass", "forestry:standtable")
+
+
+def _layers(algorithm, parameters):
+    return [(p.name(), parameters[p.name()]) for p in algorithm.parameterDefinitions()
+            if p.type() in LAYERS and isinstance(parameters.get(p.name()), QgsMapLayer)]
 
 
 def _check_distances(algorithm, parameters):
@@ -302,14 +321,82 @@ def _check_distances(algorithm, parameters):
     """
     if algorithm.id().startswith("forestry:"):
         return
+    degrees = [layer for _, layer in _layers(algorithm, parameters) if layer.crs().isGeographic()]
+    if not degrees:
+        return
+    if algorithm.id() in _NEEDS_METRES and not float(parameters.get("SCALE", 1) or 1) > 50_000:
+        raise Refused(f"'{degrees[0].name()}' is in longitude and latitude, so slopes would be wrong. First reproject it "
+                      "with gdal:warpreproject or native:reprojectlayer to the metric_crs that layer_info gives.")
     for p in algorithm.parameterDefinitions():
-        if p.type() != "distance":
+        number = (algorithm.id(), p.name()) in _NUMBER_DISTANCES
+        if p.type() not in ("distance", "area") and not number:
             continue
-        layer = parameters.get(p.parentParameterName())
+        parent = p.parentParameterName() if p.type() in ("distance", "area") else ""
+        layer = parameters.get(parent) or degrees[0]
         value = parameters.get(p.name(), p.defaultValue())
+        unit, limit = ("square degrees", 1e-6) if p.type() == "area" else ("degrees", 0.1)
         if (isinstance(layer, QgsMapLayer) and layer.crs().isGeographic()
-                and isinstance(value, (int, float)) and abs(value) > 0.1):
-            raise Refused(f"{p.name()}: '{layer.name()}' is in longitude and latitude, so {value} means degrees, not "
-                          "metres. First reproject it with native:reprojectlayer to the "
-                          "metric_crs that layer_info gives for this layer (do not guess a zone), then run this on the "
-                          "result. For degrees on purpose, give 0.1 or less.")
+                and isinstance(value, (int, float)) and abs(value) > limit):
+            raise Refused(f"{p.name()}: '{layer.name()}' is in longitude and latitude, so {value} means {unit}, not "
+                          "metres. First reproject it with native:reprojectlayer to the metric_crs that layer_info gives "
+                          "for this layer (do not guess a zone), then run this on the result. For degrees on purpose, "
+                          "give 0.1 or less.")
+
+
+def _check_crs(algorithm, parameters):
+    """A coordinate system is chosen by the data, not guessed: a wrong UTM zone distorts every length and area."""
+    layers = _layers(algorithm, parameters)
+    for p in algorithm.parameterDefinitions():
+        if p.type() != "crs" or p.name() not in parameters or not layers:
+            continue
+        name, layer = layers[0]
+        chosen, own = QgsCoordinateReferenceSystem(str(parameters[p.name()])), layer.crs()
+        relabels = p.name() == "SOURCE_CRS" or algorithm.id() == "native:assignprojection"
+        if relabels and own.isValid() and chosen != own:
+            raise Refused(f"'{layer.name()}' is in {own.authid()} already. Calling it {chosen.authid()} does not move "
+                          "the data; it puts it in the wrong place. Use native:reprojectlayer or gdal:warpreproject.")
+        area = chosen.bounds()  # where this system is meant for, in degrees
+        if relabels or chosen.isGeographic() or area.isEmpty() or layer.extent().isNull() or not own.isValid():
+            continue
+        try:
+            centre = QgsCoordinateTransform(own, QgsCoordinateReferenceSystem("EPSG:4326"),
+                                            QgsProject.instance()).transform(layer.extent().center())
+        except QgsCsException:
+            continue
+        if not area.buffered(3).contains(centre):  # three degrees: a neighbouring zone still serves
+            raise Refused(f"{p.name()}: '{layer.name()}' does not lie in the area of {chosen.authid()}. Use the "
+                          "metric_crs that layer_info gives for this layer; do not guess a zone.")
+
+
+def _check_values(algorithm, parameters, given):
+    """Constants and field units that change volume, biomass and carbon by orders of magnitude when they are wrong."""
+    if not algorithm.id().startswith("forestry:"):
+        return
+    for name, (low, high) in _VALUES.items():
+        value = given.get(name)
+        if value is not None and algorithm.parameterDefinition(name) and not low <= float(value) <= high:
+            raise Refused(f"{name}: {value} is outside the usual range {low} to {high}. If the user really wants it, "
+                          "they can run the tool from the Processing Toolbox.")
+    layer = parameters.get("INPUT")
+    if algorithm.id() not in _MEASURED or not isinstance(layer, QgsVectorLayer):
+        return
+    # shortcut: only clear cases are caught (small trees in millimetres pass), ask for the unit when that matters.
+    for name, wrong, words in (("DBH", lambda middle, top: middle > 200, "millimetres, not centimetres"),
+                               ("DBH", lambda middle, top: top < 3, "metres, not centimetres"),
+                               ("HEIGHT", lambda middle, top: top > 150, "another unit than metres"),
+                               ("DENSITY_FIELD", lambda middle, top: middle > 2, "kg/m3, not g/cm3")):
+        definition = algorithm.parameterDefinition(name)
+        field = str(parameters.get(name) or (definition and definition.defaultValue()) or "")
+        at = layer.fields().lookupField(field)
+        if at < 0:
+            continue
+        request = QgsFeatureRequest().setSubsetOfAttributes([at]).setFlags(QgsFeatureRequest.Flag.NoGeometry)
+        values = []
+        for feature in layer.getFeatures(request.setLimit(20_000)):
+            try:
+                values.append(float(feature[at]))
+            except (TypeError, ValueError):
+                pass
+        if values and wrong(sorted(values)[len(values) // 2], max(values)):
+            raise Refused(f"{name}: the numbers in the field '{field}' look like {words}. Ask the user for the unit; "
+                          "make a new field in the right unit before the calculation.")

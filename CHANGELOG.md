@@ -7,6 +7,11 @@
 * Permissions: modes Read only (default), Ask before execution, Trusted project and Agent mode; "Allow for this
   session", "Always allow in this project" and "Always allow this tool"; a list to revoke them. Shared by the assistant
   and MCP clients, separate per client and project.
+* A service elsewhere and every MCP client count as remote: fewer choices can be remembered, and Trusted project does
+  not send results by itself. The list of permissions can change a choice, also to Never.
+* Result cards also for rasters, tables, written files and reports. Forestry results show method and assumptions.
+* The model cannot swap a method unnoticed: a value that decides a number, or a changed method, is asked about.
+* Coordinate systems, areas, slopes, value ranges and field units are checked before a run.
 * Fewer tokens: tool definitions on demand (not for Claude), shorter results and limits on steps and tokens.
 * AI clients can no longer pass a distance in metres to a QGIS algorithm on a longitude/latitude layer, where it would
   mean degrees.

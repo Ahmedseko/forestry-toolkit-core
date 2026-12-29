@@ -359,6 +359,21 @@ class Processing(Bed):
         self.assertNotIn("metric_crs", self.use("layer_info", layer="empty"))
         self.assertNotIn("metric_crs", self.use("layer_info", layer="trees"))
 
+    def test_the_method_comes_with_the_result_and_is_not_changed_in_silence(self):
+        first = self.use("processing_run", algorithm="forestry:treevolume",
+                         parameters={"INPUT": "trees", "DBH": "dbh", "HEIGHT": "dbh"})
+        method = first["method"]
+        self.assertEqual((method["quantity"], method["algorithm"]), ("volume", "forestry:treevolume"))
+        values = {v["parameter"]: v for v in method["values"]}
+        self.assertEqual((values["FORM"]["value"], values["FORM"]["chosen_by"]), (0.7, "default"))
+        self.assertEqual(values["HEIGHT"]["chosen_by"], "assistant")
+        self.assertTrue(method["assumptions"])
+        self.assertIn("chose", self.seen[0].lower(), "a value that is not the default is pointed out")
+        self.seen.clear()
+        self.use("processing_run", algorithm="forestry:treevolume",
+                 parameters={"INPUT": "trees", "DBH": "dbh", "HEIGHT": "dbh", "FORM": 0.5})
+        self.assertIn("differs from the one used before", self.seen[0])
+
     def test_search_and_info(self):
         found = self.use("processing_search", None, query="buffer")
         self.assertIn("native:buffer", [a["id"] for a in found["algorithms"]])

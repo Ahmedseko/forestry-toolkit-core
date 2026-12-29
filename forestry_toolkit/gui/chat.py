@@ -10,8 +10,9 @@ from qgis.PyQt.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, 
 from ..ai import history, providers
 from ..ai.session import Session
 from ..assist import policy
+from ..assist.grants import is_local
 from ..i18n import tr
-from .messages import AssistantMessage, Note, ResultCard, ToolCard, UserMessage
+from .messages import AssistantMessage, FileCard, Note, ResultCard, ToolCard, UserMessage
 from .options import settings_applied
 from .tools import open_settings, theme
 
@@ -229,12 +230,19 @@ class ChatPanel(QWidget):
     def _confirm_mode(self, mode):
         start = (tr("Trust this project?") if mode == "trusted"
                  else tr("Start agent mode for this project?"))
-        text = start + "\n\n" + tr(
-            "Without asking: changing the view, running tools that add new layers or files, and sending the service the "
-            "names, structure and totals of the results.\n\n"
-            "Still asked every time: rows, attribute values, coordinates and map pictures, web services, changing or "
-            "deleting data, and saving the project.")
-        answer = QMessageBox.question(self, "Forestry Toolkit", text,
+        local = is_local(self.session.destination())
+        if local:
+            without = tr("The model runs on this computer. Without asking: changing the view, running tools that add new "
+                         "layers or files, and giving the model the names, structure and totals of the results.")
+        elif mode == "trusted":
+            without = tr("The model runs elsewhere. Without asking: changing the view and running tools that add new "
+                         "layers or files. Each result is still shown to you before it is sent.")
+        else:
+            without = tr("The model runs elsewhere. Without asking: changing the view, running tools that add new layers "
+                         "or files, and sending the service the names, structure and totals of the results.")
+        still = tr("Still asked every time: rows, attribute values, coordinates and map pictures, web services, changing "
+                   "or deleting data, saving the project, and method values that the assistant chose itself.")
+        answer = QMessageBox.question(self, "Forestry Toolkit", "\n\n".join((start, without, still)),
                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                                       QMessageBox.StandardButton.No)
         return answer == QMessageBox.StandardButton.Yes
@@ -398,8 +406,9 @@ class ChatPanel(QWidget):
             card.update_state(state)
         if state["status"] != "running":
             self.entries.append(["note", f"{state['title']}: {tr(state['status'])}"])
-            for layer in state["layers"]:
-                self._append(ResultCard(self.iface, layer["id"], layer["name"]))
+            for made in state["outputs"]:
+                self._append(FileCard(made["file"], made["name"], made.get("method")) if "file" in made
+                             else ResultCard(self.iface, made["id"], made["name"], made.get("method")))
 
     def _try_again(self):
         if self.session.busy or not self.items or self.items[-1].kind != "error" or self._problem():

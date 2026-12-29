@@ -7,7 +7,7 @@ from qgis.core import (Qgis, QgsApplication, QgsMapLayer, QgsProcessingAlgRunner
                        QgsProcessingFeedback, QgsProcessingOutputLayerDefinition, QgsProcessingUtils, QgsProject)
 
 from ..i18n import tr
-from . import policy
+from . import methods, policy
 from .gateway import tool
 from .policy import Refused
 from .tools_layers import plain
@@ -85,8 +85,9 @@ def processing_algorithm_info(call, algorithm):
     for p in a.parameterDefinitions():
         if p.flags() & Qgis.ProcessingParameterFlag.Hidden or p.name() in locked:
             continue
-        entry = {"name": p.name(), "about": p.description(), "type": p.type(),
-                 "optional": bool(p.flags() & Qgis.ProcessingParameterFlag.Optional)}
+        entry = {"name": p.name(), "about": p.description(), "type": p.type()}
+        if p.flags() & Qgis.ProcessingParameterFlag.Optional:  # left out when required, to send less
+            entry["optional"] = True
         if p.help():
             entry["help"] = _short(p.help(), 300)
         if p.defaultValue() is not None and p.type() not in policy.OUTPUTS:
@@ -144,6 +145,7 @@ class Run:
         self.parameters, self.given = policy.algorithm_parameters(self.algorithm, given), given
         self.status, self.percent, self.message, self.log, self.results = "running", 0.0, "", [], {}
         self.started, self.ended = time.time(), None
+        self.method = methods.method(self.algorithm, given)
         self.feedback, self.context = _Log(self), QgsProcessingContext()
         project = QgsProject.instance()
         self.context.setProject(project)
@@ -210,9 +212,10 @@ class Run:
 
     def summary(self):
         end = self.ended or time.time()
-        return {"run": self.id, "algorithm": self.algorithm.id(), "status": self.status,
-                "percent": round(self.percent), "seconds": round(end - self.started, 1), "results": self.results,
-                "log": self.log[-30:]}
+        out = {"run": self.id, "algorithm": self.algorithm.id(), "status": self.status,
+               "percent": round(self.percent), "seconds": round(end - self.started, 1), "results": self.results,
+               "log": self.log[-30:]}
+        return {**out, "method": self.method} if self.method else out
 
 
 def describe(arguments):
@@ -240,6 +243,13 @@ def _tier(arguments):
     return policy.algorithm_tier(find(arguments["algorithm"]))
 
 
+def _notes(call):
+    """Reasons to ask before this run, also in a mode that would not: see methods.notes."""
+    algorithm = find(call.arguments["algorithm"])
+    found = methods.method(algorithm, call.arguments.get("parameters", {}))
+    return methods.notes(found, found and call.gateway.methods.get((call.who, found["quantity"])))
+
+
 @tool("processing_run", "write", "run an analysis tool",
       "Run an algorithm in the background. Inputs are layer ids or names, or files in the readable folders. Outputs "
       "are temporary layers unless you give new file names; result layers are added to the project. Waits up to "
@@ -247,13 +257,15 @@ def _tier(arguments):
       {"algorithm": ALGORITHM, "parameters": {"type": "object", "description": "{parameter name: value}, see "
                                                                                "processing_algorithm_info."},
        "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 600}}, ["algorithm", "parameters"],
-      background=True, tier_of=_tier, preview=describe)
+      background=True, tier_of=_tier, preview=describe, warn=_notes)
 def processing_run(call, algorithm, parameters, wait_seconds=45):
     def start():
         runs = call.gateway.runs
         if sum(r.status == "running" for r in runs.values()) >= 3:
             raise Refused("Three algorithms are already running. Wait until one has finished.")
         run = Run(call.gateway, find(algorithm), parameters, call.client)
+        if run.method:
+            call.gateway.methods[call.who, run.method["quantity"]] = run.method
         runs[run.id] = run
         for old in [k for k, r in runs.items() if r.status != "running"][:-50]:
             del runs[old]

@@ -15,6 +15,7 @@ from qgis.core import Qgis, QgsMessageLog, QgsProcessingException, QgsProject
 from qgis.PyQt.QtCore import QObject, Qt, pyqtSignal
 
 from ..i18n import tr
+from ..mcp import clients
 from ..paths import user_dir
 from . import policy
 from .grants import Grants
@@ -28,24 +29,27 @@ CATALOG = {"forestry_tools", "processing_search", "processing_algorithm_info"}
 
 
 class Tool:
-    def __init__(self, name, tier, title, description, properties, required, func, background, tier_of, preview):
+    def __init__(self, name, tier, title, description, properties, required, func, background, tier_of, preview,
+                 warn=None):
         self.name, self.tier, self.title, self.description = name, tier, title, description
-        self.func, self.background, self.tier_of, self.preview = func, background, tier_of, preview
+        self.func, self.background, self.tier_of, self.preview, self.warn = func, background, tier_of, preview, warn
         self.schema = {"type": "object", "properties": properties, "required": list(required),
                        "additionalProperties": False}
 
 
-def tool(name, tier, title, description, properties=None, required=(), background=False, tier_of=None, preview=None):
+def tool(name, tier, title, description, properties=None, required=(), background=False, tier_of=None, preview=None,
+         warn=None):
     """
     Register a function as a tool. It gets the Call and the checked arguments, and returns a dict or a Picture.
 
     title completes "<client> wants to ..." in the approval request. background: the function runs in the client's
     thread and uses call.main() for QGIS. tier_of(arguments) can choose another tier for one call and
-    preview(arguments) returns the text that the user is asked to approve; both run on the main thread.
+    preview(arguments) returns the text that the user is asked to approve; warn(call) returns reasons to ask even
+    when no question would be needed. All three run on the main thread.
     """
     def register(func):
         TOOLS[name] = Tool(name, tier, title, description, properties or {}, required, func, background, tier_of,
-                           preview)
+                           preview, warn)
         return func
     return register
 
@@ -153,6 +157,7 @@ class Gateway(QObject):
         self.runs, self.screens = OrderedDict(), OrderedDict()
         self.created = {}  # (client, id) -> live layer, never trust project custom properties for edit rights
         self._recent, self.grants, self.epoch = {}, Grants(), 0  # epoch counts the projects that were open
+        self.methods = {}  # (client, quantity) -> method of its last run, so that a change is pointed out
         QgsProject.instance().cleared.connect(self._project_changed)
         self._lock, self._thread = threading.Lock(), threading.get_ident()
         self._post.connect(self._execute, Qt.ConnectionType.QueuedConnection)
@@ -194,7 +199,7 @@ class Gateway(QObject):
         """
         used = TOOLS[name]
         call = Call(self, used, arguments, client, progress, gone)
-        call.who, call.epoch = who or f"mcp|{client}", self.epoch
+        call.who, call.epoch = who or self.main(_identity, client), self.epoch
         tier, status, note = used.tier, "refused", ""
         try:
             self._admit(call)
@@ -211,7 +216,11 @@ class Gateway(QObject):
             raw = used.tier == "data"  # rows, values and coordinates, as opposed to structure and totals
             if shares and self._share_verdict(call, raw) == "deny":
                 raise Declined("Sharing project information is switched off in the user's settings.")
-            if verdict == "ask" and not (tier in ("data", "info") and shares):
+            notes = self.main(used.warn, call, cancelled=call.cancelled) if used.warn else []
+            if notes:  # asked in every mode, and only for this once
+                detail = "\n".join(notes) + "\n\n" + self.main(_describe, call, cancelled=call.cancelled)
+                self._ask(call, tier, detail, raw=True)
+            elif verdict == "ask" and not (tier in ("data", "info") and shares):
                 self._ask(call, tier, self.main(_describe, call, cancelled=call.cancelled))
             if call.cancelled() or self._verdict(call, tier) == "deny":
                 raise Refused("The call was cancelled.")
@@ -277,7 +286,7 @@ class Gateway(QObject):
     def _ask(self, call, tier, detail, picture=None, raw=False):
         if call.cancelled():
             raise Refused("The call was cancelled.")
-        approval = Approval(call, tier, detail, picture, self.main(self.grants.choices, tier, raw,
+        approval = Approval(call, tier, detail, picture, self.main(self.grants.choices, tier, raw, call.who,
                                                                    cancelled=call.cancelled))
         with self._lock:
             self.approvals.append(approval)
@@ -316,9 +325,15 @@ class Gateway(QObject):
     def _project_changed(self):
         self.epoch += 1
         self.grants.forget_session()
+        self.methods.clear()
         for approval in list(self.approvals):
             approval.decide("deny")
         self.changed.emit()
+
+    def forget_methods(self, who):
+        """A new chat starts a new analysis."""
+        for key in [k for k in self.methods if k[0] == who]:
+            del self.methods[key]
 
     def stop(self):
         """Emergency stop: refuse waiting questions, cancel running work, forget what was allowed for the session."""
@@ -355,6 +370,12 @@ class Gateway(QObject):
             QgsMessageLog.logMessage(f"The audit log could not be written: {e}", "Forestry Toolkit",
                                      Qgis.MessageLevel.Warning)
         self.changed.emit()
+
+
+def _identity(client):
+    """An MCP client is its name and its token: a new token under an old name inherits nothing."""
+    token = next((c["hash"][:8] for c in clients.load() if c["name"] == client), "")
+    return f"mcp|{client}|{token}"
 
 
 def log_path():

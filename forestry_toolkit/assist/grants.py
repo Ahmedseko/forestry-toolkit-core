@@ -2,7 +2,9 @@
 What the user has allowed beyond the tier settings: the execution mode of the assistant, and choices remembered per
 client, project and tool. Kept in the settings of the user profile, never in the project file, which others can write.
 
-A client is "assistant|<address of the service>" or "mcp|<name>". Must be used on the main thread.
+A client is "assistant|<service>|<address>|local or remote" or "mcp|<name>|<start of the hash of its token>". Only an
+assistant whose model runs on this computer counts as local: every MCP client is a program that may send on what it
+gets. Nothing saved lets a result go to a remote client. Must be used on the main thread.
 """
 import hashlib
 import json
@@ -15,6 +17,10 @@ from . import policy
 MODES = ("read_only", "ask", "trusted", "agent")
 ONCE_ONLY = ("network", "edit", "delete")  # these are asked about every time
 ROUTINE = ("view", "write")                # what a trusted project and agent mode do without asking
+
+
+def is_local(who):
+    return who.startswith("assistant|") and who.endswith("|local")
 
 
 def project_key():
@@ -83,24 +89,30 @@ class Grants:
         return self.mode(who) == "read_only" if who.startswith("assistant|") else policy.setting("read_only", True)
 
     # ---- questions
-    def choices(self, tier, raw=False):
+    def choices(self, tier, raw=False, who=""):
         """How long a yes may be remembered. raw: the question is about sending rows, coordinates or a picture."""
         if raw or tier in ONCE_ONLY:
             return ("once",)
         project = ("project",) if project_key() else ()
-        return ("once", "session", *project, *(() if tier == "data" else ("tool",)))
+        if is_local(who):
+            return ("once", "session", *project, *(() if tier == "data" else ("tool",)))
+        # A service elsewhere: nothing for all projects, and a yes to send is only remembered until QGIS closes.
+        return ("once", "session") if tier == "data" else ("once", "session", *project)
 
-    def _remembered(self, who, tier, tool, algorithm):
+    def _rows(self, who, tier, tool, algorithm):
         key = project_key()
-        return any((r.get("who"), r.get("tier"), r.get("tool"), r.get("algorithm")) == (who, tier, tool, algorithm)
-                   and r.get("project") in ("", key) for r in self._session + _load("grants"))
+        return [r for r in self._session + _load("grants")
+                if (r.get("who"), r.get("tier"), r.get("tool"), r.get("algorithm")) == (who, tier, tool, algorithm)
+                and r.get("project") in ("", key)]
 
     def run_verdict(self, who, tier, tool, algorithm=""):
         """'allow', 'ask' or 'deny' for running a tool."""
-        choice = policy.mode(tier, self._read_only(who))
-        if choice != "ask":
-            return choice
-        if tier not in ONCE_ONLY and self._remembered(who, tier, tool, algorithm):
+        choice, rows = policy.mode(tier, self._read_only(who)), self._rows(who, tier, tool, algorithm)
+        if choice == "deny" or any(r.get("deny") for r in rows):
+            return "deny"
+        if choice == "allow":
+            return "allow"
+        if tier not in ONCE_ONLY and any(r.get("scope") in self.choices(tier, who=who) for r in rows):
             return "allow"
         if tier in ROUTINE and who.startswith("assistant|") and self.mode(who) in ("trusted", "agent"):
             return "allow"
@@ -111,19 +123,48 @@ class Grants:
         'allow', 'ask' or 'deny' for sending a result to the client. raw: rows, values, coordinates or pictures, which
         no mode sends by itself. The rest is structure: names, counts and totals.
         """
-        if policy.mode("data", self._read_only(who)) == "deny":
+        rows = self._rows(who, "data", tool, algorithm)
+        if policy.mode("data", self._read_only(who)) == "deny" or any(r.get("deny") for r in rows):
             return "deny"
         if raw:
             return "ask"
-        if self._remembered(who, "data", tool, algorithm):
+        if any(r.get("scope") in self.choices("data", who=who) for r in rows):
             return "allow"
-        if who.startswith("assistant|") and self.mode(who) in ("trusted", "agent"):
-            return "allow"
-        return "ask"
+        # A saved trust sends results only when nothing leaves this computer; agent mode is chosen anew each time.
+        mode = self.mode(who) if who.startswith("assistant|") else ""
+        return "allow" if mode == "agent" or (mode == "trusted" and is_local(who)) else "ask"
+
+    # ---- changes by the user
+    def scopes(self, row, deny=False):
+        """How long a remembered choice may last when the user changes it. Saying never is always allowed."""
+        if row.get("scope") == "trusted":
+            return ()
+        project = ("project",) if row.get("project") or project_key() else ()
+        if deny:
+            return ("session", *project, "tool")
+        local, data = is_local(row.get("who", "")), row.get("tier") == "data"
+        if data and not local:
+            return ("session",)
+        return ("session", *project, *(("tool",) if local and not data else ()))
+
+    def change(self, row, scope, deny=False):
+        if scope not in self.scopes(row, deny):
+            raise ValueError("That cannot be remembered for this client.")
+        project = "" if scope == "tool" else row.get("project") or project_key()
+        new = {k: v for k, v in row.items() if k != "deny"}
+        new.update(scope=scope, project=project,
+                   name=(row.get("name") or _project_name()) if scope == "project" else "")
+        if deny:
+            new["deny"] = True
+        self.revoke(row)
+        if scope == "session":
+            self._session.append(new)
+        else:
+            _store("grants", [*_load("grants"), new])
 
     # ---- answers
     def remember(self, who, client, choice, tier, tool, algorithm="", raw=False):
-        if choice == "once" or choice not in self.choices(tier, raw):
+        if choice == "once" or choice not in self.choices(tier, raw, who):
             return
         row = {"who": who, "client": client, "tier": tier, "tool": tool, "algorithm": algorithm,
                "project": "" if choice == "tool" else project_key(), "scope": choice,
@@ -149,7 +190,8 @@ class Grants:
             _store("grants", [r for r in _load("grants") if r != row])
 
     def revoke_client(self, who):
-        for row in [r for r in self.saved() if r.get("who") == who]:
+        """Everything of a client, under whatever token it had."""
+        for row in [r for r in self.saved() if f"{r.get('who')}|".startswith(f"{who}|")]:
             self.revoke(row)
 
     def revoke_all(self):

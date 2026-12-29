@@ -234,7 +234,7 @@ One dock panel with three tabs.
 
 | Assistant: every step is shown and asked | Assistant in a dark theme: results and method |
 | :---: | :---: |
-| <img src="docs/images/panel-assistant.png" width="400" alt="Assistant tab: a question, tool cards and an approval with Allow once, Allow and Deny"> | <img src="docs/images/panel-assistant-dark.png" width="400" alt="Assistant tab in a dark theme: a card for the new layer and the answer with method and totals"> |
+| <img src="docs/images/panel-assistant.png" width="400" alt="Assistant tab: tool cards and a question before a run, pointing out a value that the model chose instead of the default"> | <img src="docs/images/panel-assistant-dark.png" width="400" alt="Assistant tab in a dark theme: a card for the new layer with method and assumptions, and the answer with totals"> |
 | Your own API key or a local model. Nothing runs or leaves without your permission. | A card for each new layer; the answer names the method and what was not checked. |
 
 The screenshots use made-up data and Gemini.

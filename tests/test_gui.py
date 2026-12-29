@@ -1,6 +1,10 @@
 """Panels and dialogs without a running QGIS desktop. How they look is checked by eye, see docs/TESTING.md."""
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
+
+import numpy
 
 from tests import env
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsPointXY, QgsProject,
@@ -9,13 +13,14 @@ from qgis.gui import QgsMapCanvas, QgsMessageBar
 from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtWidgets import QApplication, QMainWindow, QWidget
 
-from forestry_toolkit.ai import history
+from forestry_toolkit.ai import history, session
 from forestry_toolkit.assist import policy
 from forestry_toolkit.assist.gateway import Gateway
 from forestry_toolkit.gui.approvals import ApprovalPanel
 from forestry_toolkit.gui.chat import ChatPanel
 from forestry_toolkit.gui.dock import ToolkitDock
-from forestry_toolkit.gui.messages import readable_math
+from forestry_toolkit.gui import messages
+from forestry_toolkit.gui.messages import FileCard, ResultCard, made_file, readable_math
 from forestry_toolkit.gui.mcp_panel import AddClient, McpPanel
 from forestry_toolkit.gui.options import OptionsPage
 from forestry_toolkit.gui.permissions import PermissionDialog
@@ -173,6 +178,9 @@ class Ai(unittest.TestCase):
         self.assertEqual(readable_math(r"$$V = \frac{\pi}{4} \cdot d^{2} \times h$$"), "V = (π) / (4) · d² × h")
         self.assertEqual(readable_math(r"costs $5 and $7 in `$x_1$`"), r"costs $5 and $7 in `$x_1$`")
 
+    def test_formulas_as_a_model_wrote_them(self):
+        self.assertEqual(readable_math(r"ratio $0.21$, $\text{CO}_2$ and $\text{CO}_{2}$"), "ratio 0.21, CO₂ and CO₂")
+
     def test_an_answer_grows_and_keeps_its_place(self):
         panel = self.chat()
         panel._partial("**Hel")
@@ -191,7 +199,7 @@ class Ai(unittest.TestCase):
         QgsProject.instance().addMapLayer(layer)
         panel = self.chat()
         state = {"key": 1, "name": "processing_run", "title": "Run an analysis tool", "algorithm": "forestry:x",
-                 "status": "running", "arguments": "{}", "result": "", "layers": []}
+                 "status": "running", "arguments": "{}", "result": "", "outputs": []}
         panel._tool(state)
         card = panel.items[-1]
         self.assertFalse(card.stop.isHidden())
@@ -199,7 +207,7 @@ class Ai(unittest.TestCase):
         card.head.setChecked(True)
         self.assertFalse(card.detail.isHidden())
         panel._tool({**state, "status": "completed", "result": "{}",
-                     "layers": [{"id": layer.id(), "name": layer.name()}]})
+                     "outputs": [{"id": layer.id(), "name": layer.name()}]})
         self.assertTrue(card.stop.isHidden())
         result = panel.items[-1]
         self.assertEqual((result.kind, card.status), ("result", "completed"))
@@ -208,6 +216,34 @@ class Ai(unittest.TestCase):
         QgsProject.instance().removeMapLayer(layer.id())
         result.zoom.click()
         self.assertIn("no longer", result.numbers.toPlainText())
+
+    def test_cards_of_files_tables_and_rasters(self):
+        table = env.vector("None", [None], "volume:double", [[1.5]], name="totals")
+        raster = QgsRasterLayer(env.raster(numpy.ones((3, 3))), "slope")
+        QgsProject.instance().addMapLayers([table, raster])
+        report = policy.output_dir() / "stands.html"
+        report.write_text("<p>report</p>", encoding="utf-8")
+        self.addCleanup(report.unlink)
+        panel = self.chat()
+        for made in ({"id": table.id(), "name": "totals"}, {"id": raster.id(), "name": "slope", "method": "Form 0.7"}):
+            panel._append(ResultCard(None, made["id"], made["name"], made.get("method")))
+        card_table, card_raster = panel.items[-2:]
+        self.assertTrue(card_table.zoom.isHidden() and card_table.visible.isHidden())
+        self.assertFalse(card_table.table.isHidden())
+        self.assertTrue(card_raster.table.isHidden())
+        head, body = card_raster.method
+        head.setChecked(True)
+        self.assertEqual((body.isHidden(), body.toPlainText()), (False, "Form 0.7"))
+        made = session.outputs_of("report_generate", {"file": str(report)})
+        self.assertEqual(made, [{"file": str(report), "name": "stands.html"}])
+        self.assertEqual(made_file(made[0]["file"]).name, "stands.html")
+        for path in (Path(__file__), report.with_name("missing.html"), Path("C:/Windows/win.ini")):
+            self.assertIsNone(made_file(str(path)), path)
+        card = panel._append(FileCard(str(Path(__file__)), "no.py"))
+        with mock.patch.object(messages.QDesktopServices, "openUrl") as opened:
+            card.open.click()
+        opened.assert_not_called()
+        self.assertIn("no longer", card.note.toPlainText())
 
     def test_earlier_chats(self):
         history.delete_all()

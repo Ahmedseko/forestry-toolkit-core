@@ -214,6 +214,14 @@ demand, except for Claude), the list of forestry tools came with every descripti
 help and old tool results are shortened, the model is told not to read layers again after a run, and steps and tokens
 have a limit. The whole conversation is still sent with every step; Claude reads it from its cache.
 
+### Second round: fewer tools at first, but methods in the results
+
+Characters that go with **every** step of a service in OpenAI format (instructions and tool definitions) fell from
+10,374 to 9,304 (about 10 %), because the two map tools now come on demand. In return, the result of a forestry run now
+carries its method and assumptions: 366 → 1,002 characters for `treevolume` and 515 → 1,427 for `treebiomass`. After
+two such runs in one chat the saving is used up. One run of the calculation question in agent mode sent 48,207 tokens
+and received 916 (11 calls, 57 s), which is not less than the runs above. **No further saving can be claimed.**
+
 ## Not measured
 
 Linux, macOS, a GPU, images larger than the table shows, continuity of extracted road networks, and field accuracy of biomass,

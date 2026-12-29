@@ -19,8 +19,10 @@ coordinates, statistics, map pictures, run results) is shown to you exactly as i
 approval. Changes need their own approval. Read-only mode is on until you switch it off.
 
 You can let some of this happen without a new question: a remembered "Allow…" choice, or for the assistant the
-**Trusted project** and **Agent** modes. They never cover rows, attribute values, coordinates or pictures. They do cover
-names of layers and fields, counts and totals, so use them only with a service that may learn those. There is no tool that runs
+**Agent** mode, and **Trusted project** when the model runs on your computer. They never cover rows, attribute values,
+coordinates or pictures. They do cover names of layers and fields, counts and totals, so use them only with a service
+that may learn those. For a service elsewhere and for MCP clients a remembered yes to send lasts only until QGIS
+closes. The values behind a method (field names, equation, factors) are part of a run result. There is no tool that runs
 Python or shell code or opens files outside the folders you allow.
 
 A cloud model receives what you approve, and it stays in the conversation and is sent again with later messages until

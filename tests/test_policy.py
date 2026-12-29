@@ -4,8 +4,10 @@ import os
 import unittest
 from pathlib import Path
 
+import numpy
+
 from tests import env
-from qgis.core import QgsApplication, QgsExpression, QgsProject, qgsfunction
+from qgis.core import QgsApplication, QgsExpression, QgsProject, QgsRasterLayer, qgsfunction
 
 from forestry_toolkit.assist import policy
 from forestry_toolkit.assist.policy import Refused
@@ -137,6 +139,48 @@ class Algorithms(unittest.TestCase):
                 policy.algorithm_parameters(buffer, given)
         policy.algorithm_parameters(buffer, {"INPUT": "geographic", "DISTANCE": 0.0001})
         policy.algorithm_parameters(buffer, {"INPUT": "plots", "DISTANCE": 10})
+
+    def test_a_coordinate_system_must_cover_the_data(self):
+        degrees = env.vector("Point", ["POINT(117 -0.9)"], "n:integer", [[1]], crs="EPSG:4326", name="kalimantan")
+        QgsProject.instance().addMapLayer(degrees)
+        reproject = algorithm("native:reprojectlayer")
+        for code in ("EPSG:32750", "EPSG:32649", "EPSG:3857"):  # its zone, a neighbour, the whole world
+            policy.algorithm_parameters(reproject, {"INPUT": "kalimantan", "TARGET_CRS": code})
+        with self.assertRaisesRegex(Refused, "does not lie in the area.*metric_crs"):
+            policy.algorithm_parameters(reproject, {"INPUT": "kalimantan", "TARGET_CRS": "EPSG:32748"})
+        with self.assertRaisesRegex(Refused, "does not move"):
+            policy.algorithm_parameters(algorithm("native:assignprojection"),
+                                        {"INPUT": "kalimantan", "CRS": "EPSG:32750"})
+
+    def test_distances_areas_and_slopes_of_data_in_degrees(self):
+        degrees = env.vector("Polygon", ["POLYGON((117 -1,117.01 -1,117.01 -1.01,117 -1))"], "n:integer", [[1]],
+                             crs="EPSG:4326", name="shapes")
+        dem = QgsRasterLayer(env.raster(numpy.ones((5, 5)), px=0.001, origin=(117.0, -0.9), crs="EPSG:4326"), "dem")
+        QgsProject.instance().addMapLayers([degrees, dem])
+        for name, given, words in (
+                ("gdal:buffervectors", {"INPUT": "shapes", "DISTANCE": 10}, "degrees"),
+                ("native:deleteholes", {"INPUT": "shapes", "MIN_AREA": 100}, "square degrees"),
+                ("native:slope", {"INPUT": "dem"}, "longitude and latitude"),
+                ("gdal:slope", {"INPUT": "dem"}, "longitude and latitude")):
+            with self.subTest(name), self.assertRaisesRegex(Refused, words):
+                policy.algorithm_parameters(algorithm(name), given)
+
+    def test_values_that_decide_volume_and_carbon_are_checked(self):
+        trees = env.vector("Point", ["POINT(500000 9900000)"], "dbh_cm:double,dbh_mm:double,bole_m:double",
+                           [[30, 300, 12]], name="measured")
+        many = env.vector("Point", ["POINT(500000 9900000)"], "dbh_cm:double,bole_m:double", [[450, 1200]],
+                          name="wrong_units")
+        QgsProject.instance().addMapLayers([trees, many])
+        volume, carbon = algorithm("forestry:treevolume"), algorithm("forestry:volumebiomass")
+        policy.algorithm_parameters(volume, {"INPUT": "measured", "FORM": 0.6})
+        for alg, given, words in (
+                (volume, {"INPUT": "measured", "FORM": 0.95}, "FORM.*outside"),
+                (volume, {"INPUT": "measured", "DBH": "dbh_mm"}, "millimetres"),
+                (volume, {"INPUT": "wrong_units"}, "dbh_cm.*millimetres|bole_m.*metres"),
+                (carbon, {"INPUT": "measured", "VOLUME": "bole_m", "FRACTION": 0.9}, "FRACTION.*outside"),
+                (carbon, {"INPUT": "measured", "VOLUME": "bole_m", "DENSITY": 1.8}, "DENSITY.*outside")):
+            with self.subTest(str(given)), self.assertRaisesRegex(Refused, words):
+                policy.algorithm_parameters(alg, given)
 
     def test_only_reviewed_algorithms_pass(self):
         names = ["native:buffer", "gdal:warpreproject", "native:zonalstatisticsfb"]

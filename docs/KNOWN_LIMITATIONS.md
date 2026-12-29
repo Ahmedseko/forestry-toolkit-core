@@ -6,8 +6,8 @@
 * Live NASA FIRMS requires an owner-supplied map key. STAC returned items from two public services on 27 December 2026.
 * The assistant with Claude, OpenAI or local models (only Gemini was tried live), and the MCP server with real client
   programs.
-* Agent mode, rate limits and timeouts of the assistant in the running program (automated tests only; rate limit and
-  time-out in the shared network layer).
+* The rate limit and timeout messages of the assistant against a real service (tried in the running program with a
+  stand-in service on this computer, with the time limit shortened).
 * ONNX models on a GPU. The CPU path is tested with small test models.
 * Field accuracy on independently labelled crowns. See [BENCHMARKS.md](BENCHMARKS.md) for measured raster workloads.
 
@@ -62,8 +62,14 @@ On public tiles from a plantation that neither the model nor the defaults had se
   field empty to use the saved key.
 * Earlier chats of the assistant can be read, not continued, and there is no export.
 * The assistant chooses methods itself. In repeated runs of the same biomass question it sometimes used another method,
-  with a total more than twice as high; the answer names the method, so check it.
+  with a total more than twice as high. A value that differs from the default, and a change of method within one chat,
+  are now asked about, and the result card shows the method; check them. Method cards and questions cover tree volume,
+  tree biomass, volume to biomass, log volume, carbon stock and stand table only.
+* The checks of distances, coordinate systems and value ranges catch common mistakes, not every one: a wrong field
+  with plausible values passes.
+* An MCP client cannot be marked as local, also when its model runs on your computer.
 * Distances of QGIS algorithms on a longitude/latitude layer are refused and the model is asked to reproject first.
   `layer_info` gives it the UTM zone of the layer's centre; a layer that spans several zones needs your own choice.
 * In the mode "Ask before execution" one run means two questions: before it runs and before its result is sent.
-* Without the Trusted or Agent mode a long task stops at every step until you answer.
+* Without the Trusted or Agent mode a long task stops at every step until you answer; with a service elsewhere, the
+  Trusted mode still asks before every result is sent.

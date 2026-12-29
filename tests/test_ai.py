@@ -255,8 +255,8 @@ class Economy(Bed):
         self.ask("List", answer="deny")
         self.assertEqual([(c["name"], c["status"]) for c in cards],
                          [("list_layers", "running"), ("list_layers", "denied")])
-        self.assertEqual(session.layers_of("processing_run", {"results": {"OUTPUT": {"layer": "l1", "name": "n"},
-                                                                          "COUNT": 3}}), [{"id": "l1", "name": "n"}])
+        facts = {"results": {"OUTPUT": {"layer": "l1", "name": "n"}, "COUNT": 3}}
+        self.assertEqual(session.outputs_of("processing_run", facts), [{"id": "l1", "name": "n"}])
 
 
 class Compatible(Bed):

@@ -29,8 +29,11 @@ Service and model can then be changed at the top of the Assistant tab.
   the running tools.
 * Every tool call is a card: running, completed, failed, denied or cancelled. Open it to see what was sent to the tool
   and what came back. A running tool can be cancelled on its own.
-* A new layer gets a card with **Zoom to layer**, **Attribute table**, **Show/hide**, **Statistics** (calculated on
-  your computer, nothing is sent) and **Export** (the usual QGIS dialog).
+* A new vector layer gets a card with **Zoom to layer**, **Attribute table**, **Show/hide**, **Statistics**
+  (calculated on your computer, nothing is sent) and **Export** (the usual QGIS dialog). Rasters and tables get a card
+  too; a written file or report gets one with **Open file** and **Open folder**.
+* After a forestry calculation the card has **Method and assumptions**: the equation, the values that decide the number
+  with their units, and what they assume.
 * **Copy** and **Ask again** under an answer, **Try again** under an error.
 * **New chat** starts over. The clock button opens earlier chats to read, and deletes one or all. An earlier chat
   cannot be continued: only the text you saw is kept, on this computer, up to 50 chats. Switch it off in the settings.
@@ -41,16 +44,40 @@ Service and model can then be changed at the top of the Assistant tab.
 | --- | --- |
 | **Read only** (new installations) | Nothing that changes the map, creates, edits or deletes. Results still need your approval. |
 | **Ask before execution** | Nothing: every run and every result is asked for. |
-| **Trusted project** | View changes, new layers and files, and sending names, counts and totals. Only for a project that has been saved, and only for that one. |
-| **Agent mode** | The same, and twice as many steps per question. Ends when QGIS or the project closes, or with "Stop all work". |
+| **Trusted project** | View changes, new layers and files. A model on this computer also gets names, counts and totals; a service elsewhere asks before every such result. Only for a project that has been saved, and only for that one. |
+| **Agent mode** | View changes, new layers and files, sending names, counts and totals to any service, and twice as many steps per question. Ends when QGIS or the project closes, or with "Stop all work". |
 
 In **every** mode these are asked each time: sending rows, attribute values, coordinates or map pictures; web services;
-editing existing features and saving the project; deleting (refused unless you set it to "Ask" on the MCP tab). No mode
-overwrites a file, and no tool can read your API keys.
+editing existing features and saving the project; deleting (refused unless you set it to "Ask" on the MCP tab). Also
+asked, once only: a run where the model chose a value that decides the number (equation, form factor, wood density,
+expansion factor, root ratio, carbon fraction, DBH or height field) or changed the method used earlier in the chat.
+No mode overwrites a file, and no tool can read your API keys.
 
-A question offers **Allow once**, **Deny** and, under **Allow…**: for this session, always in this project, or always
-for this tool. The button with the lock shows everything you have allowed and takes it back, per client, tool and
-project. Permissions are kept in your QGIS profile, never in the project file.
+### A model on this computer or elsewhere
+
+Only Ollama and LM Studio on this computer, without a cloud model, count as local. Every other service, and every
+[MCP client](MCP_GUIDE.md), counts as remote, because it can pass on what it gets.
+
+| What a "yes" can be remembered for | Local | Remote |
+| --- | --- | --- |
+| Running a tool | this session, this project, this tool (all projects) | this session, this project |
+| Sending names, counts and totals | this session, this project | this session |
+
+A remembered choice belongs to one service, address and local/remote; for an MCP client to its name **and token**.
+
+A question offers **Allow once**, **Deny** and, where allowed, **Allow…**. The button with the lock lists what you
+have allowed: change it (also to **Never**) or take it back, per client, tool and project. Permissions are kept in
+your QGIS profile, never in the project file.
+
+### What is checked before a run
+
+For the assistant and MCP clients (not for the Processing toolbox that you use yourself):
+
+* A distance or area in metres is refused on a longitude/latitude layer, and so is slope on degrees. The model is told
+  to reproject and which UTM zone holds the data.
+* Reprojecting to a zone that does not hold the data is refused, and so is relabelling a layer that already has a CRS.
+* A form factor, wood density, expansion factor, root ratio or carbon fraction outside its physical range is refused,
+  and so are DBH, height or density fields that look like another unit (millimetres, centimetres, kg/m³).
 
 ### What it costs
 

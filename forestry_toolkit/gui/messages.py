@@ -3,14 +3,18 @@ The parts of the conversation: messages, tool cards and the cards of new layers.
 they follow the light and the dark theme of QGIS.
 """
 import html
+import os
 import re
+from pathlib import Path
 
-from qgis.core import NULL, QgsFeatureRequest, QgsProject, QgsRasterBandStats, QgsRasterLayer, QgsVectorLayer
+from qgis.core import (NULL, QgsFeatureRequest, QgsProcessingUtils, QgsProject, QgsRasterBandStats, QgsRasterLayer,
+                       QgsVectorLayer)
 from qgis.PyQt.QtCore import QSize, Qt, QUrl, pyqtSignal
-from qgis.PyQt.QtGui import QFontDatabase, QTextDocument, QTextOption
+from qgis.PyQt.QtGui import QDesktopServices, QFontDatabase, QTextDocument, QTextOption
 from qgis.PyQt.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QSizePolicy, QTextBrowser, QToolButton,
                                  QVBoxLayout, QWidget)
 
+from ..assist import policy
 from ..i18n import tr
 from .tools import theme
 
@@ -27,6 +31,7 @@ _SYMBOLS = {r"\times": "×", r"\cdot": "·", r"\pi": "π", r"\approx": "≈", r"
             r"\ln": "ln", r"\log": "log", r"\exp": "exp", r"\left": "", r"\right": "", r"\,": " ", r"\;": " ",
             r"\quad": " "}
 _POWERS = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
+_LOWERED = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 
 
 def readable_math(text):
@@ -39,11 +44,13 @@ def readable_math(text):
         for name, sign in _SYMBOLS.items():
             formula = formula.replace(name, sign)
         formula = re.sub(r"\^\{?([0-9+-]+)\}?", lambda m: m[1].translate(_POWERS), formula)
+        formula = re.sub(r"_\{?([0-9]+)\}?", lambda m: m[1].translate(_LOWERED), formula)
         formula = re.sub(r"_\{([^{}]*)\}", r"_\1", formula)
         return formula.replace("{", "").replace("}", "").strip()
 
     parts = re.split(r"(```.*?```|`[^`\n]*`)", text, flags=re.DOTALL)
     for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"(?<![\w$])\$(\d+(?:[.,]\d+)*)\$(?![\w$])", r"\1", parts[i])  # a number alone, not money
         parts[i] = re.sub(r"\$\$(.+?)\$\$|\\\[(.+?)\\\]", lambda m: plain(m[1] or m[2]), parts[i], flags=re.DOTALL)
         parts[i] = re.sub(r"\\\((.+?)\\\)|(?<![\w$])\$([^$\n]*[\\^_=][^$\n]*)\$(?![\w$])",
                           lambda m: plain(m[1] or m[2]), parts[i])
@@ -283,18 +290,87 @@ def statistics(layer, limit=100_000):
     return "\n".join(lines)
 
 
+def made_file(path):
+    """The file a tool wrote, if it is still where the tools may write; a card opens nothing else."""
+    real = Path(os.path.realpath(os.path.expanduser(path)))
+    roots = (policy.output_dir(), Path(os.path.realpath(QgsProcessingUtils.tempFolder())))
+    inside = real.suffix.lower() in policy.OUTPUT_TYPES and any(policy._inside(real, root) for root in roots)
+    return real if inside and real.is_file() else None
+
+
+def _method(layout, text):
+    """A line that opens to show the method, the values and the assumptions behind a result."""
+    head, body = QToolButton(), Text()
+    head.setAutoRaise(True)
+    head.setCheckable(True)
+    head.setArrowType(Qt.ArrowType.RightArrow)
+    head.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+    head.setText(tr("Method and assumptions"))
+    body.setPlainText(text)
+    body.hide()
+    head.toggled.connect(lambda open_: (body.setVisible(open_),
+                                        head.setArrowType(Qt.ArrowType.DownArrow if open_ else Qt.ArrowType.RightArrow)))
+    layout.addWidget(head)
+    layout.addWidget(body)
+    return head, body
+
+
+def _card(widget, name, kind=""):
+    """The frame and the title of a card; returns its layout."""
+    widget.setObjectName("ForestryResult")
+    widget.setStyleSheet(CARD.format(name="ForestryResult"))
+    title = QLabel(f"<b>{html.escape(name)}</b>" + (f" · {html.escape(kind)}" if kind else ""))
+    title.setTextFormat(Qt.TextFormat.RichText)
+    title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+    title.setToolTip(html.escape(name))
+    layout = QVBoxLayout(widget)
+    layout.setContentsMargins(6, 4, 6, 4)
+    layout.setSpacing(2)
+    layout.addWidget(title)
+    return layout
+
+
+class FileCard(QFrame):
+    """A file that the assistant made, such as a report, a table or a map picture."""
+
+    def __init__(self, path, name, method=None):
+        super().__init__()
+        self.kind, self.path, self.text = "result", path, name
+        layout = _card(self, name, tr("file"))
+        self.open = _button(tr("Open the file"), "/mActionFileOpen.svg")
+        self.folder = _button(tr("Open its folder"), "/mIconFolder.svg")
+        self.note = Text()
+        self.note.hide()
+        self.open.clicked.connect(lambda: self._show(lambda file: file))
+        self.folder.clicked.connect(lambda: self._show(lambda file: file.parent))
+        row = QHBoxLayout()
+        row.setSpacing(2)
+        row.addWidget(self.open)
+        row.addWidget(self.folder)
+        row.addStretch(1)
+        layout.addLayout(row)
+        layout.addWidget(self.note)
+        self.method = _method(layout, method) if method else None
+
+    def _show(self, what):
+        file = made_file(self.path)
+        if file is None:
+            self.note.setPlainText(tr("The file is no longer where it was written."))
+            self.note.show()
+        else:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(what(file))))
+
+
 class ResultCard(QFrame):
     """A layer that the assistant made, with what the user can do with it. Every button is the user's own action."""
 
-    def __init__(self, iface, layer_id, name):
+    def __init__(self, iface, layer_id, name, method=None):
         super().__init__()
         self.kind, self.iface, self.layer_id, self.text = "result", iface, layer_id, name
-        self.setObjectName("ForestryResult")
-        self.setStyleSheet(CARD.format(name="ForestryResult"))
-        title = QLabel(f"<b>{html.escape(name)}</b>")
-        title.setTextFormat(Qt.TextFormat.RichText)
-        title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        title.setToolTip(html.escape(name))
+        layer = self.layer()
+        vector = isinstance(layer, QgsVectorLayer)
+        table = vector and not layer.isSpatial()
+        layout = _card(self, name, tr("table") if table else tr("raster") if isinstance(layer, QgsRasterLayer) else "")
         self.zoom = _button(tr("Zoom to the layer"), "/mActionZoomToLayer.svg")
         self.table = _button(tr("Open the attribute table"), "/mActionOpenTable.svg")
         self.visible = _button(tr("Show or hide the layer"), "/mActionShowAllLayers.svg")
@@ -309,14 +385,12 @@ class ResultCard(QFrame):
             button.clicked.connect(lambda _=False, do=action: self._with_layer(do))
             row.addWidget(button)
         row.addStretch(1)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(6, 4, 6, 4)
-        layout.setSpacing(2)
-        layout.addWidget(title)
         layout.addLayout(row)
         layout.addWidget(self.numbers)
-        vector = isinstance(self.layer(), QgsVectorLayer)
         self.table.setVisible(vector)
+        self.zoom.setVisible(not table)
+        self.visible.setVisible(not table)
+        self.method = _method(layout, method) if method else None
 
     def layer(self):
         return QgsProject.instance().mapLayer(self.layer_id)

@@ -170,6 +170,19 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * The candidate before this work is kept as `dist/forestry_toolkit-0.1.2-before-assistant-upgrade.zip`.
 * Not pushed, not merged, not released. Commits after `1133dd1` need the maintainer's approval to push.
 
+### Permissions, methods and checks, 29 December 2026 (Claude Code, Claude Sonnet 5.6)
+
+* `6f52ea3` (the upgrade above) and `a668f0b` (a late network signal crashed QGIS 4.4 in CI) were pushed with the
+  maintainer's approval; CI green. The maintainer allowed commits and pushes of this round to `develop` once tests pass.
+* A client is now service, address and local/remote, or MCP name and token (`providers.identity`, `assist/grants.py`).
+  Only Ollama and LM Studio on this computer are local. Do not loosen the remote rules without the maintainer.
+* `assist/methods.py`: method, values and assumptions of six forestry algorithms, and the forced question when the
+  model chooses or changes them. `assist/policy.py`: CRS, unit and range checks on AI runs.
+* Cards for files, tables and rasters; the list of permissions can change a choice.
+* No more marked token saving: BENCHMARKS.md. GUI results: TESTING.md. Limits: KNOWN_LIMITATIONS.md.
+* Ideas, not done: mark an MCP client as local; method cards for other algorithms; shorter method text for the model.
+* Still not merged, not released, nothing uploaded. The 0.1.1 ZIP under review is unchanged.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

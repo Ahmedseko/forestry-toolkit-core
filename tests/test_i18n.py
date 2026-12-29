@@ -11,7 +11,7 @@ from qgis.PyQt.QtCore import QFile
 from forestry_toolkit import deps, i18n
 from forestry_toolkit.ai import providers
 from forestry_toolkit.algorithms import base
-from forestry_toolkit.assist import gateway, tools_layers, tools_processing, tools_project  # noqa: F401 - register
+from forestry_toolkit.assist import gateway, methods, tools_layers, tools_processing, tools_project  # noqa: F401 - register
 from forestry_toolkit.gui import approvals, catalog, chat, mcp_panel, messages
 from forestry_toolkit.mcp import clients
 
@@ -43,6 +43,8 @@ def interface_texts():
     yield from (text for _, label, about in chat.MODES for text in (label, about))
     yield from approvals.CHOICE_TEXTS.values()
     yield from (word for *_, word in messages.STATUS.values())
+    for quantity, _, assumed in methods.METHODS.values():
+        yield from (quantity, *assumed)
     yield from (p.title for p in providers.PROVIDERS.values())
     yield from deps.PACKAGES.values()
     yield from (deps.install_command("x", platform)[0] for platform in ("win32", "darwin", "linux"))

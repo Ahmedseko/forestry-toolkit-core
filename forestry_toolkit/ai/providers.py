@@ -7,6 +7,7 @@ need compiled parts, and a QGIS plugin must not contain any.
 """
 import base64
 import json
+import re
 from collections import namedtuple
 from urllib.parse import urlsplit
 
@@ -42,6 +43,15 @@ def name(service):
 
 def is_local(url):
     return urlsplit(url).hostname in ("localhost", "127.0.0.1", "::1")
+
+
+def identity(provider, url, model):
+    """
+    Who the assistant is for the permissions. The address alone does not tell where the model runs: a program on this
+    computer can pass everything on, as Ollama does for its "cloud" models.
+    """
+    local = provider in ("ollama", "lmstudio") and is_local(url) and not re.search(r"[:-]cloud$", model or "")
+    return f"assistant|{provider}|{url}|{'local' if local else 'remote'}"
 
 
 def check_url(url):
