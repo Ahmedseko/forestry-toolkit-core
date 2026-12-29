@@ -23,7 +23,7 @@ FIELD = {"type": "string", "maxLength": 200, "description": "Field name."}
 COLOR = {"type": "string", "maxLength": 9, "description": "Colour as #rrggbb."}
 WHERE = {"type": "string", "maxLength": 5000, "description": "QGIS expression, for example \"dbh\" > 30."}
 IDS = {"type": "array", "items": {"type": "integer"}, "maxItems": MAX_EDITS, "description": "Feature ids."}
-GEOMETRY = {"description": "GeoJSON geometry object or WKT text."}
+GEOMETRY = {"anyOf": [{"type": "object"}, {"type": "string"}], "description": "GeoJSON geometry object or WKT text."}
 KINDS = {"point": "Point", "line": "LineString", "polygon": "Polygon", "table": "None"}
 FIELD_TYPES = {"text": QMetaType.Type.QString, "integer": QMetaType.Type.LongLong, "decimal": QMetaType.Type.Double,
                "boolean": QMetaType.Type.Bool, "date": QMetaType.Type.QDate, "datetime": QMetaType.Type.QDateTime}

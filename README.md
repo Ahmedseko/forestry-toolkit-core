@@ -33,6 +33,9 @@ rely on a result.
 | GeoLibre | Experimental, biomass and carbon of trees, not published (`hosts/geolibre/`) |
 | RustGIS | Experimental, narrow tracks and plantation rows, not published (`hosts/rustgis/`) |
 
+The 71 algorithms and the AI tools described below are the QGIS plugin. The GeoLibre and RustGIS plugins have only the
+tools named in their rows.
+
 ## Features
 
 * Forest inventory: import, checks, tree volume, stand tables, sample plots and cruising grids.

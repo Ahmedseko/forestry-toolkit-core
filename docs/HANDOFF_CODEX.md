@@ -191,9 +191,15 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   TypeScript client. Status is in README, CHANGELOG, MCP_GUIDE and TESTING.md; keep them in step.
 * Decided: Chave 2014 stays as published (the difference to the BIOMASS package is in KNOWN_LIMITATIONS). A method is
   confirmed by the user before its first use in a chat.
-* Open: IPCC 2019 root-to-shoot ratios and Migolet 2020 are not checked against the primary publications (the sites
-  refuse automated access); install Ollama only if the maintainer asks.
-* GeoLibre 0.2.0 adds biomass from volume (tests only, not tried in the app). RustGIS 0.2.0 adds plantation rows.
+* Migolet 2020 matches the article page (equation 5, table A1; table 5 unread). Open: IPCC 2019 table 4.4 (the site
+  refuses automated access, the maintainer downloads it); install Ollama only if the maintainer asks.
+* The `geometry` schema fix (MCP Inspector warnings) passed 530 tests on the three QGIS versions; the local 0.1.2
+  candidate was rebuilt with it. Commits after `4ff5ad7` need the maintainer's approval to push.
+* npm in the maintainer's home folder: postcss 8.5.35, source-map-js 1.3.0, nanoid 3.3.20 and fast-deep-equal 3.1.5
+  stayed newer after an accidental install; no earlier versions could be established. Leave them.
+* GeoLibre 0.2.0 adds biomass from volume, RustGIS 0.2.0 plantation rows; both checked in the desktop apps
+  (TESTING.md). The maintainer asked to pause QGIS development after CI is green.
+* Every test dependency goes into an isolated environment (maintainer's rule, 29 December 2026).
 * Not merged, not released, nothing uploaded.
 
 ## 8. Next work

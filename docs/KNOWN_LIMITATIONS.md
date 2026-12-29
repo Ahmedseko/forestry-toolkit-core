@@ -32,9 +32,9 @@
   comparable with the rest of the scene; otherwise it can make the result worse.
 * **Biomass and carbon** are estimates from published equations. Defaults to confirm for your forest: biomass
   expansion factor 1.74 (Brown 1997, broadleaved forest with 190 t/ha stem biomass or more) and below-ground ratio
-  0.21 (IPCC 2019, tropical rainforest in Asia). The IPCC 2019 below-ground ratios and the oil palm equation of
-  Migolet 2020 were confirmed only from secondary copies or summaries (see [TESTING.md](TESTING.md)); verify them
-  against the originals before you use results for carbon accounting. No national rule is applied by default.
+  0.21 (IPCC 2019, tropical rainforest in Asia). The IPCC 2019 below-ground ratios were
+  confirmed only from secondary reprints (see [TESTING.md](TESTING.md)); verify them against the original before you use
+  results for carbon accounting. The oil palm equation of Migolet 2020 comes from 18 old palms of one plantation. No national rule is applied by default.
 * **Chave 2014 without height** is kept as published (Chave et al. 2014, equation 7). The authors' R package BIOMASS
   uses a refitted equation, so the two give different numbers (below: AGB in kg, D in cm, rho in g/cm3, E the stress):
   * plugin (paper): `exp(-1.803 - 0.976 E + 0.976 ln rho + 2.673 ln D - 0.0299 ln2 D)`

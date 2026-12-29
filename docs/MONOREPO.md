@@ -117,7 +117,8 @@ Tools that need more of GDAL than reading a raster (terrain, vector writing) wou
 
 * Two tools (narrow tracks and, since 0.2.0, plantation rows). No cancel button; the mask of the whole image is held in memory, as in QGIS.
 * Length is measured from the pixel size (north-up rasters only).
-* Checked through `rustgis-cli`; the tool dialog of the desktop app was not clicked. Windows only.
+* Checked through `rustgis-cli` and, on 29 December 2026, in the desktop app (see [testing](TESTING.md)). Windows
+  only.
 
 ## GeoLibre plugin, 29 December 2026
 
@@ -143,7 +144,7 @@ which opens a new local interface and needs the maintainer's decision, or exchan
 
 Checked in GeoLibre Desktop 3.16.0 with 30 synthetic trees: installed as a ZIP, listed under Plugins > Installed, the
 panel filled the fields, and the new layer and the totals (43.292 t, 90.274 t CO2e) equal those of `core/`. That was
-version 0.1.0: the volume method of 0.2.0 has not been tried in the app.
+version 0.1.0; the volume method of 0.2.0 was checked in the same app the same day ([testing](TESTING.md)).
 
 ```powershell
 python scripts/package_geolibre.py   # dist/forestry-toolkit-geolibre-0.2.0.zip
@@ -164,7 +165,7 @@ Then install it from **Plugins > Manage plugins**, or copy it to
 ## Reusing core modules on other hosts, step by step
 
 Looked at on 29 December 2026 by the imports of `core/`; narrow tracks and plantation rows (RustGIS) and biomass from DBH
-(GeoLibre) have run in the other app; biomass from volume has run in the tests only. One tool per step, with a parity test against the QGIS result, and only when somebody wants it.
+and from volume (GeoLibre) have run in the other app. One tool per step, with a parity test against the QGIS result, and only when somebody wants it.
 
 | What `core/` module needs | Modules | RustGIS (Python process) | GeoLibre (JavaScript) |
 | --- | --- | --- | --- |

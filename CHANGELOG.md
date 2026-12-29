@@ -34,6 +34,8 @@
   Sample plot design, slope classes, erosion risk and tree detection are now among the tools that ask.
 * MCP: a client that cancels a request (`notifications/cancelled`) now withdraws the waiting question and stops the
   work. Before, only closing the connection did.
+* MCP: the `geometry` argument of two tools declares its types (object or text), so that strict clients accept the
+  tools. A value of another type is refused before you are asked.
 
 ### Tried with real services, with a stand-in, or not at all
 

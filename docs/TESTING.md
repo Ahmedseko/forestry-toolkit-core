@@ -243,6 +243,42 @@ and the Claude Desktop block that starts the stdio bridge. Claude Desktop itself
 After these changes all 528 tests ran on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows without a failure (19 skipped in
 each); the 20 host tests ran in the Python of the RustGIS plugin; flake8 and bandit were clean.
 
+## The two new host features in their own apps, 29 December 2026
+
+Made-up data, Windows 11. The buttons and boxes were driven by scripts (Windows UI Automation for RustGIS, the debugging
+port of the web view for GeoLibre); no screen clicking by a person.
+
+**RustGIS 0.13.0 desktop**, plugin 0.2.0, a plugin folder of its own: installed with **Plugins > Install From File**,
+tool *Plantation Rows and Gaps* from the Tools pane on 93 trees.
+
+| Checked | Result |
+| --- | --- |
+| Run with the default values | "93 trees in 8 rows, 3 empty positions"; layers *Planting rows* and *Missing trees* and the table *Planting summary* |
+| Saved project | rectangular, 93 trees, 3 missing, 96.9 % stand, 8 rows, 8 m in the row, 9 m between, 138.9 per ha, as the QGIS tool |
+| Largest gap 99 | "Failed: Max gap must be from 1 to 10." |
+
+**GeoLibre Desktop 3.16.0**, plugin 0.2.0: installed with **Choose .zip…**, a layer of 30 trees added with **Add data >
+Vector layer**, panel opened from **Plugins > Installed**.
+
+| Checked | Result |
+| --- | --- |
+| From stem volume, density field used | 28 trees, 2 without a result, 45.481 t above ground, 25.865 t C, 94.838 t CO2e: equal to `core/` |
+| Attribute table | the first tree equals `core/` to three decimals; `bio_method` and `rho_source` as the QGIS tool; no `in_range` |
+| Without the density field | 44.258 t with the constant density |
+| BEF 0.5; no volume field | refused with a message |
+| Back to the DBH method | the volume and BEF fields hide; 44.042 t, equal to `core/` |
+
+Not checked: the Indonesian panel in the app, the web app, other versions of the two apps.
+
+## Schema of the `geometry` argument, 29 December 2026
+
+The MCP Inspector warned that `geometry` in `add_features` and `edit_geometry` had no type. It is now `anyOf` object or
+string, and the Inspector's `--strict` check reports nothing for the 41 tools. The server refuses any other value before
+it asks you (before, it asked and then failed); `null` for a new feature still means no geometry. Not tried again with a
+real AI service.
+
+With this change 530 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows (19 skipped in each); flake8 was clean.
+
 ### Sources of the biomass and carbon numbers
 
 Each equation has a numeric test in `tests/test_biomass.py`. Compared on 29 December 2026:
@@ -252,11 +288,20 @@ Each equation has a numeric test in `tests/test_biomass.py`. Compared on 29 Dece
 | Manuri 2016 (DG8), Basuki 2009 (as printed in Manuri), Chave 2005 (four forest types, diameter limits) | the papers |
 | Chave 2014 with and without height | the paper; the authors' R package differs without height |
 | Brown 1997 equation, expansion factor, wood densities | the FAO publication page |
-| Migolet 2020 (oil palm) | **a summary of the article page only** |
+| Migolet 2020 (oil palm) | the publisher's article page: equation 5 (model 9) and the sizes in table A1; table 5 could not be read |
 | IPCC 2019 root-to-shoot ratios | **secondary reprints only** |
 | Carbon fraction 0.47, CO2/C 44/12 | standard IPCC values, not read again |
 
 No error was found in the formulas or units. This does not say that an equation fits your forest.
+
+Migolet 2020, read again on 29 December 2026: `B = 1.0007 exp(-2.335 + 0.832 ln(D² H))`, B dry above-ground biomass in
+kg, D in cm at 1.3 m, H stem height in m (not total height). 1.0007 is the authors' correction for the log transform.
+Developed on 11 and validated on 7 of 18 palms (validation r² 0.939, RMSE 8.2 %), one plantation in Gabon, 35 years,
+D 48.8 to 57.9 cm, H 6.65 to 10.0 m. Do not use it for young palms or other regions without your own check.
+
+Still to download by hand (the IPCC site refuses automated access): 2019 Refinement, volume 4, chapter 4, table 4.4:
+
+<https://www.ipcc-nggip.iges.or.jp/public/2019rf/pdf/4_Volume4/19R_V4_Ch04_Forest%20Land.pdf>
 
 ## Crash on leaving QGIS, 29 December 2026
 

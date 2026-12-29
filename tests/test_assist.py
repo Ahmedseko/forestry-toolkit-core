@@ -168,6 +168,20 @@ class Asking(Bed):
         with self.assertRaises(KeyError):
             self.use("run_python")
 
+    def test_every_argument_says_what_it_is(self):
+        """A schema without a type accepts anything and some clients reject the tool (MCP Inspector)."""
+        def untyped(schema, path):
+            if "anyOf" in schema:
+                for branch in schema["anyOf"]:
+                    yield from untyped(branch, path)
+            elif not {"type", "enum"} & set(schema) or isinstance(schema.get("type"), list):
+                yield path
+            for key, part in schema.get("properties", {}).items():
+                yield from untyped(part, f"{path}.{key}")
+            if "items" in schema:
+                yield from untyped(schema["items"], f"{path}[]")
+        self.assertEqual([p for used in TOOLS.values() for p in untyped(used.schema, used.name)], [])
+
     def test_every_call_is_in_the_audit_log(self):
         self.use("layer_features", layer="trees", where='"name" != \'private-attribute\'')
         with self.assertRaises(Refused):
@@ -341,6 +355,17 @@ class Layers(Bed):
             with self.subTest(str(feature)), self.assertRaises(Refused):
                 self.use("add_features", layer="new", features=[feature])
         self.assertEqual(layer.featureCount(), 2)
+
+    def test_a_geometry_is_an_object_or_text(self):
+        self.use("create_layer", name="shapes", geometry="polygon", file="shapes.gpkg")
+        for wrong in (5, True, [500000, 9900000]):
+            with self.subTest(wrong):
+                with self.assertRaisesRegex(Refused, "geometry must be of type object or string"):
+                    self.use("add_features", None, layer="shapes", features=[{"geometry": wrong}])
+        with self.assertRaisesRegex(Refused, "geometry must be of type object or string"):
+            self.use("edit_geometry", None, layer="shapes", id=1, geometry=None)
+        self.use("add_features", layer="shapes", features=[{"geometry": None}])  # a row without geometry, as before
+        self.assertEqual(QgsProject.instance().mapLayersByName("shapes")[0].featureCount(), 1)
 
     def test_layer_add_only_from_allowed_folders(self):
         path = policy.output_dir() / "points.csv"

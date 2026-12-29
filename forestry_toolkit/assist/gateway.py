@@ -64,6 +64,11 @@ class Picture:
 def check(schema, value, name="arguments"):
     """Validate a value against the part of JSON Schema that our tools use."""
     kinds = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int, "number": (int, float)}
+    if "anyOf" in schema:  # one schema per type, the form that clients of MCP accept best
+        branch = next((s for s in schema["anyOf"] if isinstance(value, kinds[s["type"]])), None)
+        if branch is None:
+            raise Refused(f"{name} must be of type {' or '.join(s['type'] for s in schema['anyOf'])}.")
+        return check(branch, value, name)
     kind = schema.get("type")
     if kind and (not isinstance(value, kinds[kind]) or (isinstance(value, bool) and kind != "boolean")):
         raise Refused(f"{name} must be of type {kind}.")
@@ -84,6 +89,8 @@ def check(schema, value, name="arguments"):
                 raise Refused(f"{name}: '{key}' is missing.")
         for key, item in value.items():
             if key in schema["properties"]:
+                if item is None and key not in schema.get("required", ()) and "anyOf" in schema["properties"][key]:
+                    continue  # null for an optional value means that it is left out
                 check(schema["properties"][key], item, key)
             elif not schema.get("additionalProperties", True):
                 raise Refused(f"{name}: '{key}' is unknown. Allowed: {', '.join(schema['properties']) or 'nothing'}.")
