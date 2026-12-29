@@ -131,14 +131,20 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   layers loaded, not from the plugin; QGIS crashes the same way without any plugin. No plugin code changed. See
   TESTING.md. The assistant had first reported that window as a "save the project" question: that was wrong.
 * New `scripts/desktop_lifecycle.py` (with `lifecycle_probe.py`): 12 cases, passed on 3.40.13, 3.44.5 and 4.4.0. Added to
-  the CI job `test`; **that step has not run on Linux yet**. One unexplained round of hangs on 4.4.0 (TESTING.md).
+  the CI job `test`.
+* `8494cb8` was pushed with the maintainer's approval. **CI failed** in that step on all three images (run 52427636103):
+  QGIS on Linux needs `DISPLAY` to start. Reproducing it in the CI images also explained the hang on 4.4.0 (a font
+  download at exit). Both fixed in `scripts/desktop_lifecycle.py`; the fix commit waits for approval to push.
+* Docker Desktop is installed on this computer; the three CI images are pulled and reproduce the `test` job.
+* RustGIS plugin reinstalled and run again in its isolated folder (3 lines); host tests pass.
+* Gemini: the trial QGIS was opened for the maintainer (profile in `Documents/ftk_gemini_test/`, outside the
+  repository; the key stays in the QGIS authentication database there). The result is not recorded yet.
 * Checked in the desktop windows with synthetic data: RustGIS (install, run, error messages, disable, enable,
   uninstall) and GeoLibre (install, broken ZIP, run, error messages, reload, disable, uninstall). The GeoLibre test
   plugin is uninstalled again. User guides and registry requirements are in `hosts/*/README.md`.
 * Order for reusing `core/` on other hosts: MONOREPO.md. No tool added.
 * The 0.1.2 candidate was rebuilt and includes `core/ridge.py`: 114 files, audit flags none, SHA-256 starts
   `b2e3df5b909b`. The 0.1.1 ZIP under review is unchanged (`081e63f84abd`). Nothing uploaded to QGIS.
-* Still not run: the Gemini trial (the maintainer enters the key).
 
 ## 8. Next work
 

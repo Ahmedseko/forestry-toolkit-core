@@ -152,9 +152,17 @@ never answers is running. It fails on a crash, a hang (and names the dialog that
 & "$env:LOCALAPPDATA\Programs\OSGeo4W\bin\python-qgis.bat" scripts/desktop_lifecycle.py
 ```
 
-All 12 cases passed on 3.40.13, 3.44.5 and 4.4.0. **Not explained:** the first run on 4.4.0 had hangs and probes that
-never started, one of them without the plugin (an "Active Tasks" window at exit). Neither the next full run nor 12 more
-runs of those cases showed it. If CI fails here, read the case and the dialog text before blaming the plugin.
+All 12 cases passed on 3.40.13, 3.44.5 and 4.4.0 (Windows) and in the three CI images (Linux, 3.40.15, 3.44.17, 4.4.1).
+
+Two things the script has to set, found when the first CI run failed all cases:
+
+* **`DISPLAY`**: QGIS on Linux refuses to start without the variable, also with the `offscreen` platform.
+* **`fonts/downloadMissingFonts=false`**: a new profile downloads Open Sans in a background task, and leaving before
+  it ends opens an "Active Tasks" question instead of closing, without any plugin. This is the hang that appeared once
+  on Windows with 4.4.0.
+
+Also seen once on 4.4.0 and **not explained**: a probe that never started. A failing case now prints the last lines that
+QGIS wrote.
 
 ## Evidence from the 0.1.0 candidate
 

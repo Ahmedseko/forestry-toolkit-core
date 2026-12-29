@@ -65,10 +65,12 @@ def session(work, settings, silent):
     env.update(QGIS_CUSTOM_CONFIG_PATH=str(work), QGIS_AUTH_DB_DIR_PATH=str(work), PYTHONDONTWRITEBYTECODE="1",
                QT_QPA_PLATFORM="offscreen", PROJ_NETWORK="OFF", TEMP=str(work), TMP=str(work),  # crash reports go here
                FTK_CASE=json.dumps(settings), FTK_REPORT=str(report), FTK_SILENT=silent)
+    env.setdefault("DISPLAY", ":0")  # QGIS on Linux will not start without the variable; offscreen opens no display
     command = [str(qgis_program()), "--profiles-path", str(work), "--profile", "test", "--noversioncheck", "--nologo",
                "--code", str(PROBE)]
     started = time.monotonic()
-    process = subprocess.Popen(command, cwd=work, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with open(work / "qgis.log", "wb") as log:
+        process = subprocess.Popen(command, cwd=work, env=env, stdout=log, stderr=subprocess.STDOUT)
     crashed = lambda: list(work.glob("qgis-crash-info-*"))  # noqa: E731 - written by the crash handler on Windows
     while process.poll() is None and not crashed() and time.monotonic() - started < LIMIT:
         time.sleep(0.2)
@@ -98,9 +100,11 @@ def run(name, settings, silent):
         shutil.copytree(ROOT / "forestry_toolkit", profile / "python" / "plugins" / "forestry_toolkit",
                         ignore=shutil.ignore_patterns("__pycache__"))
     for major in (3, 4):  # no welcome page, no news; the plugin is loaded by QGIS itself, as for a user
+        # A new profile fetches missing fonts; while that task runs, QGIS asks "Active Tasks" instead of leaving.
         (profile / "QGIS" / f"QGIS{major}.ini").write_text(
             "[app]\nshow-welcome-page=false\naskToSaveMemoryLayers=false\n"
             "news-feed\\items\\httpsfeedqgisorg\\disabled=true\n\n"
+            "[fonts]\ndownloadMissingFonts=false\n\n"
             f"[PythonPlugins]\nforestry_toolkit={'true' if settings['plugin'] else 'false'}\n", encoding="utf-8")
     result = "ok"
     for _ in range(settings["sessions"]):
@@ -110,7 +114,8 @@ def run(name, settings, silent):
     if result == "ok":
         shutil.rmtree(work, ignore_errors=True)
     else:
-        result += f"   (kept: {work})"
+        said = (work / "qgis.log").read_text(encoding="utf-8", errors="replace").splitlines()
+        result += f"   (kept: {work})" + "".join(f"\n    | {line}" for line in said[-15:])
     return result
 
 
