@@ -13,8 +13,9 @@ cover and prepare maps and reports in the same project. The [platform assessment
 The 71 Processing algorithms work in the toolbox, batch mode, Model Designer and `qgis_process`.
 See the [feature matrix](docs/FEATURE_MATRIX.md) for native QGIS shortcuts and experimental methods.
 
-**Status: 0.1.1, experimental.** Tested with synthetic data on Windows with QGIS 3.40, 3.44 and 4.4. Live STAC searches returned results from two services.
-Field accuracy, live FIRMS, external AI providers and macOS remain unverified. See [known limitations](docs/KNOWN_LIMITATIONS.md) before you
+**Status: experimental.** 0.1.1 awaits review at the QGIS Plugin Repository; `develop` holds the 0.1.2 candidate, not
+released. Tests run on Windows and Linux with synthetic data on QGIS 3.40, 3.44 and 4.4. Field accuracy, live FIRMS,
+AI services other than Gemini and macOS remain unverified. See [known limitations](docs/KNOWN_LIMITATIONS.md) before you
 rely on a result.
 
 * Works offline and without an account. Only the fire hotspot and satellite search tools download data.
@@ -28,7 +29,7 @@ rely on a result.
 
 | Platform | Status |
 | --- | --- |
-| QGIS | Available in this repository (0.1.1, experimental) |
+| QGIS | 0.1.1 under repository review; 0.1.2 candidate, experimental |
 | ArcGIS Pro | Available in its own repository: [Ahmedseko/forestry-toolkit](https://github.com/Ahmedseko/forestry-toolkit) |
 | GeoLibre | Experimental, tree biomass and carbon, tree and log volume, not published (`hosts/geolibre/`) |
 | RustGIS | Experimental, tree and palm counting, plantation rows, narrow tracks, not published (`hosts/rustgis/`) |
@@ -299,6 +300,11 @@ QGIS Plugin Repository; this page describes `develop`, and the reviewed source i
 [required and optional dependencies](docs/SBOM.md). Report reproducible issues with synthetic inputs in the
 [issue tracker](https://github.com/Ahmedseko/forestry-toolkit-core/issues).
 
+### RustGIS and GeoLibre (experimental, not published)
+
+Build with `python scripts/package_rustgis.py` or `python scripts/package_geolibre.py`, then follow
+[the RustGIS guide](hosts/rustgis/README.md) or [the GeoLibre guide](hosts/geolibre/README.md). Both have version 0.3.0.
+
 ## Check a first result
 
 1. Load a table with numeric columns for diameter at breast height (DBH, cm) and height (m).
@@ -315,7 +321,7 @@ QGIS Plugin Repository; this page describes `develop`, and the reviewed source i
 [AI and GeoAI](docs/AI_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Data sources](docs/DATA_SOURCES.md) ·
 [Models and licences](docs/MODEL_LICENSES.md) · [Benchmarks](docs/BENCHMARKS.md) · [Testing](docs/TESTING.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Developer guide](docs/DEVELOPER_GUIDE.md) · [Contributing](CONTRIBUTING.md) ·
-[Security](SECURITY.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+[Technical evidence](docs/EVIDENCE.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 ## Known limitations
 

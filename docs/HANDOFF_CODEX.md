@@ -223,6 +223,15 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Review folder on the maintainer's Desktop, `Forestry_Toolkit_Review_2026-12-29`: screenshots, gallery, packages.
   Nothing in it is published. Commits after `29e6ee3` need approval to push.
 
+### Publication preparation, 29 December 2026
+
+* `4d816a5` pushed with approval. Docs brought up to date; `docs/EVIDENCE.md` is new. Review ZIP on the Desktop:
+  `Forestry_Toolkit_Final_Review.zip` (no packages or source data). The maintainer shares it, not the agent.
+* **Waiting for the maintainer:** manual tests of the three packages; gallery approval; the IPCC 2019 chapter; dismiss or
+  keep the CodeQL alert; push of later commits; human code review; merge, release, gallery and marketplace decisions;
+  asking funders whether an AI-written code base is acceptable (NLnet: see AI_PROVENANCE.md); QGIS review of 0.1.1.
+* **Not done:** macOS; web apps; live FIRMS; Claude, OpenAI, Ollama, LM Studio for real; field accuracy.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

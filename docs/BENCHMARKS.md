@@ -243,3 +243,9 @@ the same input was cancelled after progress crossed 3%, returned in 0.23 s and l
 These are observations from one machine. A previous large-raster test reached about 1.7 GB for classification
 and detection. No independent reference crowns were confirmed. In particular, geographic overlap with GPS points
 is insufficient evidence of crown position, so real-world precision and recall remain unknown.
+
+### Tree counting, RustGIS against QGIS, 29 December 2026
+
+Public CC BY 4.0 oil palm crop, palm settings: QGIS 89, RustGIS 88. Without resampling, 8 of 8 combinations of image
+variant and stand type gave equal counts and positions; with resampling, 12 combinations differed by at most one tree
+([testing](TESTING.md)). This compares two programs, **not** either of them with the field.

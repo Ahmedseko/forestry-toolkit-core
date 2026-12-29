@@ -19,6 +19,12 @@ are **not yet tested**.
 The plugin never installs anything itself. **Settings > Options > Forestry Toolkit** lists what is installed and shows
 the command to install what is missing.
 
+## RustGIS and GeoLibre
+
+Separate, smaller plugins with their own steps, requirements and removal: [RustGIS](../hosts/rustgis/README.md)
+(downloads Python and libraries on the first install) and [GeoLibre](../hosts/geolibre/README.md) (nothing to download).
+Checked on Windows only, with the desktop apps.
+
 ## Uninstall
 
 Remove it in the plugin manager. To remove its data too, delete the keys on the settings page first, then the

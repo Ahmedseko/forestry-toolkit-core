@@ -88,3 +88,19 @@ On public tiles from a plantation that neither the model nor the defaults had se
 * In the mode "Ask before execution" one run means two questions: before it runs and before its result is sent.
 * Without the Trusted or Agent mode a long task stops at every step until you answer; with a service elsewhere, the
   Trusted mode still asks before every result is sent.
+
+## By platform
+
+| Platform | Main limits |
+| --- | --- |
+| QGIS | the sections above; 0.1.2 is a candidate; Windows desktop checked by hand or script, Linux by CI only, macOS not at all |
+| RustGIS | three tools; RGB counting accuracy not measured; counts can differ from QGIS by a tree because the image is resampled on a slightly different grid ([testing](TESTING.md)); Windows desktop only |
+| GeoLibre | three tools on point or table-like layers; the web app was not tried; equations are a copy, held equal by tests |
+
+## Open and unverified, 29 December 2026
+
+* IPCC 2019 root-to-shoot ratios (defaults 0.21 and others): confirmed from secondary reprints only. Unchanged until the
+  original table is read.
+* Migolet 2020: equation 5 and table A1 read on the article page; table 5 not read.
+* CodeQL alert `py/overly-large-range` in `core/missions.py` is open: a false positive ([testing](TESTING.md)).
+* One "QNetworkReply has been deleted" error on QGIS 4.4.0, not reproduced in 60 runs.

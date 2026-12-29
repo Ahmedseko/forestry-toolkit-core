@@ -20,6 +20,12 @@ Only the newest release, on QGIS 3.40 LTR and 4.x.
 * Changes and data sharing need your approval. Destructive actions are refused unless you allow them.
 * API keys are stored in the encrypted QGIS authentication database.
 
+## RustGIS and GeoLibre plugins
+
+Both run with the rights of their app; neither is sandboxed. The RustGIS plugin is a Python process that reads the
+chosen GeoTIFF or point layer, opens no network connection and writes no file; its libraries are pinned in
+`hosts/rustgis/requirements.txt`. The GeoLibre plugin is one JavaScript file that imports nothing and makes no request.
+
 ## Limits
 
 An ONNX model and the data files you open are processed by GDAL, ONNX Runtime and QGIS. Open only files you trust.

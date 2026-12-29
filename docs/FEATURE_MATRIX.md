@@ -1,7 +1,7 @@
 # Feature matrix
 
-State on 27 December 2026. **Tested** means automated tests with synthetic data on QGIS 3.40, 3.44 and 4.4 (Windows).
-It does not mean checked in the field. **QGIS** means a tool that QGIS or GDAL already has; the panel lists it in the
+State on 29 December 2026 (0.1.2 candidate). **Tested** means automated tests with synthetic data on QGIS 3.40, 3.44 and
+4.4 (Windows, and Linux in CI). It does not mean checked in the field. **QGIS** means a tool that QGIS or GDAL already has; the panel lists it in the
 topic. Tool ids are `forestry:<id>`; see [USER_GUIDE.md](USER_GUIDE.md).
 
 | Topic | Feature | State | Where |
@@ -42,7 +42,20 @@ topic. Tool ids are `forestry:<id>`; see [USER_GUIDE.md](USER_GUIDE.md).
 | | Favourites and recent tools, searchable panel, layer styles, batch export, project report with provenance | Tested | panel, `layerstyle`, `exportlayers`, `projectreport` |
 | Interface | English and Indonesian, light and dark, Qt 5 and Qt 6 | Tested; see [TESTING.md](TESTING.md) | |
 | Assistant | Claude, OpenAI, Gemini, Ollama, LM Studio, OpenAI-compatible; approvals, token counts | Experimental: Gemini tried for real, others stand-in only | [AI_GUIDE.md](AI_GUIDE.md) |
-| MCP | 41 tools, permissions, approvals, audit log, stdio bridge | Experimental: Claude Code tried once on 0.1.1; no other client | [MCP_GUIDE.md](MCP_GUIDE.md) |
+| MCP | 41 tools, permissions, approvals, audit log, stdio bridge | Experimental: Claude Code once on 0.1.1; MCP Inspector on 0.1.2 | [MCP_GUIDE.md](MCP_GUIDE.md) |
+
+## Other hosts
+
+Only these tools exist outside QGIS. Both plugins are experimental and not published.
+
+| Tool | RustGIS 0.3.0 (app 0.13.0) | GeoLibre 0.3.0 (app 3.16.0) |
+| --- | --- | --- |
+| Tree and palm counting from RGB | yes; no skip areas, blur filter, ONNX or height model | no |
+| Plantation rows and gaps | yes; no planting blocks or weaker detections | no |
+| Narrow tracks | yes | no |
+| Biomass and carbon from DBH or volume | no | yes; no per-area carbon or own equation |
+| Tree volume, basal area, log volume | no | yes |
+| English and Indonesian | yes (two "too few trees" messages stay English) | yes |
 
 ## Compared with the reference projects
 
