@@ -102,5 +102,5 @@ On public tiles from a plantation that neither the model nor the defaults had se
 * IPCC 2019 root-to-shoot ratios (defaults 0.21 and others): confirmed from secondary reprints only. Unchanged until the
   original table is read.
 * Migolet 2020: equation 5 and table A1 read on the article page; table 5 not read.
-* CodeQL alert `py/overly-large-range` in `core/missions.py` is open: a false positive ([testing](TESTING.md)).
+* CodeQL alert `py/overly-large-range` in `core/missions.py` was dismissed as a false positive ([testing](TESTING.md)).
 * One "QNetworkReply has been deleted" error on QGIS 4.4.0, not reproduced in 60 runs.

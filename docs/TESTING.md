@@ -318,7 +318,7 @@ too few trees).
 A false positive. The class `[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]` removes what XML 1.0 forbids in a mission file:
 the C0 controls except tab, line feed and carriage return, and two non-characters. The ranges are meant.
 `test_only_characters_that_xml_forbids_are_removed` checks every code point (surrogates left out) against the XML
-definition. The check stays on; the alert stays open until the maintainer dismisses it.
+definition. The check stays on; the maintainer dismissed this alert (#1) as a false positive on 30 December 2026.
 
 Automated: 534 tests passed on QGIS 3.40.13, 3.44.5 and 4.4.0 on Windows (23 skipped in each, among them the host
 tests that need rasterio); the 24 host tests passed in the Python of the RustGIS plugin; flake8 and bandit were clean.

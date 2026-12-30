@@ -3,8 +3,9 @@
 ## Reporting a problem
 
 Please report a vulnerability privately with **Security > Report a vulnerability** on
-<https://github.com/Ahmedseko/forestry-toolkit-core>, not in a public issue. Say which version of the plugin and of
-QGIS you use and how to reproduce the problem. There is no bounty; you will be credited if you wish.
+<https://github.com/Ahmedseko/forestry-toolkit-core>, not in a public issue. If you cannot use it, write to
+<ahmedseko@sfield.app> instead. Say which version of the plugin and of QGIS you use and how to reproduce the problem.
+There is no bounty; you will be credited if you wish.
 
 ## Supported versions
 

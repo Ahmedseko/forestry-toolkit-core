@@ -9,7 +9,7 @@ where the funder forbids generated text.
 | Public, GPL-3.0 | [LICENSE](../LICENSE), [notices](../THIRD_PARTY_NOTICES.md), [SBOM](SBOM.md) | human line-by-line review not completed |
 | 71 Processing algorithms, 41 assistant and MCP tools | [feature matrix](FEATURE_MATRIX.md), [user guide](USER_GUIDE.md) | tested with synthetic and public data, not field validated |
 | 537 tests on QGIS 3.40.13, 3.44.5, 4.4.0 (24 skipped), 26 host tests | [testing](TESTING.md), [CI runs](https://github.com/Ahmedseko/forestry-toolkit-core/actions) | host tests that need rasterio are skipped in the QGIS runs |
-| Static checks: Flake8, Bandit, CodeQL (Python, JavaScript), publication audit | CI and CodeQL workflows | one CodeQL alert open (false positive); no external security audit |
+| Static checks: Flake8, Bandit, CodeQL (Python, JavaScript), publication audit | CI and CodeQL workflows | one CodeQL alert dismissed as a false positive; no external security audit |
 | Submitted to the QGIS Plugin Repository (ID 7676), its scan passed | [submission](SUBMISSION.md) | approval pending |
 | Accuracy figures, including weak ones | [benchmarks](BENCHMARKS.md) | several detectors have no field figure |
 | Three hosts share one core | [host assessment](MONOREPO.md), `tests/test_hosts.py`, `tests/test_geolibre.py` | RustGIS and GeoLibre have three tools each, not published |
