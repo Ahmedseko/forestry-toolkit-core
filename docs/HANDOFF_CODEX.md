@@ -246,6 +246,17 @@ The tables below preserve the preceding functional inventory. No fresh collectio
   asking funders whether an AI-written code base is acceptable (NLnet: see AI_PROVENANCE.md); QGIS review of 0.1.1.
 * **Not done:** macOS; web apps; live FIRMS; Claude, OpenAI, Ollama, LM Studio for real; field accuracy.
 
+### Funding and security settings, 30 December 2026 (Claude Code, Claude Sonnet 5.6). Development stopped
+
+* `funding.json` is on `main`, accepted by the validator at dir.fundingjson.org. Stripe verification of GitHub Sponsors
+  is not confirmed; say so until the maintainer confirms.
+* Enabled with approval: private vulnerability reporting (no test report sent) and Dependabot alerts, 0 alerts that day.
+  Automatic dependency updates stay off. CodeQL alert #1 was dismissed by the maintainer.
+* `1519027` is on `develop` and `main`; CI and CodeQL passed. No package, release or plugin code changed; the version
+  under QGIS review is untouched.
+* If funded, ask for an independent security review of `mcp/`, `assist/` (gateway, grants, policy, allowed algorithms),
+  `ai/` with `net.py`, and `secrets_store.py`.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
