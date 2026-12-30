@@ -1,0 +1,51 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+  "version": "v1.1.1",
+  "entity": {
+    "type": "individual",
+    "role": "maintainer",
+    "name": "Ahmed Seko",
+    "email": "ahmedseko@sfield.app",
+    "description": "Independent maintainer of Forestry Toolkit Core, based in Indonesia. For the time being, this request is made by the maintainer as an individual, not by a company or organisation.",
+    "webpageUrl": {
+      "url": "https://github.com/Ahmedseko"
+    }
+  },
+  "projects": [
+    {
+      "guid": "forestry-toolkit-core",
+      "name": "Forestry Toolkit Core",
+      "description": "Open-source (GPL-3.0) forestry and geospatial tools. STATUS: EXPERIMENTAL.\n\nQGIS (3.40 to 4.x): 71 Processing algorithms for forest inventory, tree detection, monitoring, fire, terrain, drone planning, roads, biomass and carbon, and map quality control; an optional local MCP server and bring-your-own-model assistant; English and Indonesian.\n\nRustGIS (experimental, not in its registry): tree and palm counting, plantation rows and gaps, narrow track extraction.\n\nGeoLibre (experimental, not in its registry): tree biomass and carbon, tree volume and basal area, log volume.\n\nArcGIS Pro: a separate MIT-licensed add-in in its own repository, https://github.com/Ahmedseko/forestry-toolkit, covering tree and palm detection, land clearing and road extraction, drone mission planning, field data import, NASA FIRMS hotspots, forestry analyses and a local MCP server. Its detection is not accuracy-validated.\n\nLimits: field accuracy is not validated, tests use synthetic and public data, macOS is unverified, and no independent security audit has been made.\n\nAI-assisted development: most code, tests, translations and documentation were generated with AI coding assistants (Claude, Codex) under the maintainer's direction. A human line-by-line review has not been completed. Details: https://github.com/Ahmedseko/forestry-toolkit-core/blob/main/docs/AI_PROVENANCE.md",
+      "webpageUrl": {
+        "url": "https://github.com/Ahmedseko/forestry-toolkit-core#readme"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/Ahmedseko/forestry-toolkit-core"
+      },
+      "licenses": ["spdx:GPL-3.0"],
+      "tags": ["forestry", "gis", "geospatial", "qgis", "remote-sensing", "carbon", "biomass", "environment", "maps", "science"]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "github-sponsors",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/Ahmedseko",
+        "description": "GitHub Sponsors profile of the maintainer. The profile is public; final payment verification (Stripe) is not yet confirmed."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "twelve-month-budget",
+        "status": "active",
+        "name": "12-month project budget",
+        "description": "Target of USD 10,000 for a 12-month period: development and testing hardware $3,000; software development and maintenance $3,000; scientific validation and field testing $1,500; infrastructure and hosting $1,000; security audit and code review $1,000; documentation and community development $500.",
+        "amount": 10000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": ["github-sponsors"]
+      }
+    ]
+  }
+}
