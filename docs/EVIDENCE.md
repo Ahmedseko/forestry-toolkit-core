@@ -8,7 +8,7 @@ where the funder forbids generated text.
 | --- | --- | --- |
 | Public, GPL-3.0 | [LICENSE](../LICENSE), [notices](../THIRD_PARTY_NOTICES.md), [SBOM](SBOM.md) | human line-by-line review not completed |
 | 71 Processing algorithms, 41 assistant and MCP tools | [feature matrix](FEATURE_MATRIX.md), [user guide](USER_GUIDE.md) | tested with synthetic and public data, not field validated |
-| 547 tests on each of QGIS 3.40.13, 3.44.5, 4.4.0: 523 passed, 24 skipped (1 January 2027) | [testing](TESTING.md), [CI runs](https://github.com/Ahmedseko/forestry-toolkit-core/actions) | host tests that need rasterio or Node.js are skipped in the QGIS runs |
+| 548 tests on each of QGIS 3.40.13, 3.44.5, 4.4.0: 524 passed, 24 skipped (1 January 2027) | [testing](TESTING.md), [CI runs](https://github.com/Ahmedseko/forestry-toolkit-core/actions) | host tests that need rasterio or Node.js are skipped in the QGIS runs |
 | Static checks: Flake8, Bandit, CodeQL (Python, JavaScript), publication audit | CI and CodeQL workflows | one CodeQL alert dismissed as a false positive; no external security audit |
 | 0.1.1 published on the QGIS Plugin Repository (ID 7676), experimental | [listing](https://plugins.qgis.org/plugins/forestry_toolkit/), [submission](SUBMISSION.md) | 0.1.2 is not uploaded; the GitHub pre-release is an earlier build of it |
 | Accuracy figures, including weak ones | [benchmarks](BENCHMARKS.md) | several detectors have no field figure |

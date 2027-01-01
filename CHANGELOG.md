@@ -10,6 +10,8 @@ Changes after that pre-release, from the interface reviews of 1 January 2027:
 
 * Fixed: "Forestry style for a layer" crashed QGIS when a raster was active. Its field inputs are now expressions.
 * Fixed: the keys + and * on the list of tools raised a Python error.
+* Fixed: in the settings, Tab no longer gets stuck in the box with the other folders, and the links to get an API key
+  can be reached with the keyboard.
 * Fixed: "Preview repaired geometry" gave enormous percentages when the original has no area or length.
 * A permission question now says in plain words who asks, where it goes, what it changes and what is sent, with the
   exact text under "Technical details". All choices are shown; those not available say why, each with its own reason.

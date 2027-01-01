@@ -404,7 +404,7 @@ Windows 11. Made-up data only.
 
 | Check | Result |
 | --- | --- |
-| Suite on QGIS 3.40.13, 3.44.5 and 4.4.0 | 547 tests in the suite; **523 passed, 24 skipped**, none failed, on each |
+| Suite on QGIS 3.40.13, 3.44.5 and 4.4.0 | 548 tests in the suite; **524 passed, 24 skipped**, none failed, on each |
 | Desktop lifecycle, QGIS 3.44.5 and 4.4.0 | 12 of 12 cases on each; QGIS 3.40 runs them in CI |
 | Flake8 7 (plugin, tests, scripts), Bandit 1.9.4 (medium and higher) | clean |
 | Scanners of the QGIS repository on the ZIP: Bandit (all severities), detect-secrets 1.5.0 | no findings |
@@ -437,3 +437,19 @@ metadata and README.
 | Another project | buffer twice, "Allow once" | 4 | completed |
 | Back to the first project | buffer | 1, only to send the result | the project permission held |
 | Stop all work while a question waits | volume | 1 | cancelled |
+
+### Keyboard check, 1 January 2027
+
+Scripted key events in a real QGIS Desktop 3.44.5 and 4.4.0 with the ZIP installed. It is **not** a person at a
+keyboard, a visual check of the focus mark or a screen reader.
+
+| Check | Result |
+| --- | --- |
+| Tab on the tabs Tools, Assistant (with and without a question) and MCP (all groups open) | every control reached, no trap |
+| Tools: Down from the search box, Enter on a tool, Escape in its dialog | goes to the list, opens, closes |
+| Assistant: Shift+Enter, Tab in the message box; arrows and Space in a question | new line, leaves the box; choice, Allow and Deny work |
+| Permission Manager: choose a row, Revoke selected, Escape | row removed, dialog closes |
+| Settings page: Tab through all fields | every control reached, no trap |
+
+It found two defects in the settings page, fixed before the final package: Tab was caught in the box with the other
+folders, and the links to get an API key could not be reached. Table headers are not Tab stops, as usual in QGIS.

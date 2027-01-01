@@ -101,11 +101,13 @@ Recorded on 1 January 2027; nothing of this is changed in 0.1.2.
   project or press **Stop all work** to be asked again. A possible follow-up is to take a fingerprint of the input
   layers into what counts as the same run.
 * The text of a method question is long; in a short dock it has to be scrolled.
+* Keyboard: a new question does not take the focus; reach it with Tab or Shift+Tab. Escape does not answer it: Tab
+  to **Deny** and press Space. In the Permission Manager the boxes in the column Answer come after **Close** in the
+  Tab order, and **Revoke selected** needs a chosen row (Home or the arrows, then Space).
 * After **Stop all work** a waiting client is told "The user declined this"; the call is cancelled, the wording is general.
 * The help panel of QGIS's own algorithm dialog is hard to read in a dark theme (QGIS style sheet, not changed).
 * One access violation on "Create a field database", seen once on 29 December 2026 during a review, was not reproduced;
   the code is unchanged.
-* The screenshots in the README are from before the last interface changes.
 
 ## By platform
 

@@ -262,9 +262,11 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * The maintainer reviewed V2 and V3 of the interface work and approved V3 as the final candidate of 0.1.2
   Experimental: fixes F01 and F03 to F15, the permission changes (method confirmation apart from the run permission; an
   identical confirmed run is not asked again) and the assistant refinement. **No new features before publication.**
-* Approved: commit, push to `develop`, merge to `main` once CI and CodeQL pass (see the Actions tab). **Not approved:**
-  upload to the QGIS Plugin Repository, new tags or releases.
-* Package: `forestry_toolkit-0.1.2.zip`, SHA-256 `72c5157094c3d402dcda3f8a72bdde7c12435a45e7f631a47c7b3cb0aa46bbe7`; see [SUBMISSION.md](SUBMISSION.md), also for how it
+* Approved: commit, push to `develop`, merge to `main` once CI and CodeQL pass (see the Actions tab), and the
+  publication plan: the maintainer uploads the ZIP himself or herself (plugin 7676); after the package is confirmed,
+  tag `v0.1.2` and a GitHub pre-release with the identical ZIP; keep `v0.1.2-experimental`; then feature freeze.
+* Before the upload: new README pictures, and two keyboard fixes in the settings page (`gui/options.py`).
+* Package: `forestry_toolkit-0.1.2.zip`, SHA-256 `8a171e8366ca34474bdf1e637a5862a17ba826a41ca7aa4242f56f599f18db02`; see [SUBMISSION.md](SUBMISSION.md), also for how it
   differs from the GitHub pre-release. Test results: [TESTING.md](TESTING.md).
 * Open, recorded in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md): method confirmation does not notice edited layer
   content; F02 not reproduced; F09 belongs to QGIS.

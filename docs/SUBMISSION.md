@@ -22,9 +22,9 @@ Do not rebuild or upload 0.1.1. A local copy is in `dist/submitted/`, SHA-256
 | | |
 | --- | --- |
 | File | `forestry_toolkit-0.1.2.zip` |
-| SHA-256 | `72c5157094c3d402dcda3f8a72bdde7c12435a45e7f631a47c7b3cb0aa46bbe7` |
-| Size | 509425 bytes, 122 members |
-| Source | the plugin files, README, LICENSE and notices of the commit "Prepare 0.1.2 for the QGIS Plugin Repository" on `main` |
+| SHA-256 | `8a171e8366ca34474bdf1e637a5862a17ba826a41ca7aa4242f56f599f18db02` |
+| Size | 509519 bytes, 122 members |
+| Source | the plugin files, README, LICENSE and notices of the commit "Fix keyboard access in the settings; new README pictures" on `main` |
 
 ```sh
 python scripts/package.py
@@ -39,8 +39,8 @@ Compressed bytes may vary across zlib versions. The audit compares every uncompr
 The asset of `v0.1.2-experimental` (29 December 2026, SHA-256 `bbaae887da59...`, 121 members) is an earlier build of the
 same version number: 23 members differ and `gui/style.py` is new. Leave that tag and its assets as they are.
 
-Proposed, and **only after the maintainer approves**: upload the ZIP above to the QGIS Plugin Repository; then tag the
-same source `v0.1.2`, which makes the release workflow build a draft; replace the ZIP of the draft with the uploaded
+Approved on 1 January 2027: the maintainer uploads the ZIP above to the QGIS Plugin Repository (Add version, plugin
+7676); after the package is confirmed, tag the same source `v0.1.2`, which makes the release workflow build a draft; replace the ZIP of the draft with the uploaded
 file so that both places have one checksum; publish it as a pre-release that says it replaces
 `v0.1.2-experimental`.
 
@@ -88,6 +88,7 @@ The repository's own scan and Qt6 check run after upload; their result is not kn
       27 December, QGIS 4.4.0: owner installed the ZIP and the installed files match it byte for byte. Isolated
       desktop smoke passed (panels, layouts, load and unload, no warnings in the message log). Selected algorithms ran
       on local data. Still open: restart, README example, uninstall and keyboard navigation in the installed GUI.
+      1 January 2027: a scripted [keyboard check](TESTING.md) passed; it does not replace a person, so this stays open.
 - [ ] Decide on merge and public release separately. Confirm contact delivery, account and final permission.
 - [ ] Use the owner's [QGIS upload portal](https://plugins.qgis.org/plugins/add/). Follow the normal review
       route. Inspect security and Qt6 results, respond to volunteers and keep publication pending their decision.
