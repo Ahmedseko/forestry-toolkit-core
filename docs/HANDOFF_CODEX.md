@@ -2,6 +2,7 @@
 
 ## 1. Start here
 
+**Feature freeze since 1 January 2027** (see the last checkpoint before section 8).
 Read [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md), [TESTING.md](TESTING.md) and [SUBMISSION.md](SUBMISSION.md).
 Keep local fixtures ignored and read-only, use isolated profiles and never log keys or client configuration.
 The tables below preserve the preceding functional inventory. No fresh collection of private inputs is needed.
@@ -271,14 +272,23 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * Open, recorded in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md): method confirmation does not notice edited layer
   content; F02 not reproduced; F09 belongs to QGIS.
 
+## Checkpoint, 1 January 2027 (Claude Code, Claude Sonnet 5.6): 0.1.2 published, feature freeze
+
+* The maintainer uploaded 0.1.2 to the QGIS Plugin Repository; the scan and Qt6 check passed. It **waits for
+  approval**. Tag `v0.1.2` (`7b67630`) and its GitHub pre-release carry the identical ZIP.
+  `v0.1.2-experimental` and its assets stay as development history. Details: [SUBMISSION.md](SUBMISSION.md).
+* **Feature freeze** (maintainer): no new features and no algorithm changes. Only fixes of real defects, each with
+  the maintainer's approval. Do not move tags or replace published assets.
+* The owner checks in [SUBMISSION.md](SUBMISSION.md) are still open; only a person may tick them.
+
 ## 8. Next work
 
-1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.
-   Test the 0.1.2 candidate by hand; the AI Assistant needs a provider (see above).
-2. Confirm code and asset rights, model provenance, security defaults and manual installation from the ZIP.
+1. Follow the QGIS review of 0.1.2 and answer its findings. Once approved, update the badge and status in the README,
+   CHANGELOG, SUBMISSION and EVIDENCE.
+2. Owner: the checks by hand in [SUBMISSION.md](SUBMISSION.md).
 3. Check crown positions with a qualified data owner before comparing against a random baseline. Keep detection experimental.
 4. If separately authorized, exercise FIRMS with a public area and run an external assistant client without project data.
-5. Owner decides on merge, release and official submission. Keep the dated evidence and limitations visible.
+5. After the freeze, not started: the follow-ups in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## 9. Reproduce
 

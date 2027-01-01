@@ -5,7 +5,7 @@
 | Version | GitHub | QGIS Plugin Repository |
 | --- | --- | --- |
 | 0.1.1 Experimental | tag `v0.1.1-submitted`, commit `3dda241` | **published**, plugin ID 7676, uploaded 27 December 2026 |
-| 0.1.2 Experimental | earlier build: [pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), tag `v0.1.2-experimental` (`e0a9136`) | **not uploaded**; the package below waits for the maintainer's approval |
+| 0.1.2 Experimental | earlier build: [pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), tag `v0.1.2-experimental` (`e0a9136`) | **uploaded** 1 January 2027, waits for approval; same file as [pre-release v0.1.2](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2) |
 
 Listing: <https://plugins.qgis.org/plugins/forestry_toolkit/>. The maintainer reported a security scan result of 100%
 for 0.1.1. The AI assistant checked on 1 January 2027 that the version page says approved and that its download matches
@@ -24,7 +24,7 @@ Do not rebuild or upload 0.1.1. A local copy is in `dist/submitted/`, SHA-256
 | File | `forestry_toolkit-0.1.2.zip` |
 | SHA-256 | `8a171e8366ca34474bdf1e637a5862a17ba826a41ca7aa4242f56f599f18db02` |
 | Size | 509519 bytes, 122 members |
-| Source | the plugin files, README, LICENSE and notices of the commit "Fix keyboard access in the settings; new README pictures" on `main` |
+| Source | tag `v0.1.2` (`7b67630`): the plugin files, README, LICENSE and notices |
 
 ```sh
 python scripts/package.py
@@ -34,15 +34,21 @@ python -m zipfile -t dist/forestry_toolkit-0.1.2.zip
 
 Compressed bytes may vary across zlib versions. The audit compares every uncompressed member with its Git blob.
 
-### It is not the ZIP of the GitHub pre-release
+Build from the tag to compare: the README on `main` has changed since.
+
+### It is not the ZIP of v0.1.2-experimental
 
 The asset of `v0.1.2-experimental` (29 December 2026, SHA-256 `bbaae887da59...`, 121 members) is an earlier build of the
 same version number: 23 members differ and `gui/style.py` is new. Leave that tag and its assets as they are.
 
-Approved on 1 January 2027: the maintainer uploads the ZIP above to the QGIS Plugin Repository (Add version, plugin
-7676); after the package is confirmed, tag the same source `v0.1.2`, which makes the release workflow build a draft; replace the ZIP of the draft with the uploaded
-file so that both places have one checksum; publish it as a pre-release that says it replaces
-`v0.1.2-experimental`.
+### Published, 1 January 2027
+
+The maintainer uploaded the ZIP above (Add version, plugin 7676, 12:41 UTC) and reported the repository scan: 5 of 5
+checks passed, no issues, Qt6 check passed. Its Secrets Detection says 0 files checked, so the local
+detect-secrets run on the ZIP stays the evidence for that. The AI assistant downloaded the file from the repository
+and from the release: both match the checksum above. The version page says **approved: no**, and the repository
+index for QGIS 3.44 still lists 0.1.1. Tag `v0.1.2` and the [pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2)
+were published with that file.
 
 ## Submission fields
 

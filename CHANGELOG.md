@@ -2,9 +2,10 @@
 
 ## 0.1.2 Experimental
 
-Prepared for the QGIS Plugin Repository on 1 January 2027; **not uploaded yet**. The
-[GitHub pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental) of 29 December
-2026 is an **earlier build** of 0.1.2: its plugin code differs from this one.
+Uploaded to the QGIS Plugin Repository on 1 January 2027; **waits for approval**. The same file is the
+[GitHub pre-release v0.1.2](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2). The
+[pre-release v0.1.2-experimental](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental) of
+29 December 2026 is an **earlier build** of 0.1.2: its plugin code differs from this one.
 
 Changes after that pre-release, from the interface reviews of 1 January 2027:
 
