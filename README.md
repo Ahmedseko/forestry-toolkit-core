@@ -3,6 +3,7 @@
 ![Forestry Toolkit Core: open-source geospatial toolkit for forestry and land analysis](docs/images/banner.png)
 
 [![GitHub](https://img.shields.io/badge/GitHub-forestry--toolkit--core-181717?logo=github)](https://github.com/Ahmedseko/forestry-toolkit-core)
+[![QGIS Plugin Repository](https://img.shields.io/badge/QGIS%20Plugin%20Repository-0.1.1%20experimental-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/forestry_toolkit/)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![QGIS 3.40 to 4.x](https://img.shields.io/badge/QGIS-3.40%20to%204.x-589632?logo=qgis&logoColor=white)](docs/INSTALLATION.md)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Ahmedseko)
@@ -13,8 +14,8 @@ cover and prepare maps and reports in the same project. The [platform assessment
 The 71 Processing algorithms work in the toolbox, batch mode, Model Designer and `qgis_process`.
 See the [feature matrix](docs/FEATURE_MATRIX.md) for native QGIS shortcuts and experimental methods.
 
-**Status: experimental.** 0.1.1 awaits review at the QGIS Plugin Repository; `main` holds the 0.1.2 candidate source, not
-released. Tests run on Windows and Linux with synthetic data on QGIS 3.40, 3.44 and 4.4. Field accuracy, live FIRMS,
+**Status: experimental.** 0.1.1 is published (experimental) at the
+[QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_toolkit/); `main` holds the 0.1.2 candidate source, not released. Tests run on Windows and Linux with synthetic data on QGIS 3.40, 3.44 and 4.4. Field accuracy, live FIRMS,
 AI services other than Gemini and macOS remain unverified. See [known limitations](docs/KNOWN_LIMITATIONS.md) before you
 rely on a result.
 
@@ -29,7 +30,7 @@ rely on a result.
 
 | Platform | Status |
 | --- | --- |
-| QGIS | 0.1.1 under repository review; 0.1.2 candidate, experimental |
+| QGIS | 0.1.1 published (experimental); 0.1.2 candidate, not released |
 | ArcGIS Pro | Available in its own repository: [Ahmedseko/forestry-toolkit](https://github.com/Ahmedseko/forestry-toolkit) |
 | GeoLibre | Experimental, tree biomass and carbon, tree and log volume, not published (`hosts/geolibre/`) |
 | RustGIS | Experimental, tree and palm counting, plantation rows, narrow tracks, not published (`hosts/rustgis/`) |
@@ -314,10 +315,16 @@ a lot, and the colour method without a model reports more than two positions per
 
 ## Install
 
-From a checkout of this repository, run
+From the [QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_toolkit/) (version 0.1.1, experimental):
+
+1. In QGIS choose **Plugins > Manage and Install Plugins**.
+2. On the **Settings** tab, tick **Show also experimental plugins**.
+3. On the **All** tab, search for **Forestry Toolkit** and click **Install Experimental Plugin**.
+
+To try the 0.1.2 candidate instead, from a checkout of this repository, run
 `python scripts/package.py`. In QGIS choose **Plugins > Manage and Install Plugins > Install from ZIP** and select
-the ZIP it wrote in `dist/` (now `forestry_toolkit-0.1.2.zip`, a candidate). Version 0.1.1 is awaiting review at the
-QGIS Plugin Repository; this page describes `main`, and the reviewed source is
+the ZIP it wrote in `dist/` (now `forestry_toolkit-0.1.2.zip`, a candidate). This page describes `main`; the source of
+the published 0.1.1 is
 [fixed at commit 3dda241](https://github.com/Ahmedseko/forestry-toolkit-core/tree/3dda24177a834799313c328ff9da6a1323c97154). See [installation](docs/INSTALLATION.md) and
 [required and optional dependencies](docs/SBOM.md). Report reproducible issues with synthetic inputs in the
 [issue tracker](https://github.com/Ahmedseko/forestry-toolkit-core/issues).
