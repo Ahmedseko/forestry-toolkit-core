@@ -257,6 +257,15 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * If funded, ask for an independent security review of `mcp/`, `assist/` (gateway, grants, policy, allowed algorithms),
   `ai/` with `net.py`, and `secrets_store.py`.
 
+## Checkpoint, 1 January 2027 (Claude Code, Claude Sonnet 5.6): interface fixes, not committed
+
+* Findings F01, F03 to F15 of the review of 0.1.2 are fixed in the working tree on `develop`; nothing is committed,
+  pushed or published. The owner reviews `Desktop/Forestry_Toolkit_UI_UX_Review_V2` first.
+* F02 (one access violation on "Create a field database") could not be reproduced and the code is unchanged. The only
+  clue: a Python deprecation warning from a worker thread after `saveStyleToDatabase`.
+* The 0.1.2 ZIP built on 29 December and any copy of it are out of date. Rebuild with
+  `scripts/package.py`, then update the checksum in [SUBMISSION.md](SUBMISSION.md), which still holds a placeholder.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

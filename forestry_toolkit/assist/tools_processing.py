@@ -53,12 +53,17 @@ def forestry_tools(call, topic=""):
             if not topic:
                 groups.setdefault(a.groupId(), {})[a.id()] = a.displayName()
             else:
-                about = re.split(r"(?<=[.!?]) ", _text(a.shortHelpString()))[0][:300]
+                about = re.split(r"(?<=[.!?]) ", _text(_about(a)))[0][:300]
                 groups.setdefault(a.groupId(), []).append({"id": a.id(), "name": a.displayName(), "about": about})
     if not groups:
         known = sorted({a.groupId() for a in provider.algorithms()}) if provider else []
         raise Refused(f"There is no such topic. The topics are: {', '.join(known)}. Leave topic out to see all.")
     return {"topics": groups}
+
+
+def _about(algorithm):
+    """Our algorithms put a summary for the screen before the description; a client gets the description only."""
+    return getattr(algorithm, "details", algorithm.shortHelpString)()
 
 
 @tool("processing_search", "info", "search the analysis tools",
@@ -103,7 +108,7 @@ def processing_algorithm_info(call, algorithm):
         if p.type() in policy.OUTPUTS:
             entry["note"] = "leave out for a temporary layer, or give a new file name in the output folder"
         parameters.append(entry)
-    return {**_line(a), "about": _short(_text(a.shortHelpString()), 800), "allowed": not problem, "reason": problem,
+    return {**_line(a), "about": _short(_text(_about(a)), 800), "allowed": not problem, "reason": problem,
             "parameters": parameters, "outputs": [{"name": o.name(), "about": o.description()}
                                                   for o in a.outputDefinitions()]}
 

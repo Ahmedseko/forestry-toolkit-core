@@ -169,6 +169,30 @@ class Rules(unittest.TestCase):
         self.grants.revoke_client("assistant|ollama")
         self.assertEqual(self.grants.saved(), [])
 
+    def test_restart_another_token_reset_and_what_is_never_remembered(self):
+        policy.set_setting("read_only", False)
+        self.save("a")
+        mine, renewed, other = "mcp|Cursor|aaaa", "mcp|Cursor|bbbb", "mcp|Claude|aaaa"
+        for choice in ("session", "project", "tool"):
+            self.grants.remember(LOCAL, "Assistant", choice, "write", "processing_run", choice)
+            self.grants.remember(mine, "Cursor", choice, "write", "create_layer", choice)
+        verdicts = {c: self.grants.run_verdict(mine, "write", "create_layer", c) for c in ("session", "project", "tool")}
+        self.assertEqual(verdicts, {"session": "allow", "project": "allow", "tool": "ask"}, "tool: local models only")
+        for who in (renewed, other, LOCAL):
+            self.assertEqual(self.grants.run_verdict(who, "write", "create_layer", "project"), "ask", who)
+        restarted = Grants()  # as after closing and starting QGIS
+        self.assertEqual([restarted.run_verdict(LOCAL, "write", "processing_run", c)
+                          for c in ("session", "project", "tool")], ["ask", "allow", "allow"])
+        before = self.grants.saved()
+        for tier, raw in (("network", False), ("edit", False), ("delete", False), ("data", True), ("write", True)):
+            self.assertEqual(self.grants.choices(tier, raw, LOCAL), ("once",), (tier, raw))
+            for choice in ("session", "project", "tool"):
+                self.grants.remember(LOCAL, "Assistant", choice, tier, "x", "", raw=raw)
+        self.assertEqual(self.grants.saved(), before)
+        self.grants.revoke_all()
+        self.assertEqual((self.grants.saved(), Grants().saved()), ([], []))
+        self.assertEqual(self.grants.run_verdict(mine, "write", "create_layer", "project"), "ask")
+
     def test_read_only_and_denied_tiers_beat_every_grant(self):
         policy.set_setting("read_only", False)
         self.save("a")

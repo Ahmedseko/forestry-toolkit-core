@@ -46,12 +46,12 @@ def layer_extent(call, layer):
 
 @tool("project_info", "info", "read the project overview",
       "The open QGIS project: title, file name, coordinate system, number of layers, unsaved changes, QGIS version, "
-      "and the folders for files. Start here.")
+      "and the names of the folders for files (give a file by its name or its path inside one of them). Start here.")
 def project_info(call):
     project = QgsProject.instance()
     return {"title": project.title(), "file": project.fileName().rsplit("/", 1)[-1], "crs": project.crs().authid(),
             "layers": len(project.mapLayers()), "unsaved_changes": project.isDirty(), "qgis": Qgis.QGIS_VERSION,
-            "readable_folders": [str(p) for p in policy.allowed_dirs()], "output_folder": str(policy.output_dir())}
+            "readable_folders": [p.name for p in policy.allowed_dirs()], "output_folder": policy.output_dir().name}
 
 
 @tool("project_layers", "info", "read the layer tree",

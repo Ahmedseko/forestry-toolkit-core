@@ -6,6 +6,7 @@ import numpy as np
 from osgeo import gdal, ogr
 
 from tests import env
+import processing
 from qgis.core import (NULL, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsPointXY,
                        QgsProcessingException, QgsProject, QgsVectorLayer, QgsVectorLayerUtils)
 from qgis.PyQt.QtCore import QDateTime
@@ -225,6 +226,24 @@ class ImportGpx(unittest.TestCase):
         self.assertAlmostEqual(second["max_step_m"], 11.13195, places=4)
         self.assertAlmostEqual(second["length_m"], second["max_step_m"])
         self.assertIn("Skipped 1", log.text)
+
+    def test_loaded_layer_has_headings_and_rounded_display(self):
+        path = env.TMP / "one.gpx"
+        path.write_text('<gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'
+                        '<trkpt lat="0" lon="117"/><trkpt lat="0" lon="117.001"/></trkseg></trk></gpx>', "utf-8")
+        QgsProject.instance().clear()  # other tests may leave layers
+        self.addCleanup(QgsProject.instance().clear)
+        processing.runAndLoadResults("forestry:importgpx", {"INPUT": str(path), "OUTPUT": "TEMPORARY_OUTPUT"})
+        layer, = QgsProject.instance().mapLayers().values()
+        column = layer.fields().indexOf("length_m")
+        self.assertEqual((layer.fields()[column].name(), layer.attributeDisplayName(column)),
+                         ("length_m", "Length (m)"))
+        value = next(layer.getFeatures())["length_m"]
+        self.assertNotEqual(value, round(value, 2), "the stored value keeps its decimals")
+        setup = layer.editorWidgetSetup(column)
+        shown = QgsApplication.fieldFormatterRegistry().fieldFormatter(setup.type()).representValue(
+            layer, column, setup.config(), None, value)
+        self.assertRegex(shown, r"^111[.,]32$")
 
     def test_export_round_trip(self):
         layer = env.vector("LineString", ["LINESTRING(500000 9900000, 500100 9900000)"])

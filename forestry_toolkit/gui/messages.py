@@ -8,24 +8,28 @@ import re
 from pathlib import Path
 
 from qgis.core import (NULL, QgsFeatureRequest, QgsProcessingUtils, QgsProject, QgsRasterBandStats, QgsRasterLayer,
-                       QgsVectorLayer)
+                       QgsUnitTypes, QgsVectorLayer, QgsWkbTypes)
 from qgis.PyQt.QtCore import QSize, Qt, QUrl, pyqtSignal
-from qgis.PyQt.QtGui import QDesktopServices, QFontDatabase, QTextDocument, QTextOption
+from qgis.PyQt.QtGui import QColor, QDesktopServices, QFontDatabase, QPalette, QTextDocument, QTextOption
 from qgis.PyQt.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QSizePolicy, QTextBrowser, QToolButton,
                                  QVBoxLayout, QWidget)
 
 from ..assist import policy
 from ..i18n import tr
+from .style import colour, muted
 from .tools import theme
 
 CARD = "#{name} {{ border: 1px solid palette(mid); border-radius: 6px; }}"
 STATUS = {  # symbol, colour, word; the word is there for those who do not see the colour
-    "running": ("●", "#3f8ae0", "running"),
-    "completed": ("✓", "#3a9d4f", "completed"),
-    "failed": ("✗", "#d0453c", "failed"),
-    "denied": ("⊘", "#d9822b", "denied"),
-    "cancelled": ("■", "#8a8a8a", "cancelled"),
+    "running": ("●", "running", "running"),
+    "waiting": ("◔", "warning", "awaiting your permission"),
+    "completed": ("✓", "success", "completed"),
+    "failed": ("✗", "error", "failed"),
+    "denied": ("⊘", "warning", "denied"),
+    "cancelled": ("■", "muted", "cancelled"),
 }
+UNITS = {"_ha": "ha", "_m2": "m²", "_m3": "m³", "_m": "m", "_cm": "cm", "_km": "km", "_kg": "kg", "_t": "t",
+         "_pct": "%", "_deg": "°"}
 _SYMBOLS = {r"\times": "×", r"\cdot": "·", r"\pi": "π", r"\approx": "≈", r"\leq": "≤", r"\geq": "≥", r"\pm": "±",
             r"\sum": "Σ", r"\rho": "ρ", r"\alpha": "α", r"\beta": "β", r"\Delta": "Δ", r"\mu": "μ", r"\div": "÷",
             r"\ln": "ln", r"\log": "log", r"\exp": "exp", r"\left": "", r"\right": "", r"\,": " ", r"\;": " ",
@@ -72,6 +76,9 @@ class Text(QTextBrowser):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.setMinimumWidth(40)
+        colours = self.palette()
+        colours.setColor(QPalette.ColorRole.Link, QColor(colour(self, "link")))
+        self.setPalette(colours)
         self.document().setDocumentMargin(2)
         self.setWordWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
         if mono:
@@ -163,6 +170,7 @@ class AssistantMessage(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
+        layout.addWidget(muted(QLabel(f"<b>{html.escape(tr('Assistant'))}</b>")))
         layout.addWidget(self.view)
         layout.addLayout(row)
         self.show_text(text, finished)
@@ -191,7 +199,7 @@ class Note(QWidget):
         if kind == "error":
             frame = QFrame()
             frame.setObjectName("ForestryError")
-            frame.setStyleSheet("#ForestryError { border: 1px solid #d0453c; border-radius: 6px; }")
+            frame.setStyleSheet(f"#ForestryError {{ border: 1px solid {colour(self, 'error')}; border-radius: 6px; }}")
             inside = QVBoxLayout(frame)
             label.setText(f"{tr('That did not work.')} {text}")
             inside.addWidget(label)
@@ -201,8 +209,7 @@ class Note(QWidget):
             inside.addWidget(self.button, 0, Qt.AlignmentFlag.AlignLeft)
             layout.addWidget(frame)
         else:
-            label.setEnabled(False)  # the muted colour of the theme
-            label.setText(text)
+            muted(label).setText(text)
             layout.addWidget(label)
 
 
@@ -224,7 +231,7 @@ class ToolCard(QFrame):
         self.head.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.stop = _button(tr("Cancel this step"), "/mActionStop.svg")
         self.stop.clicked.connect(lambda: self.cancel.emit(self.key))
-        self.sub = QLabel()
+        self.sub = muted(QLabel())
         self.sub.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.sub.setTextFormat(Qt.TextFormat.RichText)
         self.detail = Text(mono=True)
@@ -243,14 +250,14 @@ class ToolCard(QFrame):
         self.update_state(state)
 
     def update_state(self, state):
-        symbol, colour, word = STATUS[state["status"]]
-        self.status, self.title = state["status"], state["title"]
-        self.symbol.setText(f'<span style="color:{colour}">{symbol}</span>')
+        symbol, shade, word = STATUS[state["status"]]
+        self.state, self.status, self.title = state, state["status"], state["title"]
+        self.symbol.setText(f'<span style="color:{colour(self, shade)}">{symbol}</span>')
         self.head.setText(state["title"])
         self.head.setToolTip(state["title"])
         about = " · ".join(x for x in (tr(word), state["algorithm"]) if x)
         self.sub.setText(f"<small>{html.escape(about)}</small>")
-        self.stop.setVisible(state["status"] == "running")
+        self.stop.setVisible(state["status"] in ("running", "waiting"))
         parts = [tr("Sent to the tool:"), state["arguments"]]
         if state["result"]:
             parts += ["", tr("Came back:"), state["result"]]
@@ -261,6 +268,27 @@ class ToolCard(QFrame):
     def _toggle(self, open_):
         self.head.setArrowType(Qt.ArrowType.DownArrow if open_ else Qt.ArrowType.RightArrow)
         self.detail.setVisible(open_)
+
+
+def summary(layer):
+    """One or two lines about what a result layer is: kind, size, coordinate system and the units of its fields."""
+    crs = layer.crs().authid()
+    if isinstance(layer, QgsRasterLayer):
+        pixel = f"{layer.rasterUnitsPerPixelX():.4g} {QgsUnitTypes.toAbbreviatedString(layer.crs().mapUnits())}"
+        return " · ".join(x for x in (
+            tr("{bands} band(s)").format(bands=layer.bandCount()), f"{layer.width()} × {layer.height()} px",
+            tr("pixel {size}").format(size=pixel), crs) if x)
+    if not layer.isSpatial():
+        first = tr("{count} rows").format(count=f"{layer.featureCount():,}")
+    else:
+        shape = QgsWkbTypes.geometryDisplayString(layer.geometryType())
+        first = f"{shape} · " + tr("{count} features").format(count=f"{layer.featureCount():,}") + f" · {crs}"
+    units = []
+    for field in layer.fields():
+        found = next((unit for end, unit in UNITS.items() if field.name().endswith(end)), "")
+        if found and found not in units:
+            units.append(found)
+    return first + ("\n" + tr("Units in the table: {units}").format(units=", ".join(units)) if units else "")
 
 
 def statistics(layer, limit=100_000):
@@ -379,6 +407,12 @@ class ResultCard(QFrame):
         self.export = _button(tr("Export…"), "/mActionFileSaveAs.svg")
         self.numbers = Text()
         self.numbers.hide()
+        if layer is not None:
+            about = muted(QLabel(summary(layer)))
+            about.setTextFormat(Qt.TextFormat.PlainText)
+            about.setWordWrap(True)
+            about.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            layout.addWidget(about)
         row = QHBoxLayout()
         row.setSpacing(2)
         for button, action in ((self.zoom, self._zoom), (self.table, self._table), (self.visible, self._visible),

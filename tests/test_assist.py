@@ -1,8 +1,11 @@
 """The tools for AI clients, called the way a client calls them: from another thread, with the user answering."""
 import json
+import os
+import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 
 import numpy as np
 
@@ -14,7 +17,7 @@ from qgis.PyQt.QtCore import QSize
 
 from forestry_toolkit.assist import gateway as gate
 from forestry_toolkit.assist import methods, policy
-from forestry_toolkit.assist.gateway import TOOLS, Gateway, Picture, Refused
+from forestry_toolkit.assist.gateway import TOOLS, Gateway, Picture, Refused, scrub
 
 SQUARE = "POLYGON((500000 9900000,500010 9900000,500010 9900010,500000 9900010,500000 9900000))"
 
@@ -240,6 +243,25 @@ class ProjectAndMap(Bed):
         np.testing.assert_allclose([box.xMinimum(), box.yMinimum(), box.xMaximum(), box.yMaximum()],
                                    [500000, 9900020, 500010, 9900030], atol=0.11)
         self.assertEqual(plot["code"], "A")
+
+    def test_no_full_path_or_account_name_leaves(self):
+        info = self.use("project_info")
+        for name in [*info["readable_folders"], info["output_folder"]]:
+            self.assertNotIn("\\", name)
+            self.assertNotIn("/", name)
+        self.assertIn(policy.output_dir().name, info["readable_folders"])
+        (policy.output_dir() / "plots.csv").write_text("a\n1\n")
+        self.assertEqual(policy.readable("plots.csv"), policy.output_dir() / "plots.csv")  # no folder needed
+        for name in ("../plots.csv", "../../x.csv"):
+            with self.subTest(name), self.assertRaises(Refused):
+                policy.readable(name)
+        home = Path.home()
+        forms = [str(home), str(home).upper() if os.name == "nt" else str(home), home.as_posix()]
+        if os.name == "nt":
+            forms.append(tempfile.gettempdir())  # may be the short form, AHMEDS~1
+        for form in forms:
+            with self.subTest(form=len(form)):
+                self.assertNotIn(home.name.lower()[:6], scrub({"log": f"wrote {form}"})["log"].lower())
 
     def test_files_are_written_once_and_only_in_the_output_folder(self):
         out = self.use("map_export", file="picture.png", width=200, height=100)

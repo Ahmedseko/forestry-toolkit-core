@@ -1,6 +1,27 @@
 # Changelog
 
-## 0.1.2 (candidate, not released)
+## 0.1.2 Experimental
+
+[GitHub pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental) of 29 December 2026. **Not yet in the QGIS Plugin
+Repository.** The package prepared for the repository has the same plugin code; its homepage and licence links point
+at `main` and its README and changelog text are newer, so its checksum differs from the GitHub asset.
+
+Changes after that pre-release, from the interface review of 1 January 2027:
+
+* Fixed: "Forestry style for a layer" crashed QGIS when a raster was active. Its field inputs are now expressions.
+* Fixed: the keys + and * on the list of tools raised a Python error.
+* Fixed: "Preview repaired geometry" gave enormous percentages when the original has no area or length.
+* A permission question now says in plain words who asks, where it goes, what it changes and what is sent, with the
+  exact text under "Technical details". All choices are shown; those not available say why. The Permission Manager
+  is one click away and can reset everything. The rules of what may be remembered are unchanged.
+* A client is told folder names, not full paths, and a shortened Windows user folder no longer gets through.
+* Result layers have column headings with units (field names unchanged). The help of each tool starts with what you
+  need and what you get.
+* MCP tab: state, Pause, Stop all work and the Permission Manager stay in sight; Read only shows "Blocked".
+* Assistant: clearer status, result cards with layer details, date and time in the history, and a layout that fits a
+  narrow panel. Easier to see findings on the map, and readable links and secondary text on dark themes.
+
+In the pre-release:
 
 * Assistant: conversation view with streamed Markdown answers, tool cards, result cards for new layers, New chat,
   chat history on your computer, provider and model on the panel, and a token count.
@@ -57,7 +78,9 @@
 * Some below-ground ratios (IPCC 2019) and the oil palm equation (Migolet 2020) were confirmed only from secondary
   copies. See [known limitations](docs/KNOWN_LIMITATIONS.md).
 
-## 0.1.1 (not released)
+## 0.1.1 Experimental
+
+[Published on the QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_toolkit/) (plugin ID 7676, uploaded 27 December 2026).
 
 * Annotated Bandit false positives. No behaviour change.
 

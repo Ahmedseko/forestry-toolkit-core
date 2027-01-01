@@ -2,10 +2,11 @@
 import html
 
 from qgis.core import QgsProject
-from qgis.PyQt.QtCore import QEvent, Qt, QTimer, QUrl
+from qgis.PyQt.QtCore import QDateTime, QEvent, QLocale, QRect, Qt, QTimer, QUrl
 from qgis.PyQt.QtGui import QDesktopServices
-from qgis.PyQt.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox, QPlainTextEdit,
-                                 QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
+from qgis.PyQt.QtWidgets import (QBoxLayout, QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox,
+                                 QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout,
+                                 QWidget)
 
 from ..ai import history, providers
 from ..ai.session import Session
@@ -14,6 +15,7 @@ from ..assist.grants import is_local
 from ..i18n import tr
 from .messages import AssistantMessage, FileCard, Note, ResultCard, ToolCard, UserMessage
 from .options import settings_applied
+from .style import link, muted
 from .tools import open_settings, theme
 
 SUGGESTIONS = (
@@ -29,6 +31,7 @@ MODES = (
     ("agent", "Agent mode", "Longer tasks without asking at every step. Ends when QGIS or the project closes."),
 )
 SPINNER = "·✢✳✶✻✽✻✶✳✢"
+NARROW = 340  # below this width the two lists, and the status and token count, get a line each
 
 
 def _tool_button(text, icon):
@@ -63,6 +66,7 @@ class ChatPanel(QWidget):
         self.session.tool.connect(self._tool)
         self.session.changed.connect(self._update)
         self._listening = [(signal, slot) for signal, slot in (
+            (gateway.changed, self._waiting),
             (settings_applied.changed, self.reload),  # the settings can be opened from the menu too
             (QgsProject.instance().cleared, self._show_mode),
             (QgsProject.instance().readProject, self._show_mode),
@@ -101,7 +105,9 @@ class ChatPanel(QWidget):
             combo.setMinimumWidth(50)
         self.clear = _tool_button(tr("New chat"), "/mActionAdd.svg")
         self.past = _tool_button(tr("Earlier chats"), "/mIconHistory.svg")
-        self.rights = _tool_button(tr("What is allowed"), "/mIconCertificate.svg")
+        self.rights = _tool_button(tr("Permission Manager"), "/mIconCertificate.svg")
+        self.rights.setText(tr("Permissions"))
+        self.rights.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
 
         self.area = QScrollArea()
         self.area.setWidgetResizable(True)
@@ -116,6 +122,7 @@ class ChatPanel(QWidget):
         self.welcome.setWordWrap(True)
         self.welcome.setTextFormat(Qt.TextFormat.RichText)
         self.welcome.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.welcome.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)  # the link by keyboard too
         self.welcome.linkActivated.connect(lambda link: self._link(QUrl(link)))
         self.column.addWidget(self.welcome)
         self.column.addStretch(1)
@@ -128,7 +135,7 @@ class ChatPanel(QWidget):
         self.spinner, self.status, self.tokens = QLabel(), QLabel(), QLabel()
         for label in (self.status, self.tokens):
             label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.tokens.setEnabled(False)
+        muted(self.tokens)
         self.tokens.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.animation = QTimer(self)
         self.animation.setInterval(120)
@@ -156,14 +163,17 @@ class ChatPanel(QWidget):
         inside.addWidget(self.input, 1)
         inside.addWidget(self.button, 0, Qt.AlignmentFlag.AlignBottom)
 
-        first, second, state = QHBoxLayout(), QHBoxLayout(), QHBoxLayout()
+        first, second = QBoxLayout(QBoxLayout.Direction.LeftToRight), QHBoxLayout()
+        state, doing = QBoxLayout(QBoxLayout.Direction.LeftToRight), QHBoxLayout()
+        self.stacking = (first, state)
         first.addWidget(self.provider, 1)
         first.addWidget(self.model, 1)
         second.addWidget(self.mode, 1)
         for button in (self.clear, self.past, self.rights):
             second.addWidget(button)
-        state.addWidget(self.spinner)
-        state.addWidget(self.status, 1)
+        doing.addWidget(self.spinner)
+        doing.addWidget(self.status, 1)
+        state.addLayout(doing, 1)
         state.addWidget(self.tokens, 1)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -273,13 +283,13 @@ class ChatPanel(QWidget):
     def _welcome(self):
         problem = self._problem()
         if problem:
-            text, (link, label) = problem
-            self.welcome.setText(f'<p>{text}</p><p><a href="{link}">{html.escape(label)}</a></p>')
+            text, (target, label) = problem
+            self.welcome.setText(f'<p>{text}</p><p>{link(self, target, label)}</p>')
         else:
             self.welcome.setText("<p>" + html.escape(tr(
                 "The assistant looks at your project, explains tools and runs them when you allow it. It can be wrong: "
                 "check what matters.")) + "</p><p>" + html.escape(tr("For example:")) + "</p>" + "".join(
-                f'<p><a href="ask:{i}">{html.escape(tr(s))}</a></p>' for i, s in enumerate(SUGGESTIONS)))
+                f'<p>{link(self, f"ask:{i}", tr(s))}</p>' for i, s in enumerate(SUGGESTIONS)))
         self.welcome.show()
 
     def text(self):
@@ -297,8 +307,7 @@ class ChatPanel(QWidget):
         self.model.setEnabled(not busy and bool(self.provider.currentData()))
         self.mode.setEnabled(not busy and bool(self.provider.currentData()))
         self.past.setEnabled(not busy)
-        self.status.setText(self.session.activity)
-        self.status.setToolTip(self.session.activity)
+        self._waiting()
         self.tokens.setText(tr("{sent} tokens sent, {received} received").format(
             sent=f"{sent:,}", received=f"{received:,}") if sent or received else "")
         self.tokens.setToolTip(self.tokens.text())
@@ -309,6 +318,16 @@ class ChatPanel(QWidget):
             self._end_stream()
             self._save()
         self.spinner.setVisible(busy)
+
+    def _waiting(self):
+        """The status line and the running card say when the answer waits for the user."""
+        asked = self.session.busy and any(a.call.who == self.session.who for a in self.gateway.approvals)
+        activity = tr("Awaiting your permission (see above)") if asked else self.session.activity
+        self.status.setText(activity)
+        self.status.setToolTip(activity)
+        for card in self.cards.values():
+            if card.status == ("running" if asked else "waiting"):
+                card.update_state({**card.state, "status": "waiting" if asked else "running"})
 
     def _animate(self):
         self._frame = (self._frame + 1) % len(SPINNER)
@@ -431,7 +450,9 @@ class ChatPanel(QWidget):
         menu = QMenu(self)
         saved = history.chats()
         for chat, title in saved[:20]:
-            menu.addAction(title).triggered.connect(lambda _=False, c=chat: self._open(c))
+            started = QDateTime.fromString(chat[:15], "yyyyMMdd-HHmmss")  # the id of a chat is when it began
+            when = QLocale().toString(started, QLocale.FormatType.ShortFormat)
+            menu.addAction(f"{when}  ·  {title}").triggered.connect(lambda _=False, c=chat: self._open(c))
         if not saved:
             menu.addAction(tr("No earlier chats")).setEnabled(False)
         menu.addSeparator()
@@ -484,10 +505,22 @@ class ChatPanel(QWidget):
                 "Open this address in the browser?") + "\n\n" + url.toString()) == QMessageBox.StandardButton.Yes:
             QDesktopServices.openUrl(url)
 
+    def resizeEvent(self, event):  # noqa: N802
+        super().resizeEvent(event)
+        narrow = self.width() < NARROW
+        for row in self.stacking:
+            row.setDirection(QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight)
+        self._grow()
+
     def _grow(self):
-        """One line, and up to six when the message is longer."""
+        """One line, and up to six when the message or, while empty, the hint is longer."""
         line = self.input.fontMetrics().lineSpacing()
-        lines = max(1, min(6, int(self.input.document().size().height())))
+        needed = int(self.input.document().size().height())
+        if self.input.document().isEmpty():
+            room = QRect(0, 0, max(60, self.input.viewport().width() - 10), 1000)
+            hint = self.input.fontMetrics().boundingRect(room, Qt.TextFlag.TextWordWrap, self.input.placeholderText())
+            needed = round(hint.height() / line)
+        lines = max(1, min(6, needed))
         self.input.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff if lines < 6
                                               else Qt.ScrollBarPolicy.ScrollBarAsNeeded)  # themes add padding
         self.input.setFixedHeight(line * lines + 14)

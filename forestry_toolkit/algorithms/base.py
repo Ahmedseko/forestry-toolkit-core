@@ -4,6 +4,7 @@ Shared base of every Forestry Toolkit algorithm.
 An algorithm declares its texts as class attributes, its parameters in initAlgorithm() through the short helpers
 below, and its work in compute(). The base takes care of translation, cancellation, readable errors and layer styling.
 """
+import re
 from datetime import datetime
 
 from qgis.core import (NULL, Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
@@ -14,7 +15,7 @@ from qgis.core import (NULL, Qgis, QgsApplication, QgsCoordinateReferenceSystem,
                        QgsProcessingParameterField, QgsProcessingParameterFile,
                        QgsProcessingParameterFileDestination, QgsProcessingParameterNumber,
                        QgsProcessingParameterRasterDestination, QgsProcessingParameterRasterLayer,
-                       QgsProcessingParameterString)
+                       QgsProcessingParameterString, QgsVectorLayer)
 from qgis.PyQt.QtCore import QMetaType
 
 from ..core.common import Cancelled
@@ -42,6 +43,42 @@ GROUPS = {
     "automation": "Workflow Automation",
 }
 
+# Readable column headings with units, for the result layers. The field names themselves never change.
+ALIASES = {
+    "adj_az": "Adjusted bearing (degrees)", "adj_dist": "Adjusted distance (m)", "agb_kg": "Above-ground biomass (kg)",
+    "angle_deg": "Angle (degrees)", "area_ha": "Area (ha)", "area_m2": "Area (m²)", "azimuth": "Bearing (degrees)",
+    "ba_m2": "Basal area (m²)", "ba_m2_ha": "Basal area (m²/ha)", "ba_pct": "Share of basal area (%)",
+    "between_m": "Distance between (m)", "bgb_kg": "Below-ground biomass (kg)", "block_ha": "Block area (ha)",
+    "buffer_m": "Buffer width (m)", "c_after": "Carbon after (t)", "c_before": "Carbon before (t)",
+    "c_high": "Carbon, upper bound (t)", "c_low": "Carbon, lower bound (t)", "c_t": "Carbon (t)",
+    "c_t_ha": "Carbon density (t C/ha)", "carbon_kg": "Carbon (kg)", "cloud_pct": "Cloud cover (%)",
+    "co2e_kg": "CO2 equivalent (kg)", "co2e_t": "CO2 equivalent (t)", "co2e_t_yr": "CO2 equivalent per year (t)",
+    "conf_pct": "Confidence (%)", "cover_pct": "Cover (%)", "crown_r_m": "Crown radius (m)",
+    "data_pct": "Share with data (%)", "dc_t": "Carbon change (t)", "dc_t_ha": "Carbon change (t C/ha)",
+    "dc_t_yr": "Carbon change per year (t)", "diam_m": "Diameter (m)", "diff_pct": "Area difference (%)",
+    "dist_m": "Distance (m)", "dist_px": "Distance (pixels)", "dq_cm": "Quadratic mean diameter (cm)",
+    "dx_m": "Offset east (m)", "dy_m": "Offset north (m)", "elev_m": "Elevation (m)", "error_m": "Error (m)",
+    "error_pct": "Error (%)", "frp_mw": "Fire radiative power (MW)", "gap_m": "Gap (m)", "height_m": "Height (m)",
+    "in_m2": "Area inside (m²)", "in_row_m": "Spacing in the row (m)", "inked_pct": "Share inked (%)",
+    "inside_ha": "Area inside (ha)", "inside_pct": "Share inside (%)", "km_per_km2": "Road density (km/km²)",
+    "length_m": "Length (m)", "log_vol_m3": "Log volume (m³)", "max_step_m": "Longest step (m)",
+    "moved_m": "Distance moved (m)", "nearest_m": "Nearest neighbour (m)", "network_km": "Network length (km)",
+    "offset_px": "Offset (pixels)", "perim_m": "Perimeter (m)", "photo_m": "Photo footprint (m)",
+    "plan_ha": "Planned area (ha)", "road_km": "Road length (km)", "share_pct": "Share (%)",
+    "slope_pct": "Slope (%)", "stand_pct": "Share of the stand (%)", "total_ha": "Total area (ha)",
+    "trees_ha": "Trees per hectare", "vol_est_m3": "Estimated volume (m³)", "vol_m3_ha": "Volume (m³/ha)",
+    "vol_pct": "Share of volume (%)", "width_m": "Width (m)", "width_px": "Width (pixels)",
+    "without_m": "Distance without photos (m)", "yaw": "Heading of the camera (degrees)"}
+
+
+def _label(layer):
+    """Give the known columns an alias, unless they already have one."""
+    for index, field in enumerate(layer.fields() if isinstance(layer, QgsVectorLayer) else ()):
+        text = ALIASES.get(field.name())
+        if text and not field.alias():
+            layer.setFieldAlias(index, tr(text))
+
+
 _TYPES = {int: QMetaType.Type.LongLong, float: QMetaType.Type.Double, str: QMetaType.Type.QString,
           bool: QMetaType.Type.Bool, datetime: QMetaType.Type.QDateTime}
 
@@ -59,6 +96,7 @@ class _Styler(QgsProcessingLayerPostProcessorInterface):
     def postProcessLayer(self, layer, context, feedback):  # noqa: N802
         try:
             if layer is not None and layer.isValid():
+                _label(layer)
                 self._func(layer)
                 layer.triggerRepaint()
         except Exception as e:  # noqa: BLE001 - a failed style must never lose the result layer
@@ -92,6 +130,26 @@ class ForestryAlgorithm(QgsProcessingAlgorithm):
         return self.GROUP
 
     def shortHelpString(self):  # noqa: N802
+        """Purpose, required inputs and results first; the full method text follows.
+
+        No bold: the help panel of QGIS paints <b> almost black, which disappears on a dark theme.
+        """
+        purpose, *rest = re.split(r"(?<=[.!?])\s+", tr(self.HELP), maxsplit=1)
+        flag = Qgis.ProcessingParameterFlag
+        needed = [p.description() for p in self.parameterDefinitions()
+                  if not p.isDestination() and p.defaultValue() is None
+                  and not p.flags() & (flag.Optional | flag.Hidden | flag.Advanced)]
+        parts = [purpose]
+        for title, names in ((tr("You need"), needed),
+                             (tr("You get"), [o.description() for o in self.outputDefinitions()])):
+            if names:
+                parts.append(f"{title}: {'; '.join(names)}.")
+        if rest:
+            parts.append(f"{tr('Method and limits')}:\n{rest[0]}")
+        return "\n\n".join(parts)
+
+    def details(self):
+        """The whole description without the summary, for the user guide and the AI client."""
         return tr(self.HELP)
 
     def tags(self):
@@ -215,6 +273,7 @@ class ForestryAlgorithm(QgsProcessingAlgorithm):
         sink, dest = self.parameterAsSink(parameters, name, context, fields, wkb_type, crs)
         if sink is None:
             raise QgsProcessingException(self.invalidSinkError(parameters, name))
+        self.style(context, dest, lambda layer: None)  # the column headings; a later style() replaces this
         return sink, dest
 
     def style(self, context, dest, func):

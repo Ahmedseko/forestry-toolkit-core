@@ -9,14 +9,14 @@ from pathlib import Path
 import numpy as np
 from osgeo import gdal
 from qgis.core import (NULL, Qgis, QgsApplication, QgsCategorizedSymbolRenderer, QgsClassificationQuantile,
-                       QgsCoordinateReferenceSystem, QgsFeature, QgsFeatureSink, QgsFields, QgsGradientColorRamp,
-                       QgsGraduatedSymbolRenderer, QgsPalLayerSettings, QgsProcessingAlgorithm,
+                       QgsCoordinateReferenceSystem, QgsExpression, QgsFeature, QgsFeatureSink, QgsFields,
+                       QgsGradientColorRamp, QgsGraduatedSymbolRenderer, QgsPalLayerSettings, QgsProcessingAlgorithm,
                        QgsProcessingOutputNumber, QgsProcessingOutputString, QgsProcessingParameterCrs,
-                       QgsProcessingParameterFolderDestination,
+                       QgsProcessingParameterExpression, QgsProcessingParameterFolderDestination,
                        QgsProcessingParameterMapLayer, QgsProcessingParameterMultipleLayers, QgsProcessingUtils,
                        QgsProperty, QgsRendererCategory, QgsSingleSymbolRenderer, QgsSymbolLayer,
                        QgsTextBufferSettings, QgsTextFormat, QgsVectorFileWriter, QgsVectorLayerSimpleLabeling,
-                       QgsWkbTypes)
+                       QgsVectorLayer, QgsWkbTypes)
 from qgis.PyQt.QtCore import QDateTime
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtXml import QDomDocument
@@ -343,6 +343,14 @@ HEIGHT = ("#f7fcf5", "#c7e9c0", "#74c476", "#238b45", "#00441b")
 CHANGE = ("#b2182b", "#f4a582", "#f7f7f7", "#92c5de", "#2166ac")
 
 
+def _field_name(layer, text):
+    """The dialog gives a quoted field name, scripts and saved models a plain one."""
+    if text in ("", "NULL") or not isinstance(layer, QgsVectorLayer):
+        return ""
+    parsed = QgsExpression(text)
+    return next(iter(parsed.referencedColumns())) if layer.fields().lookupField(text) < 0 and parsed.isField() else text
+
+
 class LayerStyle(ForestryAlgorithm):
     NAME = "layerstyle"
     TITLE = "Forestry style for a layer"
@@ -363,8 +371,10 @@ class LayerStyle(ForestryAlgorithm):
     def initAlgorithm(self, config=None):  # noqa: N802
         self._add(QgsProcessingParameterMapLayer("LAYER", tr("Layer")), "", False)
         self.add_enum("STYLE", "Style", self.STYLES)
-        self.add_field("FIELD", "Field (crown radius in metres, value or number)", "LAYER", optional=True)
-        self.add_field("LABEL", "Label the features with this field", "LAYER", optional=True)
+        # Not a field parameter: QGIS's field widget crashes the whole program when LAYER is a raster.
+        for name, label in (("FIELD", "Field (crown radius in metres, value or number)"),
+                            ("LABEL", "Label the features with this field")):
+            self._add(QgsProcessingParameterExpression(name, tr(label), None, "LAYER", True), "", False)
         self.add_text("COLOR", "Colour for the style with one colour", "#ffd600", advanced=True)
         self.addOutput(QgsProcessingOutputString("LAYER", tr("Styled layer ID")))
 
@@ -377,7 +387,7 @@ class LayerStyle(ForestryAlgorithm):
         if layer is None or not layer.isValid():
             raise ValueError("Choose a valid project layer.")
         style = self.parameterAsEnum(parameters, "STYLE", context)
-        field, label = (self.parameterAsString(parameters, n, context) for n in ("FIELD", "LABEL"))
+        field, label = (_field_name(layer, self.parameterAsString(parameters, n, context)) for n in ("FIELD", "LABEL"))
         if style >= 4:
             if layer.type() != Qgis.LayerType.Raster or layer.providerType() != "gdal":
                 raise ValueError(f"The style '{self.STYLES[style]}' is for rasters. Choose a raster or another style.")

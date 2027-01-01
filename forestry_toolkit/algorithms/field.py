@@ -14,7 +14,7 @@ from ..core.common import step
 from ..core.coords import format_dms, utm_epsg
 from . import base
 from .base import ANY_GEOMETRY, POINT, TABLE, ForestryAlgorithm, add_feature, features, make_fields, measurer, text
-from .styles import categories, single
+from .styles import categories, decimals, single
 
 
 def _crs(source):
@@ -213,6 +213,7 @@ class ImportGpx(ForestryAlgorithm):
         sink, dest = self.sink(parameters, "OUTPUT", context, [
             ("track", int), ("segment", int), ("name", str), ("fixes", int), ("length_m", float),
             ("max_step_m", float), ("repeats", int), ("check", bool)], Qgis.WkbType.LineString, crs)
+        self.style(context, dest, lambda layer: decimals(layer, ("length_m", "max_step_m")))
         count = flagged = skipped = 0
         # Asking the GPX driver to count every feature first would parse the whole file twice.
         total = tracks.GetFeatureCount(0)

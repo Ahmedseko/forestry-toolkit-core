@@ -403,6 +403,9 @@ def cleaned(shape, epsilon):
     return shape, done
 
 
+NO_SIZE = 0.01  # m² or m: below this a shape has no size that a percentage could refer to
+
+
 class RepairPreview(_Quality):
     NAME = "repairpreview"
     TITLE = "Preview repaired geometry"
@@ -416,7 +419,7 @@ class RepairPreview(_Quality):
             "very small parts of a feature are removed.\n\n"
             "Features marked 'check' need a look: the size changed by more than 1 %, or no valid shape could be made "
             "and the original was kept. The size of an invalid shape is not reliable, so its difference is not "
-            "either.\n\n"
+            "either. diff_pct is empty when the original has no size at all, as in a bow-tie shape.\n\n"
             "The first of two neighbours stays where it is and the other one moves. Choose a tolerance well below the "
             "smallest real detail.")
 
@@ -464,12 +467,17 @@ class RepairPreview(_Quality):
                 new = QgsGeometry(old)
                 done.append("not repaired, original kept")
             before, after = size(old), size(new)
-            percent = 100 * (after - before) / before if before else 0.0
-            doubtful = failed or abs(percent) > 1 or done and not before
+            # A bow tie has no size to compare with: a percentage of it would be a huge, meaningless number.
+            percent = None
+            if before > NO_SIZE:
+                percent = round(100 * (after - before) / before, 4)
+            else:
+                done.append("original has no size, no percentage")
+            doubtful = failed or percent is None or abs(percent) > 1
             status = "check" if doubtful else "repaired" if done else "unchanged"
             new.convertToMultiType()
             add_feature(sink, new, f.attributes() + [status, "; ".join(done), round(after, 3), round(after - before, 3),
-                                                     round(percent, 4)])
+                                                     percent])
             total[status] += 1
             difference += after - before
         for status in ("unchanged", "repaired", "check"):

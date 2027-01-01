@@ -1,4 +1,5 @@
 """What the user has allowed: see it, change it and take it back."""
+import html
 from urllib.parse import urlsplit
 
 from qgis.PyQt.QtCore import QTimer
@@ -9,6 +10,15 @@ from ..ai import providers
 from ..assist.gateway import TOOLS
 from ..assist.grants import is_local
 from ..i18n import tr
+from .approvals import TIER_TEXTS
+from .style import muted
+
+SCOPES = (  # the choices that are remembered, and what each one covers
+    ("For this session", "in memory only; ends with QGIS, another project or “Stop all work”."),
+    ("This project", "saved in your user profile for one saved project, never in the project file."),
+    ("Every project", "saved in your user profile; only for a client whose model runs on this computer."),
+    ("Never remembered", "rows, coordinates, pictures, web services, changes and deletions are asked every time."),
+)
 
 
 def who_text(row):
@@ -49,16 +59,19 @@ class PermissionDialog(QDialog):
     def __init__(self, gateway, parent=None):
         super().__init__(parent)
         self.grants = gateway.grants
-        self.setWindowTitle(tr("What is allowed"))
-        self.resize(780, 340)
-        note = QLabel(tr("A choice that lasts until QGIS or the project closes is only held in memory; it also ends "
-                         "with “Stop all work”. A choice for a project or for every project, and a trusted project, "
-                         "is kept in your user profile, never in a project file. Change an answer in the last "
-                         "column. Rows, values, coordinates, pictures, web services, changes and deletions are "
-                         "asked every time. A client that runs elsewhere can be remembered for less."))
+        self.setWindowTitle(tr("Permission Manager"))
+        self.resize(900, 420)
+        note = QLabel(tr("What you chose to remember, for each client and tool. Change an answer in the column "
+                         "“Answer”, or take it back."))
         note.setWordWrap(True)
+        scopes = QLabel("".join(f"<p style='margin:1px 0'>• <b>{html.escape(tr(name))}</b>: {html.escape(tr(about))}</p>"
+                                for name, about in SCOPES))
+        scopes.setWordWrap(True)
+        muted(scopes)
+        self.empty = QLabel(tr("Nothing is remembered. Every question is asked as the mode and the settings say."))
+        self.empty.setWordWrap(True)
         self.list = QTreeWidget()
-        self.list.setHeaderLabels([tr("Client"), tr("Allowed"), tr("Answer")])
+        self.list.setHeaderLabels([tr("Client"), tr("Allowed"), tr("Answer"), tr("Kind of action")])
         self.list.setRootIsDecorated(False)
         self.list.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
         self.list.setAccessibleName(tr("What is allowed"))
@@ -67,13 +80,13 @@ class PermissionDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         role = QDialogButtonBox.ButtonRole.ActionRole
         self.one = buttons.addButton(tr("Revoke selected"), role)
-        self.every = buttons.addButton(tr("Revoke all"), role)
+        self.every = buttons.addButton(tr("Reset all permissions"), role)
         self.one.clicked.connect(self._revoke)
         self.every.clicked.connect(self._revoke_all)
         buttons.rejected.connect(self.reject)
         self.list.itemSelectionChanged.connect(lambda: self.one.setEnabled(bool(self.list.selectedItems())))
         layout = QVBoxLayout(self)
-        for widget in (note, self.list, buttons):
+        for widget in (note, scopes, self.empty, self.list, buttons):
             layout.addWidget(widget)
         self.rows, self.answers = [], []
         self.fill()
@@ -82,9 +95,10 @@ class PermissionDialog(QDialog):
         self.list.clear()
         self.rows, self.answers = self.grants.saved(), []
         for row in self.rows:
-            item = QTreeWidgetItem([who_text(row), what_text(row), ""])
-            item.setToolTip(0, item.text(0))
-            item.setToolTip(1, item.text(1))
+            kind = tr("Trusted project") if row["scope"] == "trusted" else tr(TIER_TEXTS.get(row.get("tier"), ""))
+            item = QTreeWidgetItem([who_text(row), what_text(row), "", kind])
+            for column in (0, 1, 3):
+                item.setToolTip(column, item.text(column))
             self.list.addTopLevelItem(item)
             choices = [(s, deny) for deny in (False, True) for s in self.grants.scopes(row, deny)]
             if not choices:  # trust in a project: it can only be taken back
@@ -106,6 +120,7 @@ class PermissionDialog(QDialog):
             self.list.resizeColumnToContents(column)
         self.one.setEnabled(False)
         self.every.setEnabled(bool(self.rows))
+        self.empty.setVisible(not self.rows)
 
     def _change(self, row, scope, deny):
         if (scope, deny) != (row["scope"], bool(row.get("deny"))):
@@ -119,7 +134,8 @@ class PermissionDialog(QDialog):
         self.fill()
 
     def _revoke_all(self):
-        if QMessageBox.question(self, "Forestry Toolkit", tr("Take back everything that was allowed?")) \
+        if QMessageBox.question(self, "Forestry Toolkit", tr(
+                "Take back everything that was allowed, including trusted projects?")) \
                 == QMessageBox.StandardButton.Yes:
             self.grants.revoke_all()
             self.fill()

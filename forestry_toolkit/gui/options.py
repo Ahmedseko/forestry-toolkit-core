@@ -6,7 +6,8 @@ from qgis.gui import QgsFileWidget, QgsOptionsPageWidget, QgsOptionsWidgetFactor
 from qgis.PyQt.QtCore import QObject, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
-                                 QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QVBoxLayout, QWidget)
+                                 QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QSpinBox, QVBoxLayout,
+                                 QWidget)
 
 from ..ai import providers
 from ..ai.session import MAX_STEPS, TOKEN_BUDGET
@@ -19,6 +20,7 @@ from ..paths import icon_path
 from ..secrets_store import delete_secret, get_secret, has_secret, set_secret
 from ..threads import Worker
 from .mcp_panel import group
+from .style import link
 
 TESSERACT = "forestry_toolkit/tesseract"
 VISIBLE, AUTOSTART = "forestry_toolkit/assist/visible", "forestry_toolkit/mcp/autostart"
@@ -110,6 +112,8 @@ class OptionsPage(QgsOptionsPageWidget):
         self.visible = QCheckBox(tr("Show the tabs for the assistant and for MCP clients"))
         self.visible.setChecked(s.value(VISIBLE, True, type=bool))
         form.addRow(tr("Language"), self.language)
+        form.addRow(_note(tr("This changes the texts of the plugin only. Texts that belong to QGIS, such as Run, Log and "
+                             "Advanced, follow the language of QGIS (Settings > Options > General).")))
         form.addRow(self.visible)
         form.addRow(_note(tr("Both changes appear when QGIS starts again.")))
         return box
@@ -123,7 +127,7 @@ class OptionsPage(QgsOptionsPageWidget):
         self.tesseract.lineEdit().setPlaceholderText(tr("Found automatically when it is installed"))
         form.addRow(tr("NASA FIRMS key"), self.firms)
         form.addRow(_note(tr("For fire hotspots. The key is free: {link}").format(
-            link='<a href="https://firms.modaps.eosdis.nasa.gov/api/map_key/">firms.modaps.eosdis.nasa.gov</a>')))
+            link=link(self, "https://firms.modaps.eosdis.nasa.gov/api/map_key/", "firms.modaps.eosdis.nasa.gov"))))
         form.addRow(tr("Tesseract program"), self.tesseract)
         form.addRow(_note(tr("Reads text in scanned maps and photos. It runs on your computer.")))
         return box
@@ -175,6 +179,8 @@ class OptionsPage(QgsOptionsPageWidget):
         self.output.lineEdit().setPlaceholderText(str(policy.output_dir()))
         self.folders = QPlainTextEdit(policy.setting("folders", "").replace("|", "\n"))
         self.folders.setFixedHeight(self.folders.fontMetrics().lineSpacing() * 3 + 14)
+        # A text box asks for spare height by default, which opens gaps in this section on a tall window.
+        self.folders.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.folders.setPlaceholderText(tr("One folder per line"))
         self.per_minute = _spin(1, 1000, policy.setting("calls_per_minute", 120))
         self.waiting = _spin(1, 60, round(policy.setting("approval_seconds", 300) / 60))
@@ -218,7 +224,7 @@ class OptionsPage(QgsOptionsPageWidget):
         self.url.setEnabled(name in providers.CHANGEABLE)
         self.key.show_key(f"ai_{name}")
         self.hint.setText(tr("Create a key: {link}. The service may charge you for its use.").format(
-            link=f'<a href="{provider.key_page}">{provider.key_page}</a>') if provider.key_page else tr(
+            link=link(self, provider.key_page, provider.key_page)) if provider.key_page else tr(
             "A program on this computer needs no key. Set its context length to 32000 tokens or more, otherwise the "
             "model forgets which tools it has.") if name != "custom" else tr("The key is optional here."))
         self._show_models(policy.setting(f"models_{name}", "").split("\n"),

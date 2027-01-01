@@ -1,6 +1,6 @@
 # Technical evidence
 
-Facts for reviewers, with where to check each one. State of 29 December 2026. Written with AI help
+Facts for reviewers, with where to check each one. State of 1 January 2027. Written with AI help
 ([AI_PROVENANCE.md](AI_PROVENANCE.md)); it is **not** application or proposal text, and should not be pasted into one
 where the funder forbids generated text.
 
@@ -10,9 +10,9 @@ where the funder forbids generated text.
 | 71 Processing algorithms, 41 assistant and MCP tools | [feature matrix](FEATURE_MATRIX.md), [user guide](USER_GUIDE.md) | tested with synthetic and public data, not field validated |
 | 537 tests on QGIS 3.40.13, 3.44.5, 4.4.0 (24 skipped), 26 host tests | [testing](TESTING.md), [CI runs](https://github.com/Ahmedseko/forestry-toolkit-core/actions) | host tests that need rasterio are skipped in the QGIS runs |
 | Static checks: Flake8, Bandit, CodeQL (Python, JavaScript), publication audit | CI and CodeQL workflows | one CodeQL alert dismissed as a false positive; no external security audit |
-| Submitted to the QGIS Plugin Repository (ID 7676), its scan passed | [submission](SUBMISSION.md) | approval pending |
+| 0.1.1 published on the QGIS Plugin Repository (ID 7676), experimental | [listing](https://plugins.qgis.org/plugins/forestry_toolkit/), [submission](SUBMISSION.md) | 0.1.2 is a GitHub pre-release only |
 | Accuracy figures, including weak ones | [benchmarks](BENCHMARKS.md) | several detectors have no field figure |
-| Three hosts share one core | [host assessment](MONOREPO.md), `tests/test_hosts.py`, `tests/test_geolibre.py` | RustGIS and GeoLibre have three tools each, not published |
+| Three hosts share one core | [host assessment](MONOREPO.md), `tests/test_hosts.py`, `tests/test_geolibre.py` | RustGIS and GeoLibre have three tools each, in no plugin registry |
 | Security design of the assistant and MCP | [security](../SECURITY.md), [MCP guide](MCP_GUIDE.md), [privacy](PRIVACY.md) | one real AI service tried (Gemini) |
 | Open questions | [known limitations](KNOWN_LIMITATIONS.md), [roadmap](../ROADMAP.md) | |
 

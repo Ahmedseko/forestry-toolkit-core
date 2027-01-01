@@ -13,9 +13,11 @@ from qgis.utils import plugins
 from ..algorithms.base import GROUPS
 from ..i18n import tr
 from ..paths import icon_path
+from .style import link
 from .catalog import shortcuts
 
-ID, KEY, WORDS = (Qt.ItemDataRole.UserRole + i for i in range(3))  # tool id, name of a heading, text to search in
+# tool id, name of a heading, text to search in, title of a heading
+ID, KEY, WORDS, TITLE = (Qt.ItemDataRole.UserRole + i for i in range(4))
 EXPANDED = "forestry_toolkit/gui/expanded"
 RECENT = 5
 
@@ -50,8 +52,13 @@ class ToolsPanel(QWidget):
         self.tree.setUniformRowHeights(True)
         self.tree.setAccessibleName(tr("Tools by topic"))
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.nothing = QLabel(tr("No tool matches this search."))
+        self.nothing = QLabel()
+        self.nothing.setWordWrap(True)
+        self.nothing.setTextFormat(Qt.TextFormat.RichText)
         self.nothing.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.nothing.setContentsMargins(6, 12, 6, 6)
+        self.nothing.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)  # the link by keyboard too
+        self.nothing.linkActivated.connect(lambda _: self.search.clear())
         self.nothing.hide()
         self.about = QLabel()
         self.about.setWordWrap(True)
@@ -59,7 +66,7 @@ class ToolsPanel(QWidget):
         self.about.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.about.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Minimum)
         self.about.setMinimumHeight(self.about.fontMetrics().lineSpacing() * 6)  # so the list does not jump
-        self.open_button = QPushButton(theme("/mActionStart.svg"), tr("Open"))
+        self.open_button = QPushButton(theme("/mActionStart.svg"), tr("Open tool"))
         self.open_button.setToolTip(tr("Open the tool (Enter or double-click)"))
         self.star = self._button("/mIconFavorites.svg", tr("Add to favourites"))
         self.stars = {True: self.star.icon(), False: QIcon(self.star.icon().pixmap(32, 32, QIcon.Mode.Disabled))}
@@ -67,6 +74,7 @@ class ToolsPanel(QWidget):
         self.missing = QLabel()
         self.missing.setWordWrap(True)
         self.missing.setTextFormat(Qt.TextFormat.RichText)
+        self.missing.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)  # the link by keyboard too
         self.missing.linkActivated.connect(lambda _: open_settings(self.iface))
 
         buttons = QHBoxLayout()
@@ -141,7 +149,7 @@ class ToolsPanel(QWidget):
         names = sorted({m.group(1) for text in self.provider.missing.values()
                         for m in [re.search(r"No module named '(?!forestry_toolkit)(\w+)", text)] if m})
         self.missing.setText(tr("Some tools are not available because the Python package {name} is missing.").format(
-            name=html.escape(", ".join(names))) + f' <a href="#">{tr("How to install it")}</a>')
+            name=html.escape(", ".join(names))) + " " + link(self, "#", tr("How to install it")))
         self.missing.setVisible(bool(names))
         self.tree.blockSignals(False)
         self.filter(self.search.text())
@@ -155,7 +163,12 @@ class ToolsPanel(QWidget):
         item = QTreeWidgetItem(parent, [title])
         item.setIcon(0, icon)
         item.setData(0, KEY, key)
+        item.setData(0, TITLE, title)
         item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+        if "/" not in key:  # "Also in QGIS" stays light, it is not a topic
+            font = self.tree.font()
+            font.setBold(True)
+            item.setFont(0, font)
         return item
 
     def _tool(self, parent, algorithm, group=""):
@@ -225,12 +238,24 @@ class ToolsPanel(QWidget):
         found = [show(root.child(i)) for i in range(root.childCount())]
         self.tree.blockSignals(False)
         self.nothing.setVisible(not any(found))
+        self.tree.setVisible(any(found))
+        if not any(found):
+            self.nothing.setText(html.escape(tr("No tool matches “{text}”. Try a shorter word, such as volume, tree or "
+                                                "slope.").format(text=text.strip())) +
+                                 '<br><br>' + link(self, "#", tr("Show all tools")))
+        for i in range(root.childCount()):
+            heading = root.child(i)
+            if heading.data(0, KEY) in GROUPS:  # "Also in QGIS" is not counted
+                count = sum(1 for n in range(heading.childCount())
+                            if not heading.child(n).isHidden() and heading.child(n).data(0, ID))
+                heading.setText(0, f"{heading.data(0, TITLE)} ({count})")
         current = self.tree.currentItem()
         if words and (current is None or current.isHidden() or not current.data(0, ID)):
             self.tree.setCurrentItem(next((i for i in self._items() if i.data(0, ID) and not i.isHidden()), None))
 
     def _remember(self, item, expanded):
-        if self.search.text().strip():
+        # The keys + and * "expand" a tool too, which has no name to remember.
+        if self.search.text().strip() or item.data(0, KEY) is None:
             return
         (self.expanded.add if expanded else self.expanded.discard)(item.data(0, KEY))
         QgsSettings().setValue(EXPANDED, ",".join(sorted(self.expanded)))

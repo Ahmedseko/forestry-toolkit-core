@@ -46,7 +46,7 @@ topic. Tool ids are `forestry:<id>`; see [USER_GUIDE.md](USER_GUIDE.md).
 
 ## Other hosts
 
-Only these tools exist outside QGIS. Both plugins are experimental and not published.
+Only these tools exist outside QGIS. Both plugins are experimental and in no plugin registry.
 
 | Tool | RustGIS 0.3.0 (app 0.13.0) | GeoLibre 0.3.0 (app 3.16.0) |
 | --- | --- | --- |

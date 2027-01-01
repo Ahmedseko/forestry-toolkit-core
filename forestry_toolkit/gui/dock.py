@@ -8,6 +8,7 @@ from qgis.PyQt.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxL
 
 from ..i18n import tr
 from ..paths import REPOSITORY, icon_path, version
+from .style import link
 from .tools import ToolsPanel, open_settings, theme
 
 
@@ -163,7 +164,7 @@ class About(QDialog):
             tr("Results are estimates. Check them in the field before you make decisions with them."),
             tr("Parts of this plugin were written with the help of generative AI and tested in QGIS. The repository "
                "explains which parts and how."),
-            f'<a href="{REPOSITORY}">{REPOSITORY}</a>', "© 2026 Ahmed Seko")))
+            link(self, REPOSITORY, REPOSITORY), "© 2026 Ahmed Seko")))
         text.setWordWrap(True)
         text.setOpenExternalLinks(True)
         text.setMinimumWidth(380)

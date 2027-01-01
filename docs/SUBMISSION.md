@@ -1,31 +1,38 @@
 # QGIS Plugin Repository review checklist
 
-## Submission status, 28 December 2026
+## Status, 1 January 2027
 
-**Version 0.1.1 Experimental is uploaded and under review on the QGIS plugin repository, plugin ID 7676. Not yet approved.**
-The official security scan result is 100%. Both facts are as reported by the maintainer; they were not fetched or
-checked by the AI assistant.
+| Version | GitHub | QGIS Plugin Repository |
+| --- | --- | --- |
+| 0.1.1 Experimental | tag `v0.1.1-submitted`, commit `3dda241` | **published**, plugin ID 7676, uploaded 27 December 2026 |
+| 0.1.2 Experimental | [pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), tag `v0.1.2-experimental` (`e0a9136`) | **not uploaded**; waits for the maintainer's approval |
 
-* Submitted source: commit `3dda241`, local tag `v0.1.1-submitted`. The package below matches it byte for byte.
-* Permanent link to that source, which does not move when `develop` moves:
-  <https://github.com/Ahmedseko/forestry-toolkit-core/tree/3dda24177a834799313c328ff9da6a1323c97154>
-* Keep the submitted package as it is. Do not rebuild or upload 0.1.1 again. A local read-only copy is in
-  `dist/submitted/`; `scripts/package.py` overwrites `dist/forestry_toolkit-0.1.1.zip` while the version is unchanged.
-* Later work happens on `develop` and needs a new version number before it is packaged for release.
+Listing: <https://plugins.qgis.org/plugins/forestry_toolkit/>. The maintainer reported a security scan result of 100%
+for 0.1.1. The AI assistant checked on 1 January 2027 that the version page says approved and that its download matches
+the local copy of the submitted ZIP.
 
-## Reproduce the candidate
+## Published 0.1.1, keep as it is
 
-Use a full checkout of the reviewed develop commit. Record `git rev-parse HEAD` alongside the artifact.
+Do not rebuild or upload 0.1.1. A local copy is in `dist/submitted/`, SHA-256
+`081e63f84abddbc75062da853fa9f1311131288dc7bd63689b7e5727053dcd10` (450816 bytes, 113 members). Its source:
+<https://github.com/Ahmedseko/forestry-toolkit-core/tree/3dda24177a834799313c328ff9da6a1323c97154>. Do not move the published GitHub tags or replace their assets.
+
+## The 0.1.2 package for the repository
+
+The plugin code is the same as in the GitHub pre-release. The homepage and licence links in `metadata.txt` now point
+at `main`, and the README and changelog text are newer, so this ZIP has **a different checksum from the GitHub asset**
+of the same name (`bbaae887da59...`). Upload the file below, not the GitHub asset.
+
+The size and SHA-256 are written here once the package to upload is approved; the code is still under review.
+
+Build from a full, clean checkout. Record `git rev-parse HEAD` with the file.
 
 ```sh
 python scripts/package.py
-python scripts/publication_audit.py dist/forestry_toolkit-0.1.1.zip
-python -m zipfile -t dist/forestry_toolkit-0.1.1.zip
+python scripts/publication_audit.py dist/forestry_toolkit-0.1.2.zip
+python -m zipfile -t dist/forestry_toolkit-0.1.2.zip
 ```
 
-Windows build using Python 3.14.0, 450816 bytes, 113 members.
-SHA-256 `081e63f84abddbc75062da853fa9f1311131288dc7bd63689b7e5727053dcd10`.
-Compare with `Get-FileHash dist/forestry_toolkit-0.1.1.zip`. Rebuild and recheck after any package change.
 Compressed bytes may vary across zlib versions. The audit compares every uncompressed member with its Git blob.
 
 ## Submission fields
@@ -33,13 +40,12 @@ Compressed bytes may vary across zlib versions. The audit compares every uncompr
 * Display name **Forestry Toolkit**, stable directory `forestry_toolkit`, Analysis, Processing provider, English
   and Indonesian, QGIS 3.40 through 4.99. Keep experimental enabled. Verify author and monitored contact in
   [metadata.txt](../forestry_toolkit/metadata.txt) before submitting.
-* [Homepage](https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/README.md),
-  [source](https://github.com/Ahmedseko/forestry-toolkit-core/tree/develop),
+* [Homepage](https://github.com/Ahmedseko/forestry-toolkit-core/blob/main/README.md),
+  [source](https://github.com/Ahmedseko/forestry-toolkit-core),
   [issues](https://github.com/Ahmedseko/forestry-toolkit-core/issues),
-  [GPL-3.0](https://github.com/Ahmedseko/forestry-toolkit-core/blob/develop/LICENSE).
-  Keep the branch accessible until links point to merged or tagged source.
-* On 27 December, the QGIS 3.40 and 4.4 XML catalogs returned no exact name or package match. Check again
-  at submission. [Related forestry tools](https://plugins.qgis.org/plugins/tags/forestry/) also address
+  [GPL-3.0](https://github.com/Ahmedseko/forestry-toolkit-core/blob/main/LICENSE).
+* The plugin is listed already: upload 0.1.2 as a new version of plugin 7676, not as a new plugin.
+  [Related forestry tools](https://plugins.qgis.org/plugins/tags/forestry/) also address
   inventory and UAV imagery. The distinguishing workflow connects field QA, bilingual inventory, tree measurements,
   change layers, carbon scenarios and reproducible reports in Processing. Existing native tools remain shortcuts.
 * Preserve [third-party notices](../THIRD_PARTY_NOTICES.md), [SBOM](SBOM.md), [model rules](MODEL_LICENSES.md)

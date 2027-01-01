@@ -49,6 +49,17 @@ def _store(name, rows):
     policy.set_setting(name, json.dumps(rows, ensure_ascii=False) if rows else None)
 
 
+# Why a yes cannot be remembered, shown next to the choice (gui/approvals.py).
+WHY_NOT = (
+    "Web services, changes to existing data and deletions are asked about every time.",
+    "This question is asked every time: it sends rows, values, coordinates or a picture, or it has a warning that you "
+    "need to see.",
+    "Save the project first: this choice belongs to one saved project.",
+    "A client that may send data elsewhere cannot be remembered this long.",
+    "Results are never shared automatically in every project.",
+)
+
+
 class Grants:
     def __init__(self):
         self._session = []   # rows like the saved ones, gone with QGIS, the project or "Stop all work"
@@ -98,6 +109,18 @@ class Grants:
             return ("once", "session", *project, *(() if tier == "data" else ("tool",)))
         # A service elsewhere: nothing for all projects, and a yes to send is only remembered until QGIS closes.
         return ("once", "session") if tier == "data" else ("once", "session", *project)
+
+    def why_not(self, choice, tier, raw=False, who=""):
+        """In words for the user, why a yes cannot be remembered that long; '' when it can."""
+        if choice in self.choices(tier, raw, who):
+            return ""
+        if tier in ONCE_ONLY:
+            return WHY_NOT[0]
+        if raw:
+            return WHY_NOT[1]
+        if choice == "project" and not project_key():
+            return WHY_NOT[2]
+        return WHY_NOT[4] if is_local(who) else WHY_NOT[3]
 
     def _rows(self, who, tier, tool, algorithm):
         key = project_key()

@@ -15,7 +15,8 @@ The 71 Processing algorithms work in the toolbox, batch mode, Model Designer and
 See the [feature matrix](docs/FEATURE_MATRIX.md) for native QGIS shortcuts and experimental methods.
 
 **Status: experimental.** 0.1.1 is published (experimental) at the
-[QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_toolkit/); `main` holds the 0.1.2 candidate source, not released. Tests run on Windows and Linux with synthetic data on QGIS 3.40, 3.44 and 4.4. Field accuracy, live FIRMS,
+[QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_toolkit/). 0.1.2 is a
+[pre-release on GitHub](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), not yet in the QGIS Plugin Repository. Tests run on Windows and Linux with synthetic data on QGIS 3.40, 3.44 and 4.4. Field accuracy, live FIRMS,
 AI services other than Gemini and macOS remain unverified. See [known limitations](docs/KNOWN_LIMITATIONS.md) before you
 rely on a result.
 
@@ -30,10 +31,10 @@ rely on a result.
 
 | Platform | Status |
 | --- | --- |
-| QGIS | 0.1.1 published (experimental); 0.1.2 candidate, not released |
+| QGIS | Plugin Repository: 0.1.1 (experimental). GitHub: 0.1.2 pre-release |
 | ArcGIS Pro | Available in its own repository: [Ahmedseko/forestry-toolkit](https://github.com/Ahmedseko/forestry-toolkit) |
-| GeoLibre | Experimental, tree biomass and carbon, tree and log volume, not published (`hosts/geolibre/`) |
-| RustGIS | Experimental, tree and palm counting, plantation rows, narrow tracks, not published (`hosts/rustgis/`) |
+| GeoLibre | Experimental, tree biomass and carbon, tree and log volume, GitHub pre-release only (`hosts/geolibre/`) |
+| RustGIS | Experimental, tree and palm counting, plantation rows, narrow tracks, GitHub pre-release only (`hosts/rustgis/`) |
 
 The 71 algorithms and the AI tools described below are the QGIS plugin. The other two plugins have only these:
 
@@ -321,15 +322,15 @@ From the [QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_tool
 2. On the **Settings** tab, tick **Show also experimental plugins**.
 3. On the **All** tab, search for **Forestry Toolkit** and click **Install Experimental Plugin**.
 
-To try the 0.1.2 candidate instead, from a checkout of this repository, run
+To try 0.1.2, take the ZIP from the [GitHub pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), or from a checkout of this repository run
 `python scripts/package.py`. In QGIS choose **Plugins > Manage and Install Plugins > Install from ZIP** and select
-the ZIP it wrote in `dist/` (now `forestry_toolkit-0.1.2.zip`, a candidate). This page describes `main`; the source of
+the ZIP it wrote in `dist/` (now `forestry_toolkit-0.1.2.zip`). This page describes `main`; the source of
 the published 0.1.1 is
 [fixed at commit 3dda241](https://github.com/Ahmedseko/forestry-toolkit-core/tree/3dda24177a834799313c328ff9da6a1323c97154). See [installation](docs/INSTALLATION.md) and
 [required and optional dependencies](docs/SBOM.md). Report reproducible issues with synthetic inputs in the
 [issue tracker](https://github.com/Ahmedseko/forestry-toolkit-core/issues).
 
-### RustGIS and GeoLibre (experimental, not published)
+### RustGIS and GeoLibre (experimental, in no plugin registry)
 
 Build with `python scripts/package_rustgis.py` or `python scripts/package_geolibre.py`, then follow
 [the RustGIS guide](hosts/rustgis/README.md) or [the GeoLibre guide](hosts/geolibre/README.md). Both have version 0.3.0.

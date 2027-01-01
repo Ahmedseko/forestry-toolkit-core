@@ -55,20 +55,21 @@ is asked about ([AI_GUIDE.md](AI_GUIDE.md)).
 **Read-only is on** when you start using it: it blocks view changes, creation, web use, editing and deleting. Turn
 it off in the MCP tab when you want a client to work on the project.
 
-Each request shows exactly what would happen, or what would be sent, with **Allow once**, **Deny** and, where it is
-safe to remember, **Allow…**: for this session or always in this project (a result that is sent: for this session
-only). Sending rows, coordinates or pictures, web services, editing, saving and deleting are asked every time. A tool that does something and
+Each request says in plain words who asks, where it goes, what it does and what data is sent; **Technical details**
+shows the exact text. Choose how long a yes lasts (**Allow once** is preselected; for this session; always in this
+project; always this tool), then press **Allow** or **Deny**. A choice that is not available for a request is greyed
+out with the reason (a result that is sent to a client: once or for this session only). Sending rows, coordinates or pictures, web services, editing, saving and deleting are asked every time. A tool that does something and
 returns project information asks twice: before it acts and before the result is sent. No answer in 5 minutes counts as
 a denial. **Pause** stops new calls, **Stop all work** cancels what is running and forgets the session choices.
-**Allowed choices…** lists what you have allowed, to change or take back; removing a client takes back its choices
-too.
+**Permission Manager…** lists what you have allowed, to change, take back or reset; removing a client takes back its
+choices too.
 
 ## Limits and safety
 
 * No tool runs Python or shell code. Processing algorithms come from a reviewed list; expressions are limited to a
   short list of functions.
 * Files are read only from the output folder, the project folder and folders you add in Settings. New files go to the
-  output folder and never replace an existing file.
+  output folder and never replace an existing file. A client is told the names of these folders, not their full path.
 * Edits of your layers stay in the edit session: **you** save or discard them. A layer that the client created itself
   is saved at once.
 * At most 120 calls per minute (adjustable).

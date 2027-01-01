@@ -1,4 +1,5 @@
 """Control panel of the MCP server: on and off, clients and their tokens, permissions, and what clients did."""
+import html
 import time
 
 from qgis.core import QgsSettings
@@ -15,6 +16,7 @@ from ..i18n import tr
 from ..mcp import clients
 from ..mcp.server import DEFAULT_PORT, PORT
 from .approvals import TIER_TEXTS
+from .style import link
 from .tools import open_settings, theme
 
 MODES = {"allow": "Allow", "ask": "Ask", "deny": "Never"}
@@ -95,9 +97,21 @@ class Permissions(QWidget):
         self._read_only(self.read_only.isChecked())
 
     def _read_only(self, on):
+        """A blocked kind of action says so; the saved choice comes back when Read only is switched off."""
         policy.set_setting("read_only", on)
         for tier in policy.READ_ONLY_BLOCKS:
-            self.combos[tier].setEnabled(not on)
+            combo = self.combos[tier]
+            combo.blockSignals(True)
+            if combo.findData("blocked") >= 0:
+                combo.removeItem(combo.findData("blocked"))
+            if on:
+                combo.insertItem(0, tr("Blocked (Read only)"), "blocked")
+                combo.setCurrentIndex(0)
+            else:
+                saved = policy.setting(f"tier_{tier}", policy.TIERS[tier][0])
+                combo.setCurrentIndex(combo.findData(saved if saved in policy.TIERS[tier] else policy.TIERS[tier][0]))
+            combo.blockSignals(False)
+            combo.setEnabled(not on)
 
 
 class AddClient(QDialog):
@@ -178,6 +192,9 @@ class McpPanel(QWidget):
         row = QHBoxLayout()
         for button in (self.power, self.pause):
             row.addWidget(button)
+        self.allowed = QPushButton(theme("/mIconCertificate.svg"), tr("Permission Manager…"))
+        self.allowed.setToolTip(tr("See, change and take back what you allowed"))
+        self.allowed.clicked.connect(self._allowed)
 
         self.clients = table([tr("Client"), tr("Last request")], 0)
         self.clients.setMaximumHeight(110)
@@ -204,15 +221,13 @@ class McpPanel(QWidget):
 
         permissions = group("Permissions", "permissions", collapsed=True)
         permissions_layout = QVBoxLayout(permissions)
-        note = QLabel(tr("What each kind of action may do. Read only is for MCP clients; the assistant has its own mode "
-                         "on its tab.") + f' <a href="#">{tr("Folders and limits")}</a>')
+        note = QLabel(html.escape(tr("What each kind of action may do. Read only is for MCP clients; the assistant has "
+                                     "its own mode on its tab.")) + " " + link(self, "#", tr("Folders and limits")))
         note.setWordWrap(True)
+        note.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)  # the link by keyboard too
         note.linkActivated.connect(lambda _: open_settings(iface))
         permissions_layout.addWidget(note)
         permissions_layout.addWidget(Permissions())
-        self.allowed = QPushButton(tr("Allowed choices…"))
-        self.allowed.clicked.connect(self._allowed)
-        permissions_layout.addWidget(self.allowed)
         self.permissions = permissions
 
         self.activity = table([tr("Time"), tr("Action"), tr("Result")], 1)
@@ -235,10 +250,6 @@ class McpPanel(QWidget):
         content = QWidget()
         layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.state)
-        layout.addWidget(self.address)
-        layout.addLayout(row)
-        layout.addWidget(self.halt)  # its own line, so that a narrow panel can never cut it off
         for box in (clients_box, permissions):
             layout.addWidget(box)
         layout.addWidget(activity_box, 1)
@@ -249,7 +260,13 @@ class McpPanel(QWidget):
         scroll.setWidget(content)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(scroll)
+        # Above the scrolling part: the state and the ways to stop stay in sight.
+        outer.addWidget(self.state)
+        outer.addWidget(self.address)
+        outer.addLayout(row)
+        outer.addWidget(self.halt)  # its own line, so that a narrow panel can never cut it off
+        outer.addWidget(self.allowed)
+        outer.addWidget(scroll, 1)
 
         self.later = QTimer(self)  # calls can change many times a second
         self.later.setSingleShot(True)

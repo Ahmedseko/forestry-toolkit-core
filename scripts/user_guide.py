@@ -24,7 +24,7 @@ def markdown():
         out += ["", f"## {group}"]
         for a in sorted(found, key=lambda x: x.displayName()):
             out += ["", f'<a id="{a.name()}"></a>', "", f"### {a.displayName()}", "", f"`forestry:{a.name()}`", "",
-                    a.shortHelpString().strip()]
+                    a.details().strip()]
             names = []
             for p in a.parameterDefinitions():
                 if p.flags() & Parameter.Flag.FlagHidden or p.isDestination():

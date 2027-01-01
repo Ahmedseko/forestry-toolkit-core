@@ -115,7 +115,10 @@ def _check_text(path):
 
 def readable(path, folder=False):
     """Canonical path of an existing file or folder inside the allowed folders. Links are followed before the check."""
-    real = Path(os.path.realpath(_check_text(path)))
+    text = _check_text(path)
+    if not os.path.isabs(text):  # a name inside one of the readable folders, so that no full path has to be sent
+        text = next((str(root / text) for root in allowed_dirs() if (root / text).exists()), text)
+    real = Path(os.path.realpath(text))
     if not any(_inside(real, root) for root in allowed_dirs()):
         raise Refused(f"'{path}' is outside the folders that AI clients may read. Move the file into the project folder "
                       "or add its folder in the MCP settings.")

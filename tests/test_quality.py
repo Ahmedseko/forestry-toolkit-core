@@ -240,6 +240,10 @@ class RepairPreview(unittest.TestCase):
         self.assertIn("elf-intersection", rows[2]["change"])
         self.assertIn("repeated vertices", rows[3]["change"])
         self.assertAlmostEqual(rows[2]["area_m2"], 50, 1)
+        # The bow had no area: no percentage, and the row says why.
+        self.assertFalse(rows[2]["diff_pct"])
+        self.assertIn("no percentage", rows[2]["change"])
+        self.assertEqual([round(r["diff_pct"], 4) for r in (rows[0], rows[3])], [0, 0])
         fixed = [f.geometry() for f in out.getFeatures() if f.hasGeometry()]
         self.assertTrue(all(g.isGeosValid() for g in fixed))
         self.assertEqual(fixed[0].intersection(fixed[1]).area(), 0)

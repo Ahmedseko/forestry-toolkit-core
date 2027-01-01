@@ -8,13 +8,14 @@ import numpy
 
 from tests import env
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsPointXY, QgsProject,
-                       QgsRasterLayer)
+                       QgsRasterLayer, QgsSettings)
 from qgis.gui import QgsMapCanvas, QgsMessageBar
-from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtCore import Qt, QUrl
+from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QMainWindow, QWidget
 
 from forestry_toolkit.ai import history, session
-from forestry_toolkit.assist import policy
+from forestry_toolkit.assist import gateway as gate, policy
 from forestry_toolkit.assist.gateway import Gateway
 from forestry_toolkit.gui.approvals import ApprovalPanel
 from forestry_toolkit.gui.chat import ChatPanel
@@ -25,7 +26,8 @@ from forestry_toolkit.gui.mcp_panel import AddClient, McpPanel
 from forestry_toolkit.gui.options import OptionsPage
 from forestry_toolkit.gui.permissions import PermissionDialog
 from forestry_toolkit.gui.sampler import Sampler
-from forestry_toolkit.gui.tools import ID, ToolsPanel
+from forestry_toolkit.gui.style import COLOURS
+from forestry_toolkit.gui.tools import EXPANDED, ID, KEY, ToolsPanel
 from forestry_toolkit.mcp import clients
 from forestry_toolkit.mcp.server import Server
 
@@ -37,6 +39,20 @@ class Iface(SimpleNamespace):
         window, canvas, bar = QMainWindow(), QgsMapCanvas(), QgsMessageBar()
         super().__init__(mainWindow=lambda: window, mapCanvas=lambda: canvas, messageBar=lambda: bar,
                          activeLayer=lambda: None)
+
+
+class Contrast(unittest.TestCase):
+    def test_text_colours_are_readable_on_light_and_dark_windows(self):
+        def light(colour):
+            parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            r, g, b = (x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in parts)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+        for name, pair in COLOURS.items():
+            for colour, backgrounds in zip(pair, (("#ffffff", "#f0f0f0"), ("#323232", "#424242"))):
+                for background in backgrounds:
+                    low, high = sorted((light(colour), light(background)))
+                    self.assertGreaterEqual((high + 0.05) / (low + 0.05), 4.5, (name, colour, background))
 
 
 class DockWidth(unittest.TestCase):
@@ -125,6 +141,24 @@ class Tools(unittest.TestCase):
         panel.search.setText("my extra")
         panel.search.returnPressed.emit()
         self.assertEqual(opened, [1])
+
+    def test_keys_that_expand_a_tool_and_what_is_remembered(self):
+        saved = QgsSettings().value(EXPANDED, None)
+        self.addCleanup(lambda: QgsSettings().setValue(EXPANDED, saved) if saved else QgsSettings().remove(EXPANDED))
+        panel = ToolsPanel(Iface(), env.PROVIDER)
+        heading = next(h for h in (panel.tree.topLevelItem(i) for i in range(panel.tree.topLevelItemCount()))
+                       if h.data(0, KEY) == "inventory")
+        self.assertRegex(heading.text(0), r"\(\d+\)$")
+        leaf = heading.child(0)
+        for expanded in (True, False):  # Qt reports this for a tool too, when + or * is pressed
+            panel._remember(leaf, expanded)
+        panel.tree.expandItem(heading)
+        self.assertIn("inventory", QgsSettings().value(EXPANDED).split(","))
+        panel.tree.collapseItem(heading)
+        self.assertNotIn("inventory", QgsSettings().value(EXPANDED).split(","))
+        panel.search.setText("volume")  # a search opens topics but does not change what is remembered
+        self.assertNotIn("inventory", QgsSettings().value(EXPANDED).split(","))
+        self.assertLess(int(heading.text(0).rsplit("(", 1)[1][:-1]), 9)
 
 
 class Ai(unittest.TestCase):
@@ -300,6 +334,81 @@ class Ai(unittest.TestCase):
         panel._clients()
         self.assertEqual(panel.clients.topLevelItem(0).text(0), name)
 
+    def test_a_question_never_overlaps_its_buttons_in_a_full_dock(self):
+        dock = ToolkitDock(Iface(), QgsApplication.processingRegistry().providerById("forestry"))
+        self.addCleanup(dock.shutdown)
+        self.addCleanup(dock.close)
+        dock.setFloating(True)
+        dock.show()
+        dock.tabs.setCurrentIndex(2)
+        call = SimpleNamespace(client="Cursor", who="mcp|Cursor|aaaa", tool=gate.TOOLS["create_layer"],
+                               arguments={"name": "plots"})
+        dock.gateway.approvals.append(gate.Approval(call, "write", "text\n" * 30, choices=("once", "session"),
+                                                    preview="line\n" * 12))
+        self.addCleanup(dock.gateway.approvals.clear)
+        dock.gateway.changed.emit()
+        panel = dock.findChild(ApprovalPanel)
+        for height in (900, 700, 600):
+            dock.resize(420, height)
+            for _ in range(10):
+                QApplication.processEvents()
+
+            def edges(widget):
+                top = widget.mapTo(panel, widget.rect().topLeft()).y()
+                return top, top + widget.height()
+
+            stack = [panel.title, panel.scroll, *panel.choices.values(), panel.why, panel.allow, panel.manage]
+            for above, below in zip(stack, stack[1:]):
+                self.assertLessEqual(edges(above)[1], edges(below)[0], (height, above, below))
+            self.assertLessEqual(edges(panel.manage)[1], panel.height(), height)
+
+    def test_the_approval_dialog_offers_every_choice_and_decides_the_chosen_one(self):
+        panel = ApprovalPanel(self.gateway)
+        tool = gate.TOOLS["create_layer"]
+
+        def ask(tier, choices, who="mcp|Cursor|aaaa"):
+            call = SimpleNamespace(client="Cursor", who=who, tool=tool, arguments={"name": "plots"})
+            approval = gate.Approval(call, tier, "the exact text", choices=choices, preview="A new layer plots")
+            self.gateway.approvals.append(approval)
+            self.addCleanup(lambda: approval in self.gateway.approvals and self.gateway.approvals.remove(approval))
+            panel.refresh()
+            return approval
+
+        def answer(approval, press):
+            press()
+            self.gateway.approvals.remove(approval)
+            panel.refresh()
+            return approval.answer.result(0)
+
+        def offered():
+            return [choice for choice, button in panel.choices.items() if button.isEnabled()]
+
+        first = ask("write", ("once", "session", "project"))
+        self.assertEqual(list(panel.choices), ["once", "session", "project", "tool"])
+        self.assertEqual((offered(), panel.choices["once"].isChecked()), (["once", "session", "project"], True))
+        self.assertTrue(panel.choices["tool"].toolTip())
+        self.assertFalse(panel.detail.isVisibleTo(panel))
+        self.assertEqual(panel.detail.toPlainText(), "the exact text")
+        # the keyboard alone: arrows choose, Tab reaches both buttons, and the link can be activated
+        self.assertTrue(panel.manage.textInteractionFlags() & Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
+        order, widget = [], panel.choices["once"]
+        for _ in range(12):
+            widget = widget.nextInFocusChain()
+            order.append(widget)
+        self.assertLess(order.index(panel.allow), order.index(panel.deny))
+        panel.show()
+        QApplication.setActiveWindow(panel)
+        panel.choices["once"].setFocus()
+        QApplication.processEvents()
+        QTest.keyClick(panel.choices["once"], Qt.Key.Key_Down)
+        self.assertTrue(panel.choices["session"].isChecked())
+        panel.choices["project"].click()
+        self.assertEqual(answer(first, panel.allow.click), "project")
+        sensitive = ask("edit", ("once",))
+        self.assertEqual((offered(), panel.choices["once"].isChecked()), (["once"], True), "nothing carries over")
+        self.assertTrue(panel.why.text())
+        self.assertEqual(answer(sensitive, panel.deny.click), "deny")
+
     def test_permissions(self):
         panel = McpPanel(Iface(), self.gateway, Server(self.gateway, "0.1.0"))
         rights = panel.permissions.findChild(QWidget, "forestryPermissions")
@@ -309,7 +418,11 @@ class Ai(unittest.TestCase):
         self.assertEqual(policy.mode("data"), "deny")
         self.assertTrue(rights.read_only.isChecked())
         self.assertEqual((policy.mode("write"), rights.combos["write"].isEnabled()), ("deny", False))
+        self.assertEqual(rights.combos["write"].currentData(), "blocked")  # what really happens, not "Ask"
+        self.assertEqual(rights.combos["data"].currentData(), "deny")
         rights.read_only.setChecked(False)
+        self.assertEqual(policy.mode("write"), "ask")
+        self.assertEqual((rights.combos["write"].currentData(), rights.combos["write"].findData("blocked")), ("ask", -1))
         self.assertEqual(policy.mode("write"), "ask")
 
     def test_settings_page(self):

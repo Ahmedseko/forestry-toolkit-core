@@ -98,6 +98,7 @@ class Session(QObject):
         super().__init__()
         self.gateway, self.service, self.chat = gateway, None, None
         self.busy, self.activity, self.tokens = False, "", (0, 0)
+        self.outcome = ""  # how the last answer ended: completed, cancelled or failed
         self._feedback, self._worker = QgsFeedback(), None
         self._keys, self._cancelled, self._groups, self._allowed = count(1), set(), set(), []
         self.who, self._steps, self._budget = "", MAX_STEPS, TOKEN_BUDGET
@@ -138,10 +139,10 @@ class Session(QObject):
         if text:
             self.added.emit("user", text)
             self.chat.say(text)
-        self.busy, self._feedback, self._cancelled = True, QgsFeedback(), set()
+        self.busy, self._feedback, self._cancelled, self.outcome = True, QgsFeedback(), set(), "completed"
         chat, feedback = self.chat, self._feedback
         self._worker = Worker(lambda: self._work(chat, feedback), self._finished)
-        self._now(tr("Thinking …"))
+        self._now(tr("Waiting for the model …"))
 
     def _selection(self):
         wanted, listed = set(CORE), set(CORE).union(*GROUPS.values())
@@ -162,7 +163,7 @@ class Session(QObject):
         """Forget the conversation. The next message starts a new one."""
         self.stop()
         self.gateway.forget_methods(self.who)
-        self.chat, self.service, self.tokens = None, None, (0, 0)
+        self.chat, self.service, self.tokens, self.activity, self.outcome = None, None, (0, 0), "", ""
         self._groups = set()
         self.changed.emit()
 
@@ -173,7 +174,8 @@ class Session(QObject):
 
     def _finished(self):
         self.busy = False
-        self._now("")
+        words = {"completed": tr("Completed"), "cancelled": tr("Cancelled"), "failed": tr("Failed")}
+        self._now(words.get(self.outcome, "") if self.chat else "")
 
     def _now(self, activity):
         self.activity = activity
@@ -194,7 +196,7 @@ class Session(QObject):
                     add("note", tr("This conversation reached its limit of {n} tokens. Start a new chat, or raise the "
                                    "limit in the settings.").format(n=f"{self._budget:,}"))
                     return
-                self._now(tr("Thinking …"))
+                self._now(tr("Waiting for the model …"))
                 reply = chat.ask(feedback, piece)
                 if chat is self.chat:
                     self.tokens = self.tokens[0] + reply.tokens_in, self.tokens[1] + reply.tokens_out
@@ -207,10 +209,13 @@ class Session(QObject):
                 chat.results([self._run(call, chat, feedback, add) for call in reply.calls])
             add("note", tr("The assistant paused after {n} steps. Write 'continue' to go on.").format(n=self._steps))
         except Cancelled:
+            self.outcome = "cancelled"
             add("note", tr("Stopped."))
         except ValueError as e:
+            self.outcome = "failed"
             add("error", str(e))
         except Exception as e:  # noqa: BLE001 - the thread must end in a defined state
+            self.outcome = "failed"
             message = f"Assistant request failed ({type(e).__name__})."
             QgsMessageLog.logMessage(message, "Forestry Toolkit", Qgis.MessageLevel.Critical)
             add("error", message)
@@ -239,7 +244,7 @@ class Session(QObject):
         algorithm = str(arguments.get("algorithm") or "")[:80]
         line = f"{title} ({algorithm})" if algorithm else title
         title = title[:1].upper() + title[1:]
-        self._now(title)
+        self._now(tr("Running tool: {name}").format(name=title))
         client = tr("Assistant ({service})").format(service=providers.name(chat.service))
         key = next(self._keys)
         card = {"key": key, "name": name, "title": title, "algorithm": algorithm, "status": "running",

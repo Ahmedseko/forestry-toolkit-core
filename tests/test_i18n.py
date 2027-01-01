@@ -11,8 +11,9 @@ from qgis.PyQt.QtCore import QFile
 from forestry_toolkit import deps, i18n
 from forestry_toolkit.ai import providers
 from forestry_toolkit.algorithms import base
-from forestry_toolkit.assist import gateway, methods, tools_layers, tools_processing, tools_project  # noqa: F401 - register
-from forestry_toolkit.gui import approvals, catalog, chat, mcp_panel, messages
+from forestry_toolkit.assist import gateway, grants, methods
+from forestry_toolkit.assist import tools_layers, tools_processing, tools_project  # noqa: F401 - register
+from forestry_toolkit.gui import approvals, catalog, chat, mcp_panel, messages, permissions
 from forestry_toolkit.mcp import clients
 
 PACKAGE = env.ROOT / "forestry_toolkit"
@@ -44,7 +45,10 @@ def interface_texts():
     yield from clients.KINDS.values()
     yield from chat.SUGGESTIONS
     yield from (text for _, label, about in chat.MODES for text in (label, about))
-    yield from approvals.CHOICE_TEXTS.values()
+    yield from (text for choice in approvals.CHOICES.values() for text in choice)
+    yield from (*approvals.EFFECTS.values(), *approvals.AFTER.values(), *(t for pair in permissions.SCOPES for t in pair))
+    yield from base.ALIASES.values()
+    yield from grants.WHY_NOT
     yield from (word for *_, word in messages.STATUS.values())
     for quantity, _, assumed in methods.METHODS.values():
         yield from (quantity, *assumed)
@@ -106,6 +110,7 @@ class Algorithms(unittest.TestCase):
             with self.subTest(algorithm.id()):
                 self.assertRegex(algorithm.name(), r"^[a-z0-9]+$")
                 self.assertGreater(len(algorithm.shortHelpString()), 80, "help text is too short to be useful")
+                self.assertNotIn("<b>", algorithm.shortHelpString(), "QGIS paints bold help black on dark themes")
                 self.assertTrue(algorithm.outputDefinitions() or algorithm.destinationParameterDefinitions())
                 for parameter in algorithm.parameterDefinitions():
                     self.assertRegex(parameter.name(), r"^[A-Z][A-Z0-9_]*$")

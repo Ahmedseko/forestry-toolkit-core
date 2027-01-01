@@ -1884,7 +1884,7 @@ Proposes repaired shapes as a new layer, so you can compare them with the origin
 
 Steps: repeated vertices are removed, invalid shapes are made valid (rings keep their meaning, GEOS 'structure' method), vertices closer to a neighbour than the tolerance are moved onto it, and on request very small parts of a feature are removed.
 
-Features marked 'check' need a look: the size changed by more than 1 %, or no valid shape could be made and the original was kept. The size of an invalid shape is not reliable, so its difference is not either.
+Features marked 'check' need a look: the size changed by more than 1 %, or no valid shape could be made and the original was kept. The size of an invalid shape is not reliable, so its difference is not either. diff_pct is empty when the original has no size at all, as in a bow-tie shape.
 
 The first of two neighbours stays where it is and the other one moves. Choose a tolerance well below the smallest real detail.
 

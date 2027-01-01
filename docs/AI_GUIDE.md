@@ -66,8 +66,10 @@ Only Ollama and LM Studio on this computer, without a cloud model, count as loca
 
 A remembered choice belongs to one service, address and local/remote; for an MCP client to its name **and token**.
 
-A question offers **Allow once**, **Deny** and, where allowed, **Allow…**. The button with the lock lists what you
-have allowed: change it (also to **Never**) or take it back, per client, tool and project. A choice for this session
+A question lists all the choices (**Allow once** is preselected; for this session; always in this project; always
+this tool) and greys out, with the reason, those that it cannot offer; then **Allow** or **Deny**. **Permissions**
+(the Permission Manager) lists what you have allowed: change it (also to **Never**), take it back or reset all of it,
+per client, tool and project. A choice for this session
 is only held in memory; it ends with QGIS, when another project is opened, or with **Stop all work**. The other
 choices are kept in your QGIS profile, never in the project file.
 

@@ -10,8 +10,9 @@ import numpy as np
 
 from tests import env
 from osgeo import gdal
-from qgis.core import QgsPalettedRasterRenderer, QgsProcessingException, QgsProject, QgsRasterLayer, QgsVectorLayer
-from qgis.gui import QgsGui, QgsHistoryProviderRegistry
+from qgis.core import (Qgis, QgsPalettedRasterRenderer, QgsProcessingContext, QgsProcessingException, QgsProject,
+                       QgsRasterLayer, QgsVectorLayer)
+from qgis.gui import QgsGui, QgsHistoryProviderRegistry, QgsProcessingContextGenerator, QgsProcessingGui
 from qgis.PyQt.QtGui import QColor
 
 from forestry_toolkit.algorithms.automation import VECTORS, free_path
@@ -171,6 +172,49 @@ class Styles(unittest.TestCase):
         self.apply(self.raster, 6)
         self.assertEqual(stops()[2], (0, "#f7f7f7"))
         self.assertAlmostEqual(stops()[0][0], -stops()[-1][0])
+
+    def test_field_as_the_dialog_writes_it(self):
+        circle = self.apply(self.trees, 1, FIELD='"crown_r_m"', LABEL="NULL").symbol().symbolLayer(0)
+        self.assertEqual(circle.dataDefinedProperties().property(circle.Property.PropertySize).expressionString(),
+                         '2 * "crown_r_m"')
+        with self.assertRaisesRegex(QgsProcessingException, "no field named"):
+            env.run("layerstyle", LAYER=self.trees, STYLE=1, FIELD='"crown_r_m" * 2')
+
+    def test_dialog_survives_every_kind_of_layer(self):
+        """A crash here ends the test run: QGIS's field widget does that when its parent layer is a raster."""
+        for algorithm in env.PROVIDER.algorithms():
+            for parameter in algorithm.parameterDefinitions():
+                if parameter.type() in ("field", "band"):
+                    parent = algorithm.parameterDefinition(parameter.parentLayerParameterName())
+                    self.assertNotIn(parent and parent.type(), ("layer", "multilayer"), algorithm.name())
+        context, project = QgsProcessingContext(), QgsProject.instance()
+        context.setProject(project)
+
+        class Generator(QgsProcessingContextGenerator):
+            def processingContext(self):  # noqa: N802
+                return context
+
+        generator, algorithm = Generator(), env.PROVIDER.algorithm("layerstyle")
+        modes = getattr(QgsProcessingGui, "WidgetType", None) or Qgis.ProcessingMode
+        cases = ((), ("raster",), ("vector",), ("raster", "vector", "raster"), ("vector", "raster", "vector"))
+        for names in cases:
+            for mode in (modes.Standard, modes.Batch):
+                with self.subTest(layers=names, mode=mode):
+                    self.setUp()
+                    layers = {"raster": self.raster.id(), "vector": self.trees.id()}
+                    project.removeMapLayers([key for name, key in layers.items() if name not in names])
+                    wrappers, widgets = [], []
+                    for name in ("LAYER", "FIELD", "LABEL"):
+                        wrapper = QgsGui.processingGuiRegistry().createParameterWidgetWrapper(
+                            algorithm.parameterDefinition(name), mode)
+                        wrapper.registerProcessingContextGenerator(generator)
+                        widgets += [wrapper.createWrappedWidget(context), wrapper.createWrappedLabel()]
+                        wrappers.append(wrapper)
+                    for wrapper in wrappers:
+                        wrapper.postInitialize(wrappers)
+                    for name in names:  # the user picks one layer after another in the open dialog
+                        wrappers[0].setParameterValue(layers[name], context)
+                        wrappers[1].parameterValue()
 
     def test_wrong_choices_are_explained(self):
         for layer, style, more, words in (

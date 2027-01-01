@@ -4,10 +4,13 @@ The only door through which an AI client can use a tool: it checks, asks the use
 Clients call Gateway.call() from their own threads. Everything that touches QGIS runs on the main thread.
 """
 import json
+import os
+import re
 import threading
 import time
 from collections import OrderedDict, deque
 from concurrent.futures import Future, wait
+from functools import lru_cache
 from itertools import count
 from pathlib import Path
 
@@ -96,6 +99,19 @@ def check(schema, value, name="arguments"):
                 raise Refused(f"{name}: '{key}' is unknown. Allowed: {', '.join(schema['properties']) or 'nothing'}.")
 
 
+@lru_cache(maxsize=1)
+def _home_forms():
+    """The home folder as Windows and Python may write it: long, short (AHMEDS~1), with either slash."""
+    forms = {str(Path.home())}
+    if os.name == "nt":
+        import ctypes
+        buffer = ctypes.create_unicode_buffer(1024)
+        if ctypes.windll.kernel32.GetShortPathNameW(str(Path.home()), buffer, 1024):
+            forms.add(buffer.value)
+    return sorted({f for form in forms for f in (form, form.replace("\\", "/")) if len(f) > 3},
+                  key=len, reverse=True)
+
+
 def scrub(value):
     """Replace the user's home folder, which contains their name, in every text of a result."""
     if isinstance(value, dict):
@@ -103,8 +119,8 @@ def scrub(value):
     if isinstance(value, (list, tuple)):
         return [scrub(v) for v in value]
     if isinstance(value, str):
-        home = str(Path.home())
-        return value.replace(home, "~").replace(home.replace("\\", "/"), "~")
+        flags = re.IGNORECASE if os.name == "nt" else 0  # Windows does not care about the case of a path
+        return re.sub("|".join(map(re.escape, _home_forms())), "~", value, flags=flags)
     return value
 
 
@@ -139,9 +155,12 @@ class Call:
 class Approval:
     """A question to the user. detail is what would happen, or for data the content that would be shared."""
 
-    def __init__(self, call, tier, detail, picture=None, choices=("once",)):
+    def __init__(self, call, tier, detail, picture=None, choices=("once",), raw=False, preview="", content=None,
+                 then=""):
         self.call, self.tier, self.detail, self.picture = call, tier, detail, picture
         self.choices = choices  # how long a yes may be remembered
+        self.raw, self.preview, self.content = raw, preview, content  # for a summary that a person can read
+        self.then = then        # what happens to the result afterwards: 'allow', 'ask', 'deny' or '' for nothing
         self.answer = Future()
 
     def decide(self, choice):
@@ -225,11 +244,13 @@ class Gateway(QObject):
             if shares and self._share_verdict(call, raw) == "deny":
                 raise Declined("Sharing project information is switched off in the user's settings.")
             notes = self.main(used.warn, call, cancelled=call.cancelled) if used.warn else []
-            if notes:  # asked in every mode, and only for this once
-                detail = "\n".join(notes) + "\n\n" + self.main(_describe, call, cancelled=call.cancelled)
-                self._ask(call, tier, detail, raw=True)
-            elif verdict == "ask" and not (tier in ("data", "info") and shares):
-                self._ask(call, tier, self.main(_describe, call, cancelled=call.cancelled))
+            if notes or verdict == "ask" and not (tier in ("data", "info") and shares):
+                preview, detail = self.main(_describe, call, cancelled=call.cancelled)
+                then = self._share_verdict(call, raw) if shares else ""
+                if notes:  # asked in every mode, and only for this once
+                    preview = "\n".join(notes + ([preview] if preview else []))
+                    detail = "\n".join(notes) + "\n\n" + detail
+                self._ask(call, tier, detail, raw=bool(notes), preview=preview, then=then)
             if call.cancelled() or self._verdict(call, tier) == "deny":
                 raise Refused("The call was cancelled.")
             status = "failed"
@@ -244,7 +265,7 @@ class Gateway(QObject):
                 share = self._share_verdict(call, raw)
                 if share == "ask":
                     shown = json.dumps(picture.facts if picture else result, ensure_ascii=False, indent=1)
-                    self._ask(call, "data", shown, picture, raw)
+                    self._ask(call, "data", shown, picture, raw, content=picture.facts if picture else result)
                 elif share == "deny":
                     raise Refused("The call was cancelled.")
             status = "done"
@@ -291,11 +312,11 @@ class Gateway(QObject):
                                                            str(call.arguments.get("algorithm", "")), raw=raw),
                          cancelled=call.cancelled)
 
-    def _ask(self, call, tier, detail, picture=None, raw=False):
+    def _ask(self, call, tier, detail, picture=None, raw=False, preview="", content=None, then=""):
         if call.cancelled():
             raise Refused("The call was cancelled.")
-        approval = Approval(call, tier, detail, picture, self.main(self.grants.choices, tier, raw, call.who,
-                                                                   cancelled=call.cancelled))
+        choices = self.main(self.grants.choices, tier, raw, call.who, cancelled=call.cancelled)
+        approval = Approval(call, tier, detail, picture, choices, raw, preview, content, then)
         with self._lock:
             self.approvals.append(approval)
         self.asked.emit(approval)
@@ -391,7 +412,7 @@ def log_path():
 
 
 def _describe(call):
-    """What an approval request shows about a call."""
-    summary = call.tool.preview(call.arguments) + "\n\n" if call.tool.preview else ""
-    return summary + (json.dumps(call.arguments, ensure_ascii=False, indent=1)
-                      if call.arguments else tr("No further details."))
+    """(the tool's own words about a call, or ''; those words with the exact arguments)."""
+    preview = call.tool.preview(call.arguments) if call.tool.preview else ""
+    exact = json.dumps(call.arguments, ensure_ascii=False, indent=1) if call.arguments else tr("No further details.")
+    return preview, f"{preview}\n\n{exact}" if preview else exact
