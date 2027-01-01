@@ -264,15 +264,15 @@ One dock panel with three tabs.
 
 | Tools | MCP permissions |
 | :---: | :---: |
-| <img src="docs/images/panel-tools.png" width="400" alt="Tools tab: searchable forestry categories with a description of the selected tool"> | <img src="docs/images/panel-mcp.png" width="400" alt="MCP tab: server off, no clients, read only switched on"> |
+| <img src="docs/images/panel-tools.png" width="400" alt="Tools tab: searchable forestry categories with a description of the selected tool"> | <img src="docs/images/panel-mcp.png" width="400" alt="MCP tab: server off, read only switched on, and the permission for each kind of action"> |
 | Search the tools by task, read what one does, then open it. | The server is off by default. You decide what clients and the assistant may do. |
 
-| Assistant: every step is shown and asked | Assistant in a dark theme: results and method |
+| Assistant: every step is shown and asked | Assistant: results and method |
 | :---: | :---: |
-| <img src="docs/images/panel-assistant.png" width="400" alt="Assistant tab: tool cards and a question before a run, pointing out a value that the model chose instead of the default"> | <img src="docs/images/panel-assistant-dark.png" width="400" alt="Assistant tab in a dark theme: a card for the new layer with method and assumptions, and the answer with totals"> |
+| <img src="docs/images/panel-assistant.png" width="400" alt="Assistant tab: a question before a run, with the method to confirm and a choice of how long running the tool is allowed"> | <img src="docs/images/panel-assistant-result.png" width="400" alt="Assistant tab: a card for the new layer with its statistics, and the answer with totals and method"> |
 | Your own API key or a local model. Nothing runs or leaves without your permission. | A card for each new layer; the answer names the method and what was not checked. |
 
-The QGIS screenshots use made-up data and Gemini; they were taken before the last interface changes.
+The QGIS screenshots use made-up data; the Assistant pictures are from runs with Gemini.
 
 ### RustGIS and GeoLibre
 
@@ -314,7 +314,7 @@ a lot, and the colour method without a model reports more than two positions per
 
 * [CI](https://github.com/Ahmedseko/forestry-toolkit-core/actions) runs the tests, Flake8 and Bandit on every push, and
   CodeQL checks the code.
-* 0.1.2 on Windows, QGIS 3.40.13, 3.44.5 and 4.4.0: 547 tests in the suite, 523 passed and 24 skipped on each.
+* 0.1.2 on Windows, QGIS 3.40.13, 3.44.5 and 4.4.0: 548 tests in the suite, 524 passed and 24 skipped on each.
 * The QGIS Plugin Repository security scan of 0.1.1 passed all 5 checks and the Qt6 check (27 December 2026).
 * Test evidence and its limits: [testing](docs/TESTING.md).
 

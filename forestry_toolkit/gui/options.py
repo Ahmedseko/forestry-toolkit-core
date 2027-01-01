@@ -146,6 +146,7 @@ class OptionsPage(QgsOptionsPageWidget):
         self.model = QComboBox()
         self.model.setEditable(True)
         self.test, self.answer = QPushButton(tr("Test the connection")), _note("")
+        self.hint.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)  # the link by keyboard too
         form.addRow(tr("Service"), self.provider)
         form.addRow(tr("Address"), self.url)
         form.addRow(tr("API key"), self.key)
@@ -178,6 +179,7 @@ class OptionsPage(QgsOptionsPageWidget):
         self.output.setFilePath(policy.setting("output_dir", ""))
         self.output.lineEdit().setPlaceholderText(str(policy.output_dir()))
         self.folders = QPlainTextEdit(policy.setting("folders", "").replace("|", "\n"))
+        self.folders.setTabChangesFocus(True)  # Tab goes on to the next field
         self.folders.setFixedHeight(self.folders.fontMetrics().lineSpacing() * 3 + 14)
         # A text box asks for spare height by default, which opens gaps in this section on a tall window.
         self.folders.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -312,6 +314,8 @@ def _note(text):
     label.setWordWrap(True)
     label.setTextFormat(Qt.TextFormat.RichText)
     label.setOpenExternalLinks(True)
+    if "<a " in text:
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)  # the link by keyboard too
     return label
 
 

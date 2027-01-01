@@ -425,6 +425,17 @@ class Ai(unittest.TestCase):
         self.assertEqual((rights.combos["write"].currentData(), rights.combos["write"].findData("blocked")), ("ask", -1))
         self.assertEqual(policy.mode("write"), "ask")
 
+    def test_settings_page_works_with_the_keyboard_alone(self):
+        from qgis.PyQt.QtWidgets import QLabel
+        page = OptionsPage(None)
+        page.provider.setCurrentIndex(page.provider.findData("openai"))
+        self.assertTrue(page.folders.tabChangesFocus(), "Tab must leave the box with the folders")
+        links = [w for w in page.findChildren(QLabel) if "<a " in w.text()]
+        self.assertGreaterEqual(len(links), 2)  # the FIRMS key and the key of the chosen service
+        for label in links:
+            self.assertTrue(label.textInteractionFlags() & Qt.TextInteractionFlag.LinksAccessibleByKeyboard,
+                            label.text())
+
     def test_settings_page(self):
         self.addCleanup(policy.set_setting, "provider", policy.setting("provider", ""))
         policy.set_setting("provider", "")
