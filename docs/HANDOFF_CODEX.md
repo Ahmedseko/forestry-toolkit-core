@@ -257,27 +257,17 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * If funded, ask for an independent security review of `mcp/`, `assist/` (gateway, grants, policy, allowed algorithms),
   `ai/` with `net.py`, and `secrets_store.py`.
 
-## Checkpoint, 1 January 2027 (Claude Code, Claude Sonnet 5.6): interface fixes, not committed
+## Checkpoint, 1 January 2027 (Claude Code, Claude Sonnet 5.6): 0.1.2 final candidate
 
-* Findings F01, F03 to F15 of the review of 0.1.2 are fixed in the working tree on `develop`; nothing is committed,
-  pushed or published. The owner reviews `Desktop/Forestry_Toolkit_UI_UX_Review_V2` first.
-* F02 (one access violation on "Create a field database") could not be reproduced and the code is unchanged. The only
-  clue: a Python deprecation warning from a worker thread after `saveStyleToDatabase`.
-* The 0.1.2 ZIP built on 29 December and any copy of it are out of date. Rebuild with
-  `scripts/package.py`, then update the checksum in [SUBMISSION.md](SUBMISSION.md), which still holds a placeholder.
-
-### Later the same day: refinement after the V2 review
-
-* The maintainer approved V2; it is committed locally as `5cb5da0`, **not pushed**. The changes below are **not
-  committed**. The owner reviews `Desktop/Forestry_Toolkit_UI_UX_Review_V3` next.
-* Permission rules, both approved by the maintainer before they were made: a method question no longer limits running
-  to "once" (a remembered choice covers running, never the method; when running is allowed already only the method is
-  confirmed), and a run with the same algorithm, parameters and input layers as the confirmed one is not asked again
-  (forgotten with a new chat, another project or "Stop all work"). Web, edit, delete and sending rows stay "once".
-* Assistant: "You" caption, labels on result card buttons when they fit, coloured status, "Writing the answer",
-  examples before a service is chosen.
-* Tried for real: Gemini (trial profile) and the Claude Code CLI as MCP client, both with made-up data. Not tried:
-  FIRMS (no key), ONNX (no permitted model), other services and MCP apps, Linux, macOS, screen readers.
+* The maintainer reviewed V2 and V3 of the interface work and approved V3 as the final candidate of 0.1.2
+  Experimental: fixes F01 and F03 to F15, the permission changes (method confirmation apart from the run permission; an
+  identical confirmed run is not asked again) and the assistant refinement. **No new features before publication.**
+* Approved: commit, push to `develop`, merge to `main` once CI and CodeQL pass (see the Actions tab). **Not approved:**
+  upload to the QGIS Plugin Repository, new tags or releases.
+* Package: `forestry_toolkit-0.1.2.zip`, SHA-256 `72c5157094c3d402dcda3f8a72bdde7c12435a45e7f631a47c7b3cb0aa46bbe7`; see [SUBMISSION.md](SUBMISSION.md), also for how it
+  differs from the GitHub pre-release. Test results: [TESTING.md](TESTING.md).
+* Open, recorded in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md): method confirmation does not notice edited layer
+  content; F02 not reproduced; F09 belongs to QGIS.
 
 ## 8. Next work
 

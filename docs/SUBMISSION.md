@@ -5,7 +5,7 @@
 | Version | GitHub | QGIS Plugin Repository |
 | --- | --- | --- |
 | 0.1.1 Experimental | tag `v0.1.1-submitted`, commit `3dda241` | **published**, plugin ID 7676, uploaded 27 December 2026 |
-| 0.1.2 Experimental | [pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), tag `v0.1.2-experimental` (`e0a9136`) | **not uploaded**; waits for the maintainer's approval |
+| 0.1.2 Experimental | earlier build: [pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), tag `v0.1.2-experimental` (`e0a9136`) | **not uploaded**; the package below waits for the maintainer's approval |
 
 Listing: <https://plugins.qgis.org/plugins/forestry_toolkit/>. The maintainer reported a security scan result of 100%
 for 0.1.1. The AI assistant checked on 1 January 2027 that the version page says approved and that its download matches
@@ -19,13 +19,12 @@ Do not rebuild or upload 0.1.1. A local copy is in `dist/submitted/`, SHA-256
 
 ## The 0.1.2 package for the repository
 
-The plugin code is the same as in the GitHub pre-release. The homepage and licence links in `metadata.txt` now point
-at `main`, and the README and changelog text are newer, so this ZIP has **a different checksum from the GitHub asset**
-of the same name (`bbaae887da59...`). Upload the file below, not the GitHub asset.
-
-The size and SHA-256 are written here once the package to upload is approved; the code is still under review.
-
-Build from a full, clean checkout. Record `git rev-parse HEAD` with the file.
+| | |
+| --- | --- |
+| File | `forestry_toolkit-0.1.2.zip` |
+| SHA-256 | `72c5157094c3d402dcda3f8a72bdde7c12435a45e7f631a47c7b3cb0aa46bbe7` |
+| Size | 509425 bytes, 122 members |
+| Source | the plugin files, README, LICENSE and notices of the commit "Prepare 0.1.2 for the QGIS Plugin Repository" on `main` |
 
 ```sh
 python scripts/package.py
@@ -34,6 +33,16 @@ python -m zipfile -t dist/forestry_toolkit-0.1.2.zip
 ```
 
 Compressed bytes may vary across zlib versions. The audit compares every uncompressed member with its Git blob.
+
+### It is not the ZIP of the GitHub pre-release
+
+The asset of `v0.1.2-experimental` (29 December 2026, SHA-256 `bbaae887da59...`, 121 members) is an earlier build of the
+same version number: 23 members differ and `gui/style.py` is new. Leave that tag and its assets as they are.
+
+Proposed, and **only after the maintainer approves**: upload the ZIP above to the QGIS Plugin Repository; then tag the
+same source `v0.1.2`, which makes the release workflow build a draft; replace the ZIP of the draft with the uploaded
+file so that both places have one checksum; publish it as a pre-release that says it replaces
+`v0.1.2-experimental`.
 
 ## Submission fields
 
@@ -51,6 +60,24 @@ Compressed bytes may vary across zlib versions. The audit compares every uncompr
 * Preserve [third-party notices](../THIRD_PARTY_NOTICES.md), [SBOM](SBOM.md), [model rules](MODEL_LICENSES.md)
   and [AI disclosure](AI_PROVENANCE.md). No downloaded dependency, model, screenshot or binary in the ZIP.
 
+## What the repository checks on upload
+
+Read on 1 January 2027: [publishing](https://plugins.qgis.org/docs/publish),
+[approval](https://plugins.qgis.org/docs/approval), [security scanning](https://plugins.qgis.org/docs/security-scanning)
+and [QGIS 4 migration](https://plugins.qgis.org/docs/migrate-qgis4/).
+
+| Requirement | State of this package |
+| --- | --- |
+| At most 25 MB, no binaries, no `__pycache__` or hidden folders, folder name without "plugin" | met; text files only |
+| README and LICENSE inside, licence compatible with GPL-2.0-or-later | met (GPL-3.0) |
+| Homepage, tracker and repository public; dependencies named in `about`; changelog for the version | met |
+| `qgisMaximumVersion=4.99` for QGIS 4; `supportsQt6` is no longer used | met |
+| Bandit and detect-secrets (critical findings block a version) | run locally on the ZIP: no findings |
+| Flake8 (informational) | only E501 with default settings; the project uses 120 characters |
+| Source on the repository equals the ZIP | checked by `publication_audit.py` |
+
+The repository's own scan and Qt6 check run after upload; their result is not known before that.
+
 ## Owner checks before upload
 
 - [ ] Match the candidate to the public source commit. Check Actions, version, links and [test evidence](TESTING.md).
@@ -64,7 +91,3 @@ Compressed bytes may vary across zlib versions. The audit compares every uncompr
 - [ ] Decide on merge and public release separately. Confirm contact delivery, account and final permission.
 - [ ] Use the owner's [QGIS upload portal](https://plugins.qgis.org/plugins/add/). Follow the normal review
       route. Inspect security and Qt6 results, respond to volunteers and keep publication pending their decision.
-
-Official references checked 27 December 2026:
-[publishing](https://plugins.qgis.org/docs/publish), [approval](https://plugins.qgis.org/docs/approval)
-and [QGIS 4 migration](https://plugins.qgis.org/docs/migrate-qgis4/).
