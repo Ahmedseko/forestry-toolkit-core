@@ -6,8 +6,10 @@
 * Live NASA FIRMS requires an owner-supplied map key. STAC returned items from two public services on 27 December 2026.
 * The assistant with Claude, OpenAI, another service in OpenAI format, Ollama or LM Studio. Only Gemini (free tier,
   one model) was tried for real; the others only against a stand-in service on this computer.
-* The MCP server with Claude Desktop, Codex or the window of the MCP Inspector. Claude Code was tried once with the code
-  of 0.1.1, not with 0.1.2; the command line of the Inspector was tried with 0.1.2.
+* The MCP server with Claude Desktop, Codex or the window of the MCP Inspector. The Claude Code CLI was tried over HTTP
+  with 0.1.2 on 1 January 2027; the stdio bridge and the command line of the Inspector only with an earlier build of 0.1.2.
+* Display scaling above 100 % on Windows: 125 % and 150 % were only simulated with `QT_SCALE_FACTOR`. Screen readers
+  were not tried.
 * The rate limit and timeout messages of the assistant against a real service (tried in the running program with a
   stand-in service on this computer, with the time limit shortened).
 * ONNX models on a GPU. The CPU path is tested with small test models.
@@ -89,11 +91,27 @@ On public tiles from a plantation that neither the model nor the defaults had se
 * Without the Trusted or Agent mode a long task stops at every step until you answer; with a service elsewhere, the
   Trusted mode still asks before every result is sent.
 
+## Follow-ups after 0.1.2
+
+Recorded on 1 January 2027; nothing of this is changed in 0.1.2.
+
+* **Method confirmation and changed layer content.** A run with the same algorithm, parameters and input layers as the
+  confirmed one is not asked about again, also when the features or values of a layer were edited in between (for
+  example a height column that now holds total instead of bole height). Until then: start a new chat, change the
+  project or press **Stop all work** to be asked again. A possible follow-up is to take a fingerprint of the input
+  layers into what counts as the same run.
+* The text of a method question is long; in a short dock it has to be scrolled.
+* After **Stop all work** a waiting client is told "The user declined this"; the call is cancelled, the wording is general.
+* The help panel of QGIS's own algorithm dialog is hard to read in a dark theme (QGIS style sheet, not changed).
+* One access violation on "Create a field database", seen once on 29 December 2026 during a review, was not reproduced;
+  the code is unchanged.
+* The screenshots in the README are from before the last interface changes.
+
 ## By platform
 
 | Platform | Main limits |
 | --- | --- |
-| QGIS | the sections above; 0.1.2 is a candidate; Windows desktop checked by hand or script, Linux by CI only, macOS not at all |
+| QGIS | the sections above; 0.1.2 is experimental; Windows desktop checked by hand or script, Linux by CI only, macOS not at all |
 | RustGIS | three tools; RGB counting accuracy not measured; counts can differ from QGIS by a tree because the image is resampled on a slightly different grid ([testing](TESTING.md)); Windows desktop only |
 | GeoLibre | three tools on point or table-like layers; the web app was not tried; equations are a copy, held equal by tests |
 

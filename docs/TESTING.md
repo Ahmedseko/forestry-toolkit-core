@@ -16,7 +16,8 @@ cancellation, plugin translations and icons, the MCP protocol, authentication an
 fake model service, and the panels without a desktop.
 
 Results on Windows 11 (27 December 2026): 453 tests passed on each version, with zero failures, errors or skips.
-These are local results. See the [CI runs](https://github.com/Ahmedseko/forestry-toolkit-core/actions) for Linux.
+These are local results. See the [CI runs](https://github.com/Ahmedseko/forestry-toolkit-core/actions) for Linux. The
+latest results are in [0.1.2 final candidate](#012-final-candidate-1-january-2027) at the end.
 
 | QGIS | Qt | Python | GDAL | NumPy | Unit tests | Desktop check |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -36,8 +37,8 @@ saves pictures of the tabs to look at.
 
 ## Not tested
 
-Live NASA FIRMS, AI services other than Gemini, Claude Desktop and Codex as MCP clients, ONNX models on a GPU
-and macOS. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+Live NASA FIRMS, AI services other than Gemini, Claude Desktop and Codex as MCP clients, ONNX models on a GPU,
+screen readers and macOS. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Accuracy checks of 28 December 2026
 
@@ -396,3 +397,43 @@ QGIS wrote.
 * Earlier local functional checks covered 69 of 71 algorithms, 41 of 41 gateway tools and 14 HTTP checks.
   Independent calculations covered 39 checks across 24 algorithms. The STAC run above is separate. These historical
   checks do not establish field accuracy or a repeat of the entire local dataset run on the current commit.
+
+## 0.1.2 final candidate, 1 January 2027
+
+Windows 11. Made-up data only.
+
+| Check | Result |
+| --- | --- |
+| Suite on QGIS 3.40.13, 3.44.5 and 4.4.0 | 547 tests in the suite; **523 passed, 24 skipped**, none failed, on each |
+| Desktop lifecycle, QGIS 3.44.5 and 4.4.0 | 12 of 12 cases on each; QGIS 3.40 runs them in CI |
+| Flake8 7 (plugin, tests, scripts), Bandit 1.9.4 (medium and higher) | clean |
+| Scanners of the QGIS repository on the ZIP: Bandit (all severities), detect-secrets 1.5.0 | no findings |
+| Flake8 with default settings on the ZIP | only E501 (the project uses 120 characters); not blocking |
+| `publication_audit.py` (ZIP equals Git blobs; history and files) | no flags |
+| Interface: light, Night Mapping, narrow dock, 125 % and 150 % (`QT_SCALE_FACTOR`, simulated) | no clipped text in plugin widgets |
+| All 71 algorithms in a running QGIS (build before the last interface changes; their code is the same) | 69 run; `firmshotspots` needs a key and `treedetectiononnx` a model |
+
+The two real integrations below ran on builds whose plugin code differs from the final package only in interface texts,
+metadata and README.
+
+**Google Gemini** (`models/gemini-3.5-flash-lite`, free tier, trial profile, the key not read by any script):
+
+| Step | Asked in QGIS | Result |
+| --- | --- | --- |
+| List the layers | send the result (allowed for the session) | completed |
+| Tree volume (search, parameters, fields, run) | send the fields; method and run; send the result | completed |
+| The same run again | nothing | completed |
+| Form factor 0.6 | only the method | completed |
+| Another project, list the layers | asked again | completed |
+| Stop while the answer streams | | cancelled |
+
+**Claude Code CLI 2.1.295** (Haiku; no user settings, hooks or built-in tools) over HTTP to the MCP server:
+
+| Run | Calls | Questions | Result |
+| --- | --- | --- | --- |
+| First | list, volume, buffer, volume and buffer again | 5; none for the two repeats | completed |
+| New Claude Code process | list, volume, buffer | 0 | completed |
+| After revoking the volume permission | volume | 1, denied | Claude reported the refusal |
+| Another project | buffer twice, "Allow once" | 4 | completed |
+| Back to the first project | buffer | 1, only to send the result | the project permission held |
+| Stop all work while a question waits | volume | 1 | cancelled |

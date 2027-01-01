@@ -15,9 +15,10 @@ The 71 Processing algorithms work in the toolbox, batch mode, Model Designer and
 See the [feature matrix](docs/FEATURE_MATRIX.md) for native QGIS shortcuts and experimental methods.
 
 **Status: experimental.** 0.1.1 is published (experimental) at the
-[QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_toolkit/). 0.1.2 is a
-[pre-release on GitHub](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), not yet in the QGIS Plugin Repository. Tests run on Windows and Linux with synthetic data on QGIS 3.40, 3.44 and 4.4. Field accuracy, live FIRMS,
-AI services other than Gemini and macOS remain unverified. See [known limitations](docs/KNOWN_LIMITATIONS.md) before you
+[QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_toolkit/). 0.1.2, experimental, is not yet in the
+QGIS Plugin Repository; the [GitHub pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental)
+holds an earlier build of it. Tests run on Windows and Linux with synthetic data on QGIS 3.40, 3.44 and 4.4. Field
+accuracy, live FIRMS, AI services other than Gemini and macOS remain unverified. See [known limitations](docs/KNOWN_LIMITATIONS.md) before you
 rely on a result.
 
 * Works offline and without an account. Only the fire hotspot and satellite search tools download data.
@@ -31,7 +32,7 @@ rely on a result.
 
 | Platform | Status |
 | --- | --- |
-| QGIS | Plugin Repository: 0.1.1 (experimental). GitHub: 0.1.2 pre-release |
+| QGIS | Plugin Repository: 0.1.1 (experimental). 0.1.2 (experimental) is not uploaded yet |
 | ArcGIS Pro | Available in its own repository: [Ahmedseko/forestry-toolkit](https://github.com/Ahmedseko/forestry-toolkit) |
 | GeoLibre | Experimental, tree biomass and carbon, tree and log volume, GitHub pre-release only (`hosts/geolibre/`) |
 | RustGIS | Experimental, tree and palm counting, plantation rows, narrow tracks, GitHub pre-release only (`hosts/rustgis/`) |
@@ -237,18 +238,19 @@ All three are optional. The core tools need none of them.
   first; deleting is refused by default. See the [MCP guide](docs/MCP_GUIDE.md).
 * **GeoAI:** tree detection and road extraction with your own ONNX model (ONNX Runtime needed). No model is bundled.
 * **AI Assistant:** a chat panel in QGIS for your own API key or a local model, with streamed answers, tool and result
-  cards, and permission modes. Read only by default. See the [AI guide](docs/AI_GUIDE.md).
+  cards, and permission modes. Read only by default. Confirming a scientific method is separate from allowing a tool to
+  run. See the [AI guide](docs/AI_GUIDE.md).
 
-### What was tried with real services (0.1.2 candidate)
+### What was tried with real services (0.1.2)
 
 | Integration | Status |
 | --- | --- |
-| Google Gemini API, free tier (`models/gemini-3.5-flash-lite`) | **Real service**: QGIS 3.44.5, made-up data, this one model |
+| Google Gemini API, free tier (`models/gemini-3.5-flash-lite`) | **Real service**, 1 January 2027: QGIS 3.44.5, made-up data, this one model |
 | Claude (Anthropic) API, OpenAI API, other services in OpenAI format | **Stand-in service only**, on this computer; never called for real |
 | Ollama, LM Studio | **Stand-in service only**; never run with a real local model |
-| Claude Code as MCP client | Real client, once, with the code of **0.1.1** (28 December 2026); not repeated on 0.1.2 |
-| MCP server and stdio bridge of 0.1.2 | Running QGIS 3.44.5 with **our own test client**, no third-party program |
-| MCP Inspector 2.21.0, command line | Real client, QGIS 3.44.5, over HTTP and the stdio bridge |
+| Claude Code CLI 2.1.295 as MCP client, over HTTP | **Real client**, 1 January 2027: QGIS 3.44.5, made-up data, permissions reused, revoked and stopped |
+| MCP stdio bridge | Our own test client and the MCP Inspector, on an earlier build of 0.1.2 (29 December 2026) |
+| MCP Inspector 2.21.0, command line | Real client, QGIS 3.44.5, over HTTP and the stdio bridge, earlier build of 0.1.2 |
 | Claude Desktop, Codex | **Not tested** |
 | Public STAC services (satellite image search) | Real, two services (27 December 2026) |
 | NASA FIRMS (needs a key), macOS, GPU inference | **Not tested** |
@@ -270,7 +272,7 @@ One dock panel with three tabs.
 | <img src="docs/images/panel-assistant.png" width="400" alt="Assistant tab: tool cards and a question before a run, pointing out a value that the model chose instead of the default"> | <img src="docs/images/panel-assistant-dark.png" width="400" alt="Assistant tab in a dark theme: a card for the new layer with method and assumptions, and the answer with totals"> |
 | Your own API key or a local model. Nothing runs or leaves without your permission. | A card for each new layer; the answer names the method and what was not checked. |
 
-The QGIS screenshots use made-up data and Gemini.
+The QGIS screenshots use made-up data and Gemini; they were taken before the last interface changes.
 
 ### RustGIS and GeoLibre
 
@@ -310,7 +312,9 @@ a lot, and the colour method without a model reports more than two positions per
 
 ## Checks
 
-* [CI](https://github.com/Ahmedseko/forestry-toolkit-core/actions) runs the tests, Flake8 and Bandit on every push.
+* [CI](https://github.com/Ahmedseko/forestry-toolkit-core/actions) runs the tests, Flake8 and Bandit on every push, and
+  CodeQL checks the code.
+* 0.1.2 on Windows, QGIS 3.40.13, 3.44.5 and 4.4.0: 547 tests in the suite, 523 passed and 24 skipped on each.
 * The QGIS Plugin Repository security scan of 0.1.1 passed all 5 checks and the Qt6 check (27 December 2026).
 * Test evidence and its limits: [testing](docs/TESTING.md).
 
@@ -322,8 +326,7 @@ From the [QGIS Plugin Repository](https://plugins.qgis.org/plugins/forestry_tool
 2. On the **Settings** tab, tick **Show also experimental plugins**.
 3. On the **All** tab, search for **Forestry Toolkit** and click **Install Experimental Plugin**.
 
-To try 0.1.2, take the ZIP from the [GitHub pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental), or from a checkout of this repository run
-`python scripts/package.py`. In QGIS choose **Plugins > Manage and Install Plugins > Install from ZIP** and select
+To try 0.1.2, run `python scripts/package.py` in a checkout of `main` (the GitHub pre-release holds an earlier build). In QGIS choose **Plugins > Manage and Install Plugins > Install from ZIP** and select
 the ZIP it wrote in `dist/` (now `forestry_toolkit-0.1.2.zip`). This page describes `main`; the source of
 the published 0.1.1 is
 [fixed at commit 3dda241](https://github.com/Ahmedseko/forestry-toolkit-core/tree/3dda24177a834799313c328ff9da6a1323c97154). See [installation](docs/INSTALLATION.md) and

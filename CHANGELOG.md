@@ -2,11 +2,11 @@
 
 ## 0.1.2 Experimental
 
-[GitHub pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental) of 29 December 2026. **Not yet in the QGIS Plugin
-Repository.** The package prepared for the repository has the same plugin code; its homepage and licence links point
-at `main` and its README and changelog text are newer, so its checksum differs from the GitHub asset.
+Prepared for the QGIS Plugin Repository on 1 January 2027; **not uploaded yet**. The
+[GitHub pre-release](https://github.com/Ahmedseko/forestry-toolkit-core/releases/tag/v0.1.2-experimental) of 29 December
+2026 is an **earlier build** of 0.1.2: its plugin code differs from this one.
 
-Changes after that pre-release, from the interface review of 1 January 2027:
+Changes after that pre-release, from the interface reviews of 1 January 2027:
 
 * Fixed: "Forestry style for a layer" crashed QGIS when a raster was active. Its field inputs are now expressions.
 * Fixed: the keys + and * on the list of tools raised a Python error.
