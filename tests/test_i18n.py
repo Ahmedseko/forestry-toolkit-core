@@ -48,7 +48,7 @@ def interface_texts():
     yield from (text for choice in approvals.CHOICES.values() for text in choice)
     yield from (*approvals.EFFECTS.values(), *approvals.AFTER.values(), *(t for pair in permissions.SCOPES for t in pair))
     yield from base.ALIASES.values()
-    yield from grants.WHY_NOT
+    yield from grants.WHY_NOT.values()
     yield from (word for *_, word in messages.STATUS.values())
     for quantity, _, assumed in methods.METHODS.values():
         yield from (quantity, *assumed)

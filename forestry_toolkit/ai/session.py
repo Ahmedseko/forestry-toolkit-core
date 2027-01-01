@@ -189,6 +189,9 @@ class Session(QObject):
 
         def piece(text):
             if chat is self.chat:
+                writing = tr("Writing the answer …")
+                if self.activity != writing:
+                    self._now(writing)
                 self.partial.emit(text)
         try:
             for _ in range(self._steps):

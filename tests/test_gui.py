@@ -223,7 +223,7 @@ class Ai(unittest.TestCase):
         panel._partial("lo**")
         panel.redraw.stop()
         panel._draw_stream()
-        self.assertEqual(panel.items[0].view.toPlainText(), "Hello")
+        self.assertEqual(panel.items[0].view.toPlainText(), "Hello ▍")  # more is coming
         self.assertTrue(panel.items[0].copy.isHidden(), "no Copy while it is being written")
         panel._add("assistant", "**Hello** you")
         self.assertEqual([item.text for item in panel.items], ["**Hello** you"])

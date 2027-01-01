@@ -50,14 +50,17 @@ def _store(name, rows):
 
 
 # Why a yes cannot be remembered, shown next to the choice (gui/approvals.py).
-WHY_NOT = (
-    "Web services, changes to existing data and deletions are asked about every time.",
-    "This question is asked every time: it sends rows, values, coordinates or a picture, or it has a warning that you "
-    "need to see.",
-    "Save the project first: this choice belongs to one saved project.",
-    "A client that may send data elsewhere cannot be remembered this long.",
-    "Results are never shared automatically in every project.",
-)
+WHY_NOT = {
+    "network": "This uses a web service, so it is asked about every time.",
+    "edit": "This changes existing data or saves the project, so it is asked about every time.",
+    "delete": "This deletes features, so it is asked about every time.",
+    "raw": "This sends rows, values, coordinates or a picture, so it is asked about every time.",
+    "unsaved": "Save the project first: this choice belongs to one saved project.",
+    "remote": "This client may send data elsewhere, so it cannot be allowed in every project.",
+    "remote_data": "This client may send data elsewhere: sending results to it is remembered only until QGIS or the "
+                   "project closes.",
+    "data": "Results are never sent automatically in every project.",
+}
 
 
 class Grants:
@@ -115,12 +118,14 @@ class Grants:
         if choice in self.choices(tier, raw, who):
             return ""
         if tier in ONCE_ONLY:
-            return WHY_NOT[0]
+            return WHY_NOT[tier]
         if raw:
-            return WHY_NOT[1]
-        if choice == "project" and not project_key():
-            return WHY_NOT[2]
-        return WHY_NOT[4] if is_local(who) else WHY_NOT[3]
+            return WHY_NOT["raw"]
+        if tier == "data" and not is_local(who):
+            return WHY_NOT["remote_data"]
+        if choice == "project":
+            return WHY_NOT["unsaved"]
+        return WHY_NOT["data" if tier == "data" else "remote"]
 
     def _rows(self, who, tier, tool, algorithm):
         key = project_key()

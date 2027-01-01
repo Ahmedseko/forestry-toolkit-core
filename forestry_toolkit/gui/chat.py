@@ -15,7 +15,7 @@ from ..assist.grants import is_local
 from ..i18n import tr
 from .messages import AssistantMessage, FileCard, Note, ResultCard, ToolCard, UserMessage
 from .options import settings_applied
-from .style import link, muted
+from .style import colour, link, muted
 from .tools import open_settings, theme
 
 SUGGESTIONS = (
@@ -251,7 +251,7 @@ class ChatPanel(QWidget):
             without = tr("The model runs elsewhere. Without asking: changing the view, running tools that add new layers "
                          "or files, and sending the service the names, structure and totals of the results.")
         still = tr("Still asked every time: rows, attribute values, coordinates and map pictures, web services, changing "
-                   "or deleting data, saving the project, and method values that the assistant chose itself.")
+                   "or deleting data, saving the project, and a method that is new or has changed.")
         answer = QMessageBox.question(self, "Forestry Toolkit", "\n\n".join((start, without, still)),
                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                                       QMessageBox.StandardButton.No)
@@ -284,12 +284,13 @@ class ChatPanel(QWidget):
         problem = self._problem()
         if problem:
             text, (target, label) = problem
-            self.welcome.setText(f'<p>{text}</p><p>{link(self, target, label)}</p>')
+            first = f'<p>{text}</p><p>{link(self, target, label)}</p>'
         else:
-            self.welcome.setText("<p>" + html.escape(tr(
-                "The assistant looks at your project, explains tools and runs them when you allow it. It can be wrong: "
-                "check what matters.")) + "</p><p>" + html.escape(tr("For example:")) + "</p>" + "".join(
-                f'<p>{link(self, f"ask:{i}", tr(s))}</p>' for i, s in enumerate(SUGGESTIONS)))
+            first = "<p>" + html.escape(tr("The assistant looks at your project, explains tools and runs them when you "
+                                           "allow it. It can be wrong: check what matters.")) + "</p>"
+        # Shown before a service is chosen too: picking one writes it into the message box and sends nothing.
+        self.welcome.setText(first + "<p><b>" + html.escape(tr("For example:")) + "</b></p>" + "".join(
+            f'<p>› {link(self, f"ask:{i}", tr(s))}</p>' for i, s in enumerate(SUGGESTIONS)))
         self.welcome.show()
 
     def text(self):
@@ -317,21 +318,32 @@ class ChatPanel(QWidget):
             self.animation.stop()
             self._end_stream()
             self._save()
-        self.spinner.setVisible(busy)
 
     def _waiting(self):
         """The status line and the running card say when the answer waits for the user."""
-        asked = self.session.busy and any(a.call.who == self.session.who for a in self.gateway.approvals)
+        busy = self.session.busy
+        asked = busy and any(a.call.who == self.session.who for a in self.gateway.approvals)
         activity = tr("Awaiting your permission (see above)") if asked else self.session.activity
         self.status.setText(activity)
         self.status.setToolTip(activity)
+        # Colour and symbol repeat what the words say: working, waiting for the user, done, failed or stopped.
+        symbol, shade = {"completed": ("✓", "success"), "failed": ("✗", "error"),
+                         "cancelled": ("■", "muted")}.get(self.session.outcome, ("", "muted"))
+        if busy:
+            symbol, shade = ("◔", "warning") if asked else (SPINNER[self._frame], "running")
+        style = f"QLabel {{ color: {colour(self, shade)}; }}"
+        self.status.setStyleSheet(style)
+        self.spinner.setStyleSheet(style)
+        self.spinner.setText(symbol)
+        self.spinner.setVisible(bool(activity))
         for card in self.cards.values():
             if card.status == ("running" if asked else "waiting"):
                 card.update_state({**card.state, "status": "waiting" if asked else "running"})
 
     def _animate(self):
         self._frame = (self._frame + 1) % len(SPINNER)
-        self.spinner.setText(SPINNER[self._frame])
+        if self.spinner.text() != "◔":  # waiting for the user does not spin
+            self.spinner.setText(SPINNER[self._frame])
 
     def _button(self):
         if self.session.busy:
@@ -492,7 +504,11 @@ class ChatPanel(QWidget):
     def _link(self, url):
         kind = url.scheme()
         if kind == "ask" and not self.items and url.path() in {str(i) for i in range(len(SUGGESTIONS))}:
-            self._send(tr(SUGGESTIONS[int(url.path())]))
+            if self._problem():
+                self.input.setPlainText(tr(SUGGESTIONS[int(url.path())]))
+                self.input.setFocus()
+            else:
+                self._send(tr(SUGGESTIONS[int(url.path())]))
         elif kind == "settings":
             open_settings(self.iface)
             self.reload()

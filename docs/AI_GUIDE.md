@@ -50,8 +50,7 @@ Service and model can then be changed at the top of the Assistant tab.
 
 In **every** mode these are asked each time: sending rows, attribute values, coordinates or map pictures; web services;
 editing existing features and saving the project; deleting (refused unless you set it to "Ask" on the MCP tab). Also
-asked, once only: a run where the model chose a value that decides the number (equation, form factor, wood density,
-expansion factor, root ratio, carbon fraction, DBH or height field) or changed the method used earlier in the chat.
+asked: a method that is new or has changed (see below).
 No mode overwrites a file, and no tool can read your API keys.
 
 ### A model on this computer or elsewhere
@@ -80,7 +79,13 @@ For the assistant and MCP clients (not for the Processing toolbox that you use y
 * **The method is yours to confirm.** Before the first run of a tool that has a scientific choice (volume, biomass, log
   volume, carbon stock, stand table, sample plot design, slope classes, erosion risk, tree detection from images) you
   see the method, its values and assumptions and are asked, in every mode, also when everything is at its default. A
-  later change of method or value is asked again.
+  later change of method or value is asked again, and so is another input layer when the model chose a value that is not
+  the default (equation, form factor, wood density, expansion factor, root ratio, carbon fraction, DBH or height field).
+  A run with the same method, values and inputs as the one you confirmed is not asked about again; a new chat, another
+  project or **Stop all work** forgets the confirmation.
+* **Confirming a method is not a permission.** In the same question you choose how long *running* the tool is allowed;
+  that choice never covers a later change of method. When running is allowed already, the question only asks you to
+  confirm the method.
 
 * A distance or area in metres is refused on a longitude/latitude layer, and so is slope on degrees. The model is told
   to reproject and which UTM zone holds the data.

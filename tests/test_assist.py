@@ -39,7 +39,7 @@ class Bed(unittest.TestCase):
         self.canvas.setLayers([self.trees])
         self.canvas.setExtent(QgsRectangle(500000, 9900000, 500040, 9900030))
         self.gateway = Gateway(canvas=self.canvas)
-        self.seen = []  # approval texts
+        self.seen, self.asked = [], []  # approval texts, and the approvals themselves
 
     def tearDown(self):
         self.gateway.close()
@@ -64,6 +64,7 @@ class Bed(unittest.TestCase):
                 if approval.answer.done():
                     continue
                 self.seen.append(approval.detail)
+                self.asked.append(approval)
                 self.assertIsNotNone(answer, f"{name} asked: {approval.detail}")
                 if answer != "wait":
                     approval.decide(answer)
@@ -422,6 +423,32 @@ class Processing(Bed):
         self.use("processing_run", algorithm="forestry:treevolume",
                  parameters={"INPUT": "trees", "DBH": "dbh", "HEIGHT": "dbh", "FORM": 0.5})
         self.assertIn("differs from the one used before", self.seen[0])
+
+    def test_a_confirmed_method_and_the_permission_to_run_are_separate(self):
+        volume = {"algorithm": "forestry:treevolume", "parameters": {"INPUT": "trees", "DBH": "dbh", "HEIGHT": "dbh"}}
+        self.use("processing_run", "session", **volume)
+        first = self.asked[0]
+        self.assertEqual((first.method, first.allowed, "session" in first.choices), (True, False, True))
+        self.use("processing_run", None, **volume)  # the same run again: nothing to allow, nothing to confirm
+        self.asked.clear()
+        self.use("processing_run", "session", algorithm="forestry:treevolume",
+                 parameters={**volume["parameters"], "FORM": 0.5})
+        changed = self.asked[0]  # running stays allowed, the other method does not
+        self.assertEqual((changed.method, changed.allowed, changed.choices), (True, True, ("once",)))
+        self.use("processing_run", None, algorithm="forestry:treevolume",
+                 parameters={**volume["parameters"], "FORM": 0.5, "OUTPUT": "again.gpkg"})  # only the output differs
+        other = self.trees.clone()
+        other.setName("other trees")
+        QgsProject.instance().addMapLayer(other)
+        self.asked.clear()
+        self.use("processing_run", algorithm="forestry:treevolume",
+                 parameters={**volume["parameters"], "FORM": 0.5, "INPUT": "other trees"})
+        self.assertEqual((self.asked[0].method, self.asked[0].allowed), (True, True), "another input layer")
+        self.gateway.stop()
+        self.asked.clear()
+        self.use("processing_run", algorithm="forestry:treevolume",
+                 parameters={**volume["parameters"], "FORM": 0.5, "INPUT": "other trees"})
+        self.assertEqual((self.asked[0].method, self.asked[0].allowed), (True, False), "nothing survives Stop all work")
 
     def test_a_method_is_confirmed_before_it_is_first_used(self):
         registry = QgsApplication.processingRegistry()

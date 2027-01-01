@@ -74,8 +74,8 @@ On public tiles from a plantation that neither the model nor the defaults had se
 * Earlier chats of the assistant can be read, not continued, and there is no export.
 * The assistant proposes methods itself. In repeated runs of the same biomass question it sometimes used another
   method, with a total more than twice as high. You are asked to confirm a method before its first use in a chat (also
-  when it keeps the defaults), and again for a value that differs from the default or a changed method; read the
-  question before you allow it. This covers tree volume, tree biomass, volume to biomass, log volume, carbon stock,
+  when it keeps the defaults) and when it changes; a run with the same method, values and input layer is not asked
+  about again, even if the data in that layer has been edited since. Read the question before you confirm it. This covers tree volume, tree biomass, volume to biomass, log volume, carbon stock,
   stand table, sample plot design, slope classes, erosion risk and tree detection from images; other tools are not asked
   about in this way. An MCP client is asked too, and is remembered until QGIS or the project closes.
 * The model can read a word wrongly (the Indonesian "hutan lembap", moist forest, was run as wet forest), leave out

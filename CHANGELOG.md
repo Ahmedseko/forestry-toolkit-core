@@ -12,8 +12,14 @@ Changes after that pre-release, from the interface review of 1 January 2027:
 * Fixed: the keys + and * on the list of tools raised a Python error.
 * Fixed: "Preview repaired geometry" gave enormous percentages when the original has no area or length.
 * A permission question now says in plain words who asks, where it goes, what it changes and what is sent, with the
-  exact text under "Technical details". All choices are shown; those not available say why. The Permission Manager
-  is one click away and can reset everything. The rules of what may be remembered are unchanged.
+  exact text under "Technical details". All choices are shown; those not available say why, each with its own reason.
+  The Permission Manager is one click away and can reset everything.
+* Changed: confirming a scientific method is separate from allowing the tool to run. The first question offers
+  "session" and "project" for running; before, only "once". A run with the same method, values and input layers as the
+  confirmed one is not asked about again. Web services, editing, deleting and sending rows or pictures are asked every
+  time, as before.
+* Assistant: a caption on your messages, words beside the icons of results when there is room, example questions also
+  before a service is chosen, and a coloured status that shows waiting, writing, running, done, failed or stopped.
 * A client is told folder names, not full paths, and a shortened Windows user folder no longer gets through.
 * Result layers have column headings with units (field names unchanged). The help of each tool starts with what you
   need and what you get.

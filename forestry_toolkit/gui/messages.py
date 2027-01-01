@@ -107,6 +107,17 @@ class Text(QTextBrowser):
             self.setFixedHeight(height)
 
 
+def _fit_labels(card, buttons):
+    """A word beside every icon where it fits; in a narrow dock the icon and its tooltip alone."""
+    shown = [b for b in buttons if not b.isHidden()]
+    for button in shown:
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+    margins = card.layout().contentsMargins()
+    if sum(b.sizeHint().width() + 2 for b in shown) + margins.left() + margins.right() > card.width():
+        for button in shown:
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+
+
 def _button(text, icon=None, parent=None):
     button = QToolButton(parent)
     button.setAutoRaise(True)
@@ -136,10 +147,14 @@ class UserMessage(QWidget):
         inside = QVBoxLayout(self.bubble)
         inside.setContentsMargins(8, 5, 8, 5)
         inside.addWidget(self.label)
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
+        row = QHBoxLayout()
         row.addStretch(1)
         row.addWidget(self.bubble)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 8, 0, 0)  # air before a new turn of the conversation
+        layout.setSpacing(1)
+        layout.addWidget(muted(QLabel(f"<b>{html.escape(tr('You'))}</b>")), 0, Qt.AlignmentFlag.AlignRight)
+        layout.addLayout(row)
 
     def resizeEvent(self, event):  # noqa: N802
         super().resizeEvent(event)
@@ -160,6 +175,9 @@ class AssistantMessage(QWidget):
         self.view.anchorClicked.connect(self.link)
         self.copy = _button(tr("Copy"), "/mActionEditCopy.svg")
         self.again = _button(tr("Ask again"), "/mActionRefresh.svg")
+        for button, word in ((self.copy, tr("Copy")), (self.again, tr("Ask again"))):
+            button.setText(word)
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.text))
         self.again.clicked.connect(self.retry)
         row = QHBoxLayout()
@@ -177,7 +195,7 @@ class AssistantMessage(QWidget):
 
     def show_text(self, text, finished):
         self.text = text
-        self.view.markdown(text)
+        self.view.markdown(text if finished else text + " ▍")  # the mark says that more is coming
         self.copy.setVisible(finished)
         self.again.setVisible(finished)
 
@@ -221,7 +239,6 @@ class ToolCard(QFrame):
         super().__init__()
         self.kind, self.key = "tool", state["key"]
         self.setObjectName("ForestryTool")
-        self.setStyleSheet(CARD.format(name="ForestryTool"))
         self.symbol = QLabel()
         self.head = QToolButton()
         self.head.setAutoRaise(True)
@@ -258,6 +275,8 @@ class ToolCard(QFrame):
         about = " · ".join(x for x in (tr(word), state["algorithm"]) if x)
         self.sub.setText(f"<small>{html.escape(about)}</small>")
         self.stop.setVisible(state["status"] in ("running", "waiting"))
+        edge = colour(self, shade) if state["status"] in ("waiting", "failed") else "palette(mid)"
+        self.setStyleSheet(f"#ForestryTool {{ border: 1px solid {edge}; border-radius: 6px; }}")
         parts = [tr("Sent to the tool:"), state["arguments"]]
         if state["result"]:
             parts += ["", tr("Came back:"), state["result"]]
@@ -353,8 +372,9 @@ def _card(widget, name, kind=""):
     title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
     title.setToolTip(html.escape(name))
     layout = QVBoxLayout(widget)
-    layout.setContentsMargins(6, 4, 6, 4)
-    layout.setSpacing(2)
+    layout.setContentsMargins(8, 6, 8, 6)
+    layout.setSpacing(4)
+    widget.setMinimumWidth(60)  # or the words beside the icons would hold the dock wide
     layout.addWidget(title)
     return layout
 
@@ -368,6 +388,8 @@ class FileCard(QFrame):
         layout = _card(self, name, tr("file"))
         self.open = _button(tr("Open the file"), "/mActionFileOpen.svg")
         self.folder = _button(tr("Open its folder"), "/mIconFolder.svg")
+        self.open.setText(tr("Open"))
+        self.folder.setText(tr("Folder"))
         self.note = Text()
         self.note.hide()
         self.open.clicked.connect(lambda: self._show(lambda file: file))
@@ -380,6 +402,10 @@ class FileCard(QFrame):
         layout.addLayout(row)
         layout.addWidget(self.note)
         self.method = _method(layout, method) if method else None
+
+    def resizeEvent(self, event):  # noqa: N802
+        super().resizeEvent(event)
+        _fit_labels(self, (self.open, self.folder))
 
     def _show(self, what):
         file = made_file(self.path)
@@ -405,6 +431,9 @@ class ResultCard(QFrame):
         self.visible = _button(tr("Show or hide the layer"), "/mActionShowAllLayers.svg")
         self.stats = _button(tr("Show statistics"), "/mActionSum.svg")
         self.export = _button(tr("Export…"), "/mActionFileSaveAs.svg")
+        for button, word in ((self.zoom, tr("Zoom")), (self.table, tr("Table")), (self.visible, tr("Show/hide")),
+                             (self.stats, tr("Statistics")), (self.export, tr("Export"))):
+            button.setText(word)
         self.numbers = Text()
         self.numbers.hide()
         if layer is not None:
@@ -426,6 +455,10 @@ class ResultCard(QFrame):
         self.zoom.setVisible(not table)
         self.visible.setVisible(not table)
         self.method = _method(layout, method) if method else None
+
+    def resizeEvent(self, event):  # noqa: N802
+        super().resizeEvent(event)
+        _fit_labels(self, (self.zoom, self.table, self.visible, self.stats, self.export))
 
     def layer(self):
         return QgsProject.instance().mapLayer(self.layer_id)

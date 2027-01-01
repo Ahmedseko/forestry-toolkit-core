@@ -156,8 +156,10 @@ class Approval:
     """A question to the user. detail is what would happen, or for data the content that would be shared."""
 
     def __init__(self, call, tier, detail, picture=None, choices=("once",), raw=False, preview="", content=None,
-                 then=""):
+                 then="", method=False, allowed=False):
         self.call, self.tier, self.detail, self.picture = call, tier, detail, picture
+        self.method = method    # the method behind a number has to be confirmed; remembering never covers that
+        self.allowed = allowed  # running the tool is permitted already: only the method is asked about
         self.choices = choices  # how long a yes may be remembered
         self.raw, self.preview, self.content = raw, preview, content  # for a summary that a person can read
         self.then = then        # what happens to the result afterwards: 'allow', 'ask', 'deny' or '' for nothing
@@ -247,10 +249,11 @@ class Gateway(QObject):
             if notes or verdict == "ask" and not (tier in ("data", "info") and shares):
                 preview, detail = self.main(_describe, call, cancelled=call.cancelled)
                 then = self._share_verdict(call, raw) if shares else ""
-                if notes:  # asked in every mode, and only for this once
+                if notes:  # asked in every mode; a remembered yes covers running the tool, never the method
                     preview = "\n".join(notes + ([preview] if preview else []))
                     detail = "\n".join(notes) + "\n\n" + detail
-                self._ask(call, tier, detail, raw=bool(notes), preview=preview, then=then)
+                self._ask(call, tier, detail, preview=preview, then=then, method=bool(notes),
+                          allowed=bool(notes) and verdict == "allow")
             if call.cancelled() or self._verdict(call, tier) == "deny":
                 raise Refused("The call was cancelled.")
             status = "failed"
@@ -312,11 +315,13 @@ class Gateway(QObject):
                                                            str(call.arguments.get("algorithm", "")), raw=raw),
                          cancelled=call.cancelled)
 
-    def _ask(self, call, tier, detail, picture=None, raw=False, preview="", content=None, then=""):
+    def _ask(self, call, tier, detail, picture=None, raw=False, preview="", content=None, then="", method=False,
+             allowed=False):
         if call.cancelled():
             raise Refused("The call was cancelled.")
-        choices = self.main(self.grants.choices, tier, raw, call.who, cancelled=call.cancelled)
-        approval = Approval(call, tier, detail, picture, choices, raw, preview, content, then)
+        choices = ("once",) if allowed else self.main(self.grants.choices, tier, raw, call.who,
+                                                      cancelled=call.cancelled)
+        approval = Approval(call, tier, detail, picture, choices, raw, preview, content, then, method, allowed)
         with self._lock:
             self.approvals.append(approval)
         self.asked.emit(approval)
@@ -367,6 +372,7 @@ class Gateway(QObject):
     def stop(self):
         """Emergency stop: refuse waiting questions, cancel running work, forget what was allowed for the session."""
         self.grants.forget_session()
+        self.methods.clear()
         for approval in list(self.approvals):
             approval.decide("deny")
         for call in list(self.calls.values()):

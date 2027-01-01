@@ -153,6 +153,8 @@ class Run:
         self.status, self.percent, self.message, self.log, self.results = "running", 0.0, "", [], {}
         self.started, self.ended = time.time(), None
         self.method = methods.method(self.algorithm, given)
+        if self.method:
+            self.method["run"] = _identity(self.algorithm, self.parameters)
         self.feedback, self.context = _Log(self), QgsProcessingContext()
         project = QgsProject.instance()
         self.context.setProject(project)
@@ -253,8 +255,22 @@ def _tier(arguments):
 def _notes(call):
     """Reasons to ask before this run, also in a mode that would not: see methods.notes."""
     algorithm = find(call.arguments["algorithm"])
-    found = methods.method(algorithm, call.arguments.get("parameters", {}))
-    return methods.notes(found, found and call.gateway.methods.get((call.who, found["quantity"])))
+    given = call.arguments.get("parameters", {})
+    found = methods.method(algorithm, given)
+    before = found and call.gateway.methods.get((call.who, found["quantity"]))
+    notes = methods.notes(found, before)
+    if notes and before and before["run"] == _identity(algorithm, policy.algorithm_parameters(algorithm, given,
+                                                                                              preview=True)):
+        return []  # exactly the run that was confirmed: method, values and input layers
+    return notes
+
+
+def _identity(algorithm, checked):
+    """What makes two runs the same to a person: the algorithm and everything it reads; output names do not matter."""
+    outputs = {p.name() for p in algorithm.destinationParameterDefinitions()}
+    return algorithm.id(), {name: [v.id() if isinstance(v, QgsMapLayer) else str(v)
+                                   for v in (value if isinstance(value, list) else [value])]
+                            for name, value in checked.items() if name not in outputs}
 
 
 @tool("processing_run", "write", "run an analysis tool",

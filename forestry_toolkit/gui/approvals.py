@@ -146,7 +146,10 @@ class ApprovalPanel(QFrame):
         # The choice and its buttons stay outside the scroll area: what is being decided is never scrolled away.
         decision = QVBoxLayout()
         decision.setSpacing(2)
-        decision.addWidget(QLabel(f"<b>{html.escape(tr('How long may this be allowed?'))}</b>"))
+        self.question, self.separate = QLabel(), QLabel()
+        for label in (self.question, self.separate):
+            label.setWordWrap(True)
+            decision.addWidget(label)
         self.group, self.choices = QButtonGroup(self), {}
         for choice, (label, about) in CHOICES.items():
             self.choices[choice] = button = QRadioButton(tr(label))
@@ -242,7 +245,19 @@ class ApprovalPanel(QFrame):
         self.choices["once"].setChecked(True)  # never a choice that lasts unless the user picks it
         self.about.setText(tr(CHOICES["once"][1]))
         self.why.setText("\n".join(reasons))
-        self.why.setVisible(bool(reasons))
+        question = tr("Running this is already allowed.") if approval.allowed else tr("How long may this be allowed?")
+        self.question.setText(f"<b>{html.escape(question)}</b>")
+        separate = ""
+        if approval.method:
+            separate = (tr("Only the method needs your confirmation. You are asked again when the method, a value or "
+                           "an input layer changes.") if approval.allowed else
+                        tr("The choice is for running the tool. The method is confirmed separately."))
+        self.separate.setText(separate)
+        self.separate.setVisible(bool(separate))
+        for widget in (*self.choices.values(), self.about):
+            widget.setVisible(not approval.allowed)
+        self.why.setVisible(bool(reasons) and not approval.allowed)
+        self.allow.setText(tr("Confirm method") if approval.allowed else tr("Allow"))
         self.manage.setText(link(self, "#", tr("Manage permissions")))
         self.picture.setVisible(approval.picture is not None)
         if approval.picture:

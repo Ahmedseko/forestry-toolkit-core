@@ -266,6 +266,19 @@ The tables below preserve the preceding functional inventory. No fresh collectio
 * The 0.1.2 ZIP built on 29 December and any copy of it are out of date. Rebuild with
   `scripts/package.py`, then update the checksum in [SUBMISSION.md](SUBMISSION.md), which still holds a placeholder.
 
+### Later the same day: refinement after the V2 review
+
+* The maintainer approved V2; it is committed locally as `5cb5da0`, **not pushed**. The changes below are **not
+  committed**. The owner reviews `Desktop/Forestry_Toolkit_UI_UX_Review_V3` next.
+* Permission rules, both approved by the maintainer before they were made: a method question no longer limits running
+  to "once" (a remembered choice covers running, never the method; when running is allowed already only the method is
+  confirmed), and a run with the same algorithm, parameters and input layers as the confirmed one is not asked again
+  (forgotten with a new chat, another project or "Stop all work"). Web, edit, delete and sending rows stay "once".
+* Assistant: "You" caption, labels on result card buttons when they fit, coloured status, "Writing the answer",
+  examples before a service is chosen.
+* Tried for real: Gemini (trial profile) and the Claude Code CLI as MCP client, both with made-up data. Not tried:
+  FIRMS (no key), ONNX (no permitted model), other services and MCP apps, Linux, macOS, screen readers.
+
 ## 8. Next work
 
 1. Review CI on the exact commit, triage failures and check platform packages on a clean machine.

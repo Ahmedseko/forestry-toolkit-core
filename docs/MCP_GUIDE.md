@@ -39,8 +39,8 @@ set in the MCP tab. The assistant uses the same engine but has its own mode, on 
 
 Every MCP client counts as **remote**, wherever it runs: a remembered yes to send a result lasts only until QGIS
 closes, and nothing can be allowed for all projects. A client is known by its name and token; removed and added again,
-it starts with nothing. Runs are also checked for CRS, units and value ranges, and a method value that the model chose
-is asked about ([AI_GUIDE.md](AI_GUIDE.md)).
+it starts with nothing. Runs are also checked for CRS, units and value ranges, and a scientific method that is new or
+has changed is confirmed by you, apart from the permission to run ([AI_GUIDE.md](AI_GUIDE.md)).
 
 | Level | Examples | Default |
 | --- | --- | --- |
